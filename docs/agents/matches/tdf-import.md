@@ -15,7 +15,8 @@ The path is `parse_tdf` -> `build_round_record` -> `import_tdf`:
 
 - **`matches/tdf_parser.py`** (pure): `parse_tdf(data: bytes) -> TdfGame`, or `TdfError`. Unknown
   records are skipped. `TdfGame.positions` holds the `100` records and `TdfGame.arena` the `101`
-  record (`None` without one); nothing draws them yet (IMPORT-03).
+  record (`None` without one). `matches/playback_tracks.py` draws them on the Playback map:
+  `round-views-and-analytics.md`, *Imported rounds on the Playback map*.
 - **`matches/tdf_events.py`** (pure): `build_round_record(game, players, starting_resources) ->
   RoundRecord(duration_ticks, rows, totals)`. It turns the file's events into `GameEvent` rows with
   the after-event metadata Playback reads, and the file's end records into the scoreboard totals. It
