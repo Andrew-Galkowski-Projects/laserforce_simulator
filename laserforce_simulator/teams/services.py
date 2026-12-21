@@ -532,9 +532,12 @@ def resolve_import_teams(
     semantics; ``manager=None`` → Unmanaged only). Another Account's Team is
     never returned, so an import can neither append to it nor leak its
     players' names in a collision message. ``Team.name`` is not DB-unique:
-    the highest id wins for a duplicated name.
+    the highest id wins for a duplicated name. A Team made from an Actual game
+    log is left alone (IMPORT-01): its Players come from logs only.
     """
-    teams = owned_queryset(Team.objects.filter(name__in=list(names)), manager)
+    teams = owned_queryset(
+        Team.objects.filter(name__in=list(names), is_imported=False), manager
+    )
     return {t.name: t for t in teams.order_by("id")}
 
 

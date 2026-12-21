@@ -133,7 +133,10 @@ def compute_benchmarks_uncached(*, user: "AbstractBaseUser | None") -> tuple[
     cache layer wraps this for the hot path; direct callers (admin
     diagnostics, fixtures, CLI scripts) use it as-is.
     """
-    visible_rounds = GameRound.objects.filter(owned_game_round_q(user))
+    # Imported rounds stay out: the benchmarks describe simulated play.
+    visible_rounds = GameRound.objects.filter(
+        owned_game_round_q(user), is_simulated=True
+    )
     rows = list(
         PlayerRoundState.objects.filter(game_round__in=visible_rounds).values(
             *_PLAYER_STATE_FIELDS

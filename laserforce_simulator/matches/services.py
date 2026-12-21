@@ -9,6 +9,7 @@ Sandbox create validation, batch-team resolution, and the six read-only
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict
 from datetime import date
 from typing import TYPE_CHECKING
@@ -28,6 +29,7 @@ from . import (
     round_summary,
 )
 from .models import GameEvent, GameRound, Match, PlayerRoundState
+from .playback import log_facts
 from .sim_helpers.round_series import build_round_series
 from .simulation import BatchSimulator
 
@@ -179,15 +181,31 @@ def _comparison_row(ps: PlayerRoundState) -> dict:
     }
 
 
+def _states_of_teams(
+    game_round: GameRound, team_ids: Iterable[int]
+) -> list[PlayerRoundState]:
+    """The states of whoever played for ``team_ids`` in this round.
+
+    By the Side they played on, not ``Player.team``: an Imported round's Player
+    can play for another Team than their own (IMPORT-01).
+    """
+    teams = {"red": game_round.team_red_id, "blue": game_round.team_blue_id}
+    sides = [side for side, team_id in teams.items() if team_id in set(team_ids)]
+    return list(
+        game_round.player_states.filter(team_color__in=sides).select_related("player")
+    )
+
+
 def _cumulative_team_points(game_round: GameRound, team_id: int) -> list[list]:
     """RV-01: cumulative points-over-time series for one team in one round.
 
     Thin ORM-fetch adapter over ``round_comparison.cumulative_team_points``.
-    Walks the round's events for actors on ``team_id`` ordered by timestamp,
+    Walks the round's events for the team's players ordered by timestamp,
     accumulating ``points_awarded`` (NULL coalesced to 0).
     """
+    player_ids = [ps.player_id for ps in _states_of_teams(game_round, [team_id])]
     events = (
-        game_round.events.filter(actor__team_id=team_id)
+        game_round.events.filter(actor_id__in=player_ids)
         .order_by("timestamp")
         .values_list("timestamp", "points_awarded")
     )
@@ -223,17 +241,8 @@ def build_round_comparison(
             }
         )
 
-    team_id_set = set(team_ids)
-    rows_a = [
-        _comparison_row(ps)
-        for ps in round_a.player_states.select_related("player").all()
-        if ps.player.team_id in team_id_set
-    ]
-    rows_b = [
-        _comparison_row(ps)
-        for ps in round_b.player_states.select_related("player").all()
-        if ps.player.team_id in team_id_set
-    ]
+    rows_a = [_comparison_row(ps) for ps in _states_of_teams(round_a, team_ids)]
+    rows_b = [_comparison_row(ps) for ps in _states_of_teams(round_b, team_ids)]
 
     return {
         "team_ids": team_ids,
@@ -1114,6 +1123,10 @@ def build_round_report_data(game_round: GameRound) -> dict:
         game_round, include_movement=False
     )
 
+    chart_series = build_round_series(players_data, events_data)
+    if not log_facts(game_round).has_counters:
+        del chart_series["shots"], chart_series["lives"]
+
     return {
         "round_id": game_round.pk,
         "round_label": round_label,
@@ -1130,7 +1143,7 @@ def build_round_report_data(game_round: GameRound) -> dict:
         "blue_players": blue_players,
         "red_totals": round_summary.team_totals(red_players, game_round.red_points),
         "blue_totals": round_summary.team_totals(blue_players, game_round.blue_points),
-        "chart_series": build_round_series(players_data, events_data),
+        "chart_series": chart_series,
     }
 
 
