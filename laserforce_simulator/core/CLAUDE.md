@@ -4,7 +4,7 @@ The `core` app provides the 2D arena map models, image processing and the `/api/
 
 ## Models (`core/models.py`)
 
-- **`ArenaMap`**: uploaded map image + pixel dimensions, and (MOVE-08, migration `0005`) **`feet_per_pixel`** — the drawing's real-world scale, default `DEFAULT_FEET_PER_PIXEL = 1/6` (the model default; Syracuse itself is 0.05, 20 px squares = 1 ft, owner-measured 2026-11-05 and carried by its fixture `data/maps/syracuse.json`). The engine's square is `zone_size x feet_per_pixel` feet (`MapContext.feet_per_square`), so distances and player speed stay in feet on any grid size. Set through Django admin or the fixture; no map-editor control yet and not in the API serializer.
+- **`ArenaMap`**: uploaded map image + pixel dimensions, and (MOVE-08, migration `0005`) **`feet_per_pixel`** — the drawing's real-world scale, default `DEFAULT_FEET_PER_PIXEL = 1/6` (the model default; Syracuse itself is 0.05, 20 px squares = 1 ft, owner-measured 2026-11-05 and carried by its fixture `data/maps/syracuse.json`). The engine's square is `zone_size x feet_per_pixel` feet (`MapContext.feet_per_square`), so distances and player speed stay in feet on any grid size. Set through Django admin or the fixture; no map-editor control yet and not in the API serializer. IMPORT-02 (migration `0006`) adds **`map_key`** (unique, null on every other map) and **`world_grid`** (JSON), both set only by the `fps_sm5` loader below and in neither the serializer nor the admin.
 - **`MapZoneConfig`**: 2D zone grid stored in `zone_data` JSON field as `{"zones": [[int, ...], ...], "blocked_edges": {...}, "wall_meta": {...}, "elevation": [[float, ...], ...], "red_spawn": [...], "blue_spawn": [...]}`. Zone cell values: 0=high wall (blocks movement + LOS), 1=floor, 2=red zone (legacy), 3=blue zone (legacy), 4=low wall (blocks movement, transparent to LOS), 5=windowed wall (blocks LOS, but allows directional tagging through an aperture). `wall_meta` is an optional `{"r,c": {"facing": "N"|"S"|"E"|"W", "height": float}}` dict that describes windowed wall aperture directions and wall heights — stored alongside `zones` in the same JSON field (no separate DB column); `height` defaults to 1.0 when absent. `elevation` is a 2D float array (same shape as `zones`) representing the elevation of each cell; defaults to 0.0 for all cells when absent. One confirmed config per map per zone_size.
 - **`MapBaseConfig`**: pixel-coordinate (x_px, y_px) of each base (red, blue, neutral_1–4). Zone-size independent.
 - **`SightLineConfig`**: bidirectional adjacency dict `{"r,c": ["r,c", ...]}` for all non-wall cell pairs. Keyed per (map, zone_size).
@@ -190,7 +190,7 @@ Every map read / write / compute behind the API. Every function takes the
   `GameRound.arena_map` SET_NULL — and removes the processed cache + image file in a
   `transaction.on_commit` callback, so a rolled-back delete never strands a map without its image; tests
   that assert the files are gone wrap the delete in `captureOnCommitCallbacks(execute=True)`); `map_in_use(arena_map) -> bool`
-  (below); `processed_image_path(arena_map) -> Path` (builds `processed_<pk>.png` if missing).
+  (below); `processed_image_path(arena_map) -> Path` (builds `processed_<pk>.png` if missing; a map with a `map_key` returns its own image).
 - **Zones** — `detect_zones_with_overlay(arena_map, zone_size)` (detection + the confirmed config's
   zones / `wall_meta` / `elevation` overlaid when its zone_size matches); `get_zone_config(arena_map)`;
   `save_zone_config(arena_map, *, zone_size, zones, wall_meta, elevation, red_spawn, blue_spawn,
@@ -230,6 +230,35 @@ requester** (summing `GameRound.cell_occupancy_json` at that zone_size), and `ro
 scoped count. `team_color` drops the players whose `PlayerRoundState.team_color` differs, not the
 round count; cells whose final sum is `0` are omitted. The map itself stays unfiltered — only the
 round corpus is scoped.
+
+## `fps_sm5` maps (`core/fps_maps.py`) — IMPORT-02
+
+Loads a map exported by the owner's Godot game `fps_sm5` (its `scripts/map_export.py <key>` writes
+`<key>.png` and `<key>_lfsim.json`). The pairs for `greybox`, `san_marcos_test`, `fun_warehouse` and
+`loveland` are committed under `data/maps/fps_sm5/`; nothing loads on its own. Run
+`manage.py load_fps_map <key> [--from <dir>]`. The command calls `ensure_default_maps()` first: the
+map list seeds the defaults only while there are no maps at all.
+
+- **`load_fps_map(map_key, folder) -> FpsMapLoad(arena_map, created, round_count, sight_lines_cleared)`**
+  checks the whole pair, then writes in one transaction. Any fault raises **`FpsMapError`** and
+  changes nothing. Keys are `[a-z0-9_-]{1,64}`. Every `zone_config` field must be present, because
+  `ZoneConfigForm` lets most be absent.
+- **Reloading a key updates the same row**, so its Rounds stay attached; map editor changes are
+  replaced. The four sight-line models are deleted only when the grid, wall details, elevation, zone
+  size or a base changed (spawns don't count).
+- **Image file**: `maps/fps_<key>_<hash>.png`, so a changed image never overwrites the one in use;
+  the old file is deleted on commit.
+- **`arena_map_for_key(map_key) -> ArenaMap | None`**: exact match, for a TDF's `101` record.
+- **`world_to_map(world_grid, x, z) -> MapPoint(x_px, y_px, row, col)`**: world metres to an image
+  pixel and a Cell. `world_grid` is `ArenaMap.world_grid` (`x0`, `z0`, `cell_m`, `cell_px`, `cols`,
+  `rows`). It rounds to a millionth of a cell before each floor, so a point on a cell line is in the
+  cell after it (`san_marcos_test` z 0 is row 93; the raw formula gives 92). A point off the grid is
+  returned as computed, not clamped.
+- **Picture**: `services.processed_image_path` returns the exported image itself for a map with a
+  `map_key`. The black and white processing would draw low walls solid and erase one-cell pieces.
+
+Loaded maps have no sight lines, so simulating on one needs a compute in the map editor first.
+Tests: `core/test_fps_maps.py`.
 
 ## Storage Backend (`core/services.py`)
 

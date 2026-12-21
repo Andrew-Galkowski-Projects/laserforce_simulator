@@ -10,7 +10,9 @@ import copy
 import io
 import json
 import shutil
+import struct
 import tempfile
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -73,6 +75,14 @@ EXPORT: dict[str, Any] = {
     },
 }
 
+#: The four models ``load_fps_map`` clears, with one row's fields each.
+SIGHT_LINE_ROWS: tuple[tuple[Any, dict[str, Any]], ...] = (
+    (SightLineConfig, {"sight_data": {"1,1": ["1,3"]}}),
+    (BaseSightLineConfig, {"base_type": "red", "visible_cells": [[1, 1]]}),
+    (MapCellRankingConfig, {"ranked_cells": [[1, 1]]}),
+    (HeavyStrongSpotsConfig, {"cells": [[1, 1]]}),
+)
+
 
 def committed_export(map_key: str) -> dict:
     path = DEFAULT_FOLDER / f"{map_key}_lfsim.json"
@@ -107,7 +117,8 @@ class TestWorldToMap(SimpleTestCase):
         for key in COMMITTED_KEYS:
             grid = committed_export(key)["world"]
             size = grid["cell_m"]
-            cells = range(max(grid["rows"], grid["cols"]))
+            # One past the last Cell: the grid's far edge.
+            cells = range(max(grid["rows"], grid["cols"]) + 1)
             with self.subTest(key=key):
                 self.assertEqual(
                     [
@@ -115,6 +126,26 @@ class TestWorldToMap(SimpleTestCase):
                         for i in cells
                     ],
                     [MapPoint(i * 20, i * 20, i, i) for i in cells],
+                )
+
+    def test_the_grids_corners(self) -> None:
+        for key in COMMITTED_KEYS:
+            data = committed_export(key)
+            grid = data["world"]
+            right = grid["x0"] + grid["cols"] * grid["cell_m"]
+            bottom = grid["z0"] + grid["rows"] * grid["cell_m"]
+            with self.subTest(key=key):
+                self.assertEqual(
+                    world_to_map(grid, grid["x0"], grid["z0"]), MapPoint(0, 0, 0, 0)
+                )
+                self.assertEqual(
+                    world_to_map(grid, right - 0.001, bottom - 0.001),
+                    MapPoint(
+                        data["img_width"] - 1,
+                        data["img_height"] - 1,
+                        grid["rows"] - 1,
+                        grid["cols"] - 1,
+                    ),
                 )
 
     def test_pixel_and_cell_agree_at_centimetre_steps(self) -> None:
@@ -157,7 +188,7 @@ class ExportMixin(TempMediaMixin):
         *,
         key: str = "tiny",
         png: bytes | None = None,
-    ) -> dict:
+    ) -> None:
         data = copy.deepcopy(EXPORT)
         if edit is not None:
             edit(data)
@@ -165,7 +196,6 @@ class ExportMixin(TempMediaMixin):
             json.dumps(data), encoding="utf-8"
         )
         (self.folder / f"{key}.png").write_bytes(png or export_png())
-        return data
 
     def load(self, key: str = "tiny") -> FpsMapLoad:
         """Load, running the ``on_commit`` file clean-up."""
@@ -199,10 +229,15 @@ class TestLoad(ExportMixin, TestCase):
                 data = committed_export(key)
                 arena_map = load_fps_map(key, DEFAULT_FOLDER).arena_map
                 config = services.get_zone_config(arena_map)
-                for field in ("zone_size", "zones", "red_spawn", "blue_spawn"):
+                fields = ("zone_size", "zones", "wall_meta", "red_spawn", "blue_spawn")
+                for field in fields:
                     self.assertEqual(config[field], data["zone_config"][field])
                 self.assertCountEqual(config["bases"], data["zone_config"]["bases"])
                 self.assertEqual(arena_map.world_grid, data["world"])
+                self.assertEqual(
+                    (arena_map.img_width, arena_map.img_height),
+                    (data["img_width"], data["img_height"]),
+                )
 
 
 class TestLookup(ExportMixin, TestCase):
@@ -219,22 +254,34 @@ class TestLookup(ExportMixin, TestCase):
         self.assertIsNone(arena_map_for_key(""))
 
 
+def _parent(data: dict, path: tuple[str, ...]) -> dict:
+    for step in path[:-1]:
+        data = data[step]
+    return data
+
+
 def _set(*path: str, to: Any) -> Callable[[dict], None]:
     def edit(data: dict) -> None:
-        for step in path[:-1]:
-            data = data[step]
-        data[path[-1]] = to
+        _parent(data, path)[path[-1]] = to
 
     return edit
 
 
 def _drop(*path: str) -> Callable[[dict], None]:
     def edit(data: dict) -> None:
-        for step in path[:-1]:
-            data = data[step]
-        del data[path[-1]]
+        del _parent(data, path)[path[-1]]
 
     return edit
+
+
+def _png_header(ihdr: bytes) -> bytes:
+    """A PNG with this IHDR chunk and no image data."""
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        checksum = zlib.crc32(kind + body)
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", checksum)
+
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", b"")
 
 
 class TestValidation(ExportMixin, TestCase):
@@ -250,79 +297,122 @@ class TestValidation(ExportMixin, TestCase):
         files = sorted(p.name for p in (self.media_root / "maps").iterdir())
         return row, services.get_zone_config(self.arena_map), files
 
-    def assert_refused(self, key: str = "tiny", message: str = "") -> None:
+    def assert_refused(self, message: str, key: str = "tiny") -> None:
         with self.assertRaisesRegex(FpsMapError, message):
             self.load(key)
         self.assertEqual(ArenaMap.objects.count(), 1)
         self.assertEqual(self.state(), self.before)
 
-    def test_bad_values(self) -> None:
-        nan = float("nan")
-        cases: dict[str, Callable[[dict], Any]] = {
-            "no name": _drop("name"),
-            "blank name": _set("name", to=" "),
-            "long name": _set("name", to="x" * 101),
-            "no world": _drop("world"),
-            "world not an object": _set("world", to=[1]),
-            "no x0": _drop("world", "x0"),
-            "x0 not finite": _set("world", "x0", to=nan),
-            "z0 not a number": _set("world", "z0", to="1"),
-            "cell_m zero": _set("world", "cell_m", to=0),
-            "cols not whole": _set("world", "cols", to=5.5),
-            "scale zero": _set("feet_per_pixel", to=0),
-            "scale not finite": _set("feet_per_pixel", to=nan),
-            "no zone_config": _drop("zone_config"),
-            "bad zone value": _set("zone_config", "zones", to=[[9] * 5] * 4),
-            "no zones": _set("zone_config", "zones", to=[]),
-            "a row short": _set("zone_config", "zones", to=[[1] * 5] * 3),
-            "a column short": _set("zone_config", "zones", to=[[1] * 4] * 4),
-            "zone_size not cell_px": _set("zone_config", "zone_size", to=10),
-            "stated width": _set("img_width", to=120),
-            "stated height": _set("img_height", to=100),
-        }
-        for name, edit in cases.items():
+    def assert_each_refused(
+        self, cases: dict[str, tuple[str, Callable[[dict], Any]]]
+    ) -> None:
+        for name, (message, edit) in cases.items():
             with self.subTest(case=name):
                 self.write(edit)
-                self.assert_refused()
+                self.assert_refused(message)
 
-    def test_bad_images(self) -> None:
+    def test_a_missing_field(self) -> None:
+        cases: dict[str, tuple[str, Callable[[dict], Any]]] = {}
+        for field in ("name", "img_width", "img_height", "feet_per_pixel"):
+            cases[field] = (f"{field} must be", _drop(field))
+        for field in EXPORT["world"]:
+            cases[f"world {field}"] = (f"{field} must be", _drop("world", field))
+        for field in EXPORT["zone_config"]:
+            if field != "spawn_user_edited":
+                cases[f"zone_config {field}"] = (
+                    f"zone_config is missing {field}",
+                    _drop("zone_config", field),
+                )
+        cases["world"] = ("world is missing", _drop("world"))
+        cases["zone_config"] = ("zone_config is missing or", _drop("zone_config"))
+        self.assert_each_refused(cases)
+
+    def test_a_bad_value(self) -> None:
+        nan = float("nan")
+        self.assert_each_refused(
+            {
+                "blank name": ("name must be", _set("name", to=" ")),
+                "long name": ("name must be", _set("name", to="x" * 101)),
+                "name not text": ("name must be", _set("name", to=5)),
+                "world not an object": ("world is missing", _set("world", to=[1])),
+                "x0 not finite": ("x0 must be", _set("world", "x0", to=nan)),
+                "x0 too big": ("x0 must be", _set("world", "x0", to=10**400)),
+                "x0 a bool": ("x0 must be", _set("world", "x0", to=True)),
+                "z0 not a number": ("z0 must be", _set("world", "z0", to="1")),
+                "cell_m zero": ("cell_m must be", _set("world", "cell_m", to=0)),
+                "cols not whole": ("cols must be", _set("world", "cols", to=5.5)),
+                "scale zero": ("feet_per_pixel", _set("feet_per_pixel", to=0)),
+                "scale not finite": ("feet_per_pixel", _set("feet_per_pixel", to=nan)),
+            }
+        )
+
+    def test_a_zone_config_that_does_not_fit(self) -> None:
+        def zones(to: list) -> Callable[[dict], None]:
+            return _set("zone_config", "zones", to=to)
+
+        self.assert_each_refused(
+            {
+                "bad zone value": ("not valid", zones([[9] * 5] * 4)),
+                "no zones": ("rows and cols", zones([])),
+                "a row short": ("rows and cols", zones([[1] * 5] * 3)),
+                "a column short": ("rows and cols", zones([[1] * 4] * 4)),
+                "zone_size": (
+                    "cell_px differ",
+                    _set("zone_config", "zone_size", to=10),
+                ),
+            }
+        )
+
+    def test_a_stated_size_that_is_not_the_images(self) -> None:
+        self.assert_each_refused(
+            {
+                "width": ("stated size", _set("img_width", to=120)),
+                "height": ("stated size", _set("img_height", to=100)),
+            }
+        )
+
+    def test_a_bad_image(self) -> None:
         jpeg = io.BytesIO()
         PILImage.new("RGB", (100, 80), "white").save(jpeg, format="JPEG")
+        huge = struct.pack(">IIBBBBB", 40000, 40000, 8, 2, 0, 0, 0)
         cases = {
-            "not an image": b"nope",
-            "cut short": export_png()[:-40],
-            "not a PNG": jpeg.getvalue(),
-            "wrong width": export_png(width=120),
-            "wrong height": export_png(height=100),
+            "not an image": ("readable PNG", b"nope"),
+            "cut short": ("readable PNG", export_png()[:-40]),
+            "not a PNG": ("readable PNG", jpeg.getvalue()),
+            "short header": ("readable PNG", _png_header(b"\0" * 5)),
+            "huge": ("readable PNG", _png_header(huge)),
+            "wrong width": ("stated size", export_png(width=120)),
+            "wrong height": ("stated size", export_png(height=100)),
         }
-        for name, png in cases.items():
+        for name, (message, png) in cases.items():
             with self.subTest(case=name):
                 self.write(png=png)
-                self.assert_refused()
+                self.assert_refused(message)
 
     def test_an_image_that_does_not_fit_the_grid(self) -> None:
         # The JSON and the PNG agree with each other, not with the grid.
         self.write(_set("img_width", to=120), png=export_png(width=120))
-        self.assert_refused()
+        self.assert_refused("world block differ")
         self.write(_set("img_height", to=100), png=export_png(height=100))
-        self.assert_refused()
+        self.assert_refused("world block differ")
 
     def test_json_that_is_not_an_object(self) -> None:
-        for text in ("{", "[]"):
+        for text, message in (("{", "not valid JSON"), ("[]", "not an object")):
             with self.subTest(text=text):
                 (self.folder / "tiny_lfsim.json").write_text(text, encoding="utf-8")
-                self.assert_refused()
+                self.assert_refused(message)
 
     def test_missing_files(self) -> None:
-        self.assert_refused("other", "other_lfsim.json")
+        self.assert_refused("other_lfsim.json", key="other")
         self.write(key="other")
         (self.folder / "other.png").unlink()
-        self.assert_refused("other", "other.png")
+        self.assert_refused("other.png", key="other")
 
-    def test_a_key_that_is_not_a_plain_name(self) -> None:
-        for key in ("", "../tiny", "a b", "x" * 65):
+    def test_a_key_that_is_not_a_map_key(self) -> None:
+        # "Tiny" opens the "tiny" files on Windows.
+        for key in ("", "../tiny", "a b", "Tiny", "x" * 65):
             with self.subTest(key=key):
-                self.assert_refused(key, "map key")
+                self.assert_refused("map key", key=key)
 
 
 class TestReload(ExportMixin, TestCase):
@@ -331,29 +421,11 @@ class TestReload(ExportMixin, TestCase):
         self.arena_map = self.load().arena_map
 
     def add_sight_lines(self) -> None:
-        for model, fields in (
-            (SightLineConfig, {"sight_data": {"1,1": ["1,3"]}}),
-            (
-                BaseSightLineConfig,
-                {"base_type": "red", "visible_cells": [[1, 1]]},
-            ),
-            (MapCellRankingConfig, {"ranked_cells": [[1, 1]]}),
-            (HeavyStrongSpotsConfig, {"cells": [[1, 1]]}),
-        ):
-            model.objects.create(  # type: ignore[attr-defined]
-                arena_map=self.arena_map, zone_size=20, **fields
-            )
+        for model, fields in SIGHT_LINE_ROWS:
+            model.objects.create(arena_map=self.arena_map, zone_size=20, **fields)
 
     def sight_line_rows(self) -> list[int]:
-        return [
-            model.objects.count()  # type: ignore[attr-defined]
-            for model in (
-                SightLineConfig,
-                BaseSightLineConfig,
-                MapCellRankingConfig,
-                HeavyStrongSpotsConfig,
-            )
-        ]
+        return [model.objects.count() for model, _fields in SIGHT_LINE_ROWS]
 
     def test_updates_the_same_row_and_keeps_its_rounds(self) -> None:
         game_round = GameRound.objects.create(round_number=1, arena_map=self.arena_map)
@@ -500,7 +572,12 @@ class TestCommand(ExportMixin, TestCase):
         out = self.run_command("greybox")
         self.assertIn("Created", out)
         self.assertIn("68 rows x 101 columns", out)
-        self.assertEqual(ArenaMap.objects.get().map_key, "greybox")
+        self.assertIsNotNone(arena_map_for_key("greybox"))
+
+    def test_a_first_map_does_not_keep_the_default_maps_out(self) -> None:
+        self.run_command("tiny", "--from", str(self.folder))
+        services.ensure_default_maps()
+        self.assertEqual(ArenaMap.objects.filter(is_default=True).count(), 2)
 
     def test_reload_from_a_folder_says_what_changed(self) -> None:
         arena_map = self.load().arena_map
@@ -517,4 +594,4 @@ class TestCommand(ExportMixin, TestCase):
     def test_an_unknown_key_is_a_command_error(self) -> None:
         with self.assertRaisesMessage(CommandError, "nowhere_lfsim.json"):
             self.run_command("nowhere")
-        self.assertFalse(ArenaMap.objects.exists())
+        self.assertFalse(ArenaMap.objects.filter(map_key__isnull=False).exists())

@@ -1023,39 +1023,7 @@ need conversion to the TIME-01 tick model. **Scope:** new persistence (the `actu
 error into a reviewable `GameRound` whose scoreboards/event log render in the existing round views, and the
 imported round shows **no** "[Simulated]" watermark on its RV-03 export.
 
-### IMPORT-02 · Load `fps_sm5` maps as Arena maps
-
-Spec: #629
-
-`fps_sm5`'s `scripts/map_export.py <key>` writes `<key>.png` and `<key>_lfsim.json`: the `ArenaMap`
-fields, a `zone_config` body, and a `world` block (`x0`, `z0`, `cell_m`, `cell_px`, `cols`, `rows`)
-that places world metres on the grid. Load a pair into the app as an `ArenaMap` with its confirmed
-zone config, bases and spawns, and store the map key and `world` numbers, so a TDF's `101` record can
-find its map. Loading the same key again updates that map. The conversion is described in
-`fps_sm5`'s `docs/match_file.md`, "LF Sim's grid". Known maps: `greybox`, `san_marcos_test`,
-`fun_warehouse`.
-
-**Depends on:** nothing. **Scope:** a migration in `core`, a loader service and a management command.
-Sight lines are not needed to watch a replay. **Acceptance:** all three maps load, open in the map
-editor with the right image, bases and spawns, and a known world point lands in the documented cell.
-
-**Settled in the grill (owner, 2026-12-20):**
-
-1. The exported pairs are committed under `data/maps/fps_sm5/`. `load_fps_map <key>` reads that
-   folder; `--from <dir>` loads a fresh export. Nothing loads on its own.
-2. A map with a **Map key** shows its exported image unchanged where other maps show the black and
-   white processed image, which would turn low walls solid and erase one-cell pieces.
-3. Loading a key again updates the same row: name, image, zones, bases, spawns and **World grid** are
-   replaced, map editor changes included. Rounds stay attached, and the command prints how many use
-   the map. When the grid or a base changed, the sight lines, base sight lines, cell ranking and
-   strong spots are deleted.
-4. `ArenaMap.map_key` (unique) and `ArenaMap.world_grid` (the `world` block), both nullable. Maps
-   stay shared by every Account.
-5. A world point off the grid returns its computed pixel and cell, unclamped.
-6. The simulation map pickers stay as they are (Deferred Items).
-7. `loveland` is loaded too when it exports cleanly.
-8. The conversion rounds to a millionth of a cell before taking the floor, so a point on a cell line
-   is always in the cell after it (`san_marcos_test`, z 0: row 93, where the raw formula gives 92).
+IMPORT-02 (Load `fps_sm5` maps as Arena maps) is **[DONE]**; see `PLAN-completed.md`.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

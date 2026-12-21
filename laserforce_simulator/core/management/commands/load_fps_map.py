@@ -15,6 +15,7 @@ from typing import Any
 from django.core.management.base import BaseCommand, CommandError, CommandParser
 
 from core.fps_maps import DEFAULT_FOLDER, FpsMapError, load_fps_map
+from core.services import ensure_default_maps
 
 
 class Command(BaseCommand):
@@ -32,6 +33,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args: Any, **options: Any) -> None:
+        # The map list adds the default maps only while there are no maps at all,
+        # so a first map loaded here would keep them out for good.
+        ensure_default_maps()
         try:
             loaded = load_fps_map(options["map_key"], options["folder"])
         except FpsMapError as error:

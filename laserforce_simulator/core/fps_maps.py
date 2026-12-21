@@ -40,8 +40,20 @@ DEFAULT_FOLDER: Path = settings.BASE_DIR.parent / "data" / "maps" / "fps_sm5"
 #: Decimals kept before a floor, so float error can't drop a point that sits on
 #: a Cell or pixel line into the one before it.
 _SNAP_DECIMALS = 6
-#: Short enough that the image's name fits ``ArenaMap.image``.
-_MAP_KEY_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+#: Lower case, as ``fps_sm5``'s keys are: on Windows ``Greybox`` would open the
+#: ``greybox`` files and load a second map. 64 keeps the image's name within
+#: ``ArenaMap.image``.
+_MAP_KEY_RE = re.compile(r"[a-z0-9_-]{1,64}")
+#: Every export has these. The PUT's Form lets all but ``zone_size`` be absent,
+#: which would silently drop a loaded map's bases or spawns.
+_ZONE_CONFIG_FIELDS = (
+    "zone_size",
+    "zones",
+    "wall_meta",
+    "red_spawn",
+    "blue_spawn",
+    "bases",
+)
 _SPAWN_FIELDS = frozenset({"red_spawn", "blue_spawn", "spawn_user_edited"})
 
 
@@ -122,12 +134,19 @@ def _object(value: Any, name: str) -> dict:
     return value
 
 
+def _is_finite(value: float) -> bool:
+    try:
+        return math.isfinite(value)
+    except OverflowError:  # a whole number too big for a float
+        return False
+
+
 def _number(data: dict, name: str, *, positive: bool = False) -> float:
     value = data.get(name)
     if (
         not isinstance(value, (int, float))
         or isinstance(value, bool)
-        or not math.isfinite(value)
+        or not _is_finite(value)
         or (positive and value <= 0)
     ):
         kind = "a number above 0" if positive else "a finite number"
@@ -156,7 +175,11 @@ def _checked_world_grid(value: Any) -> dict[str, float]:
 
 def _checked_zone_config(value: Any, world: Mapping[str, float]) -> dict[str, Any]:
     """``save_zone_config``'s arguments, checked by the zone-config PUT's Form."""
-    form = ZoneConfigForm(data=_object(value, "zone_config"))
+    data = _object(value, "zone_config")
+    missing = [name for name in _ZONE_CONFIG_FIELDS if name not in data]
+    if missing:
+        raise FpsMapError(f"zone_config is missing {', '.join(missing)}")
+    form = ZoneConfigForm(data=data)
     if not form.is_valid():
         raise FpsMapError(f"zone_config is not valid: {form.errors.as_json()}")
     config = form.cleaned_data
@@ -173,23 +196,17 @@ def _png_size(png: bytes) -> tuple[int, int]:
         with PILImage.open(io.BytesIO(png), formats=["PNG"]) as img:
             img.load()
             return img.size
-    except (OSError, SyntaxError) as error:
+    except (
+        OSError,
+        SyntaxError,
+        ValueError,
+        PILImage.DecompressionBombError,
+    ) as error:
         raise FpsMapError(f"The image is not a readable PNG: {error}") from error
 
 
-def _read_export(map_key: str, folder: Path) -> _Export:
-    """The checked pair for ``map_key`` in ``folder``; ``FpsMapError`` otherwise."""
-    if _MAP_KEY_RE.fullmatch(map_key) is None:
-        raise FpsMapError(
-            f"{map_key!r} is not a map key (letters, digits, _ and -, 64 at most)"
-        )
-    json_bytes = _read(folder / f"{map_key}_lfsim.json")
-    png = _read(folder / f"{map_key}.png")
-    try:
-        data = _object(json.loads(json_bytes), "The export")
-    except ValueError as error:
-        raise FpsMapError(f"{map_key}_lfsim.json: {error}") from error
-
+def _checked_export(data: dict, png: bytes) -> _Export:
+    """The export's fields, each checked, and checked against one another."""
     name = data.get("name")
     max_length = ArenaMap._meta.get_field("name").max_length
     if not isinstance(name, str) or not name.strip() or len(name) > max_length:
@@ -210,6 +227,22 @@ def _read_export(map_key: str, folder: Path) -> _Export:
         zone_config=_checked_zone_config(data.get("zone_config"), world),
         png=png,
     )
+
+
+def _read_export(map_key: str, folder: Path) -> _Export:
+    """The checked pair for ``map_key`` in ``folder``; ``FpsMapError`` otherwise."""
+    if _MAP_KEY_RE.fullmatch(map_key) is None:
+        raise FpsMapError(
+            f"{map_key!r} is not a map key (a-z, digits, _ and -, 64 at most)"
+        )
+    json_path = folder / f"{map_key}_lfsim.json"
+    json_bytes = _read(json_path)
+    png = _read(folder / f"{map_key}.png")
+    try:
+        data = json.loads(json_bytes)
+    except ValueError as error:
+        raise FpsMapError(f"{json_path} is not valid JSON: {error}") from error
+    return _checked_export(_object(data, "The export"), png)
 
 
 # ---------------------------------------------------------------------------
@@ -241,9 +274,7 @@ def _sight_line_inputs(arena_map: ArenaMap) -> tuple:
     config = arena_map.latest_confirmed_config()
     if config is None:
         return ()
-    raw = config.zone_data
-    zone_data = raw if isinstance(raw, dict) else {"zones": raw}
-    grid = {k: v for k, v in zone_data.items() if k not in _SPAWN_FIELDS}
+    grid = {k: v for k, v in config.zone_data.items() if k not in _SPAWN_FIELDS}
     bases = list(
         arena_map.base_configs.order_by("base_type").values_list(
             "base_type", "x_px", "y_px"
