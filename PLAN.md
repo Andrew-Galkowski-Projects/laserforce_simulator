@@ -416,6 +416,9 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 (2026-11-08). The two map tasks go first because every later behaviour task is judged on that
 map; the order of the three behaviour tasks is the owner's to change.
 
+**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 and IMPORT-02 have shipped;
+IMPORT-03, then IMPORT-04, are next. They don't touch the simulation engine.
+
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
@@ -443,6 +446,9 @@ The following were explicitly scoped out and should not be implemented until re-
 - **Per-stat-per-role weight tuning** (STAT-02 follow-up) — granular multipliers per stat per role;
   deferred until baseline simulation data exists to inform the values
 - **Google/OAuth social login** (UX-01) — deferred from Phase 6; email/password only for now
+- **Map pickers offer maps with no sight lines** (IMPORT-02 decision 6): `simulation_ready` and
+  `_maps_with_confirmed_config` check the confirmed config and both bases only, so a loaded `fps_sm5`
+  map is offered and simulating on it stops with "no sight lines computed". Same for any such map
 - **DESK-05 · Sign the Desktop build with Azure Trusted Signing** (deferred by the owner,
   2026-11-02: not paying for Azure Trusted Signing for now). Split from DESK-04 (decision 2). Sign
   the `.exe` in CI with Azure Trusted Signing so SmartScreen reputation builds on the publisher, not
@@ -995,6 +1001,36 @@ PDF contains the player's stat line, timeline, and graphs for the one round; an 
 (round, player) pairing 404s; the watermark appears for simulated rounds.
 
 IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-completed.md`.
+
+IMPORT-02 (Load `fps_sm5` maps as Arena maps) is **[DONE]**; see `PLAN-completed.md`.
+
+### IMPORT-03 · Playback of an imported Round's recorded positions
+
+Draw an imported Round on the Playback map from its `100` position records
+(`ActualGameLog.read_game()` gives `.positions` and `.arena`): find the Arena map with
+`arena_map_for_key`, place each point with `world_to_map`, and serve the track through
+`GET /api/rounds/<id>/playback/`. The map today animates cell-to-cell routes from `movement` events,
+so the grill decides between turning the track into cells and a continuous-position payload; the
+track also carries a heading. Tag lines, gauges, missiles and Down dimming work as they do for a
+Simulated round. A Round with no `100` records, or whose map is not loaded, still plays without a map
+and says why.
+
+**Depends on:** IMPORT-01, IMPORT-02 (both done). **Acceptance:** a full `fps_sm5` game plays on its
+map with markers inside walkable floor, checked in the browser at several times against the source
+file; a Simulated round's Playback is unchanged.
+
+### IMPORT-04 · Upload a `.tdf` in the app
+
+An Angular screen and an `/api/` upload endpoint over `import_tdf`: choose a `.tdf`, see clear errors
+for a bad file, land on the new Round's Playback. The Round belongs to the uploading Account. The file
+is untrusted input: size limit, malformed rows, wrong encoding.
+
+**Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
+the browser; another Account gets 404 for that Round.
+
+**Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
+`match_tdf.py` is run by hand. Writing the TDF by itself at match end, or sending it here, belongs to
+that repo (its FPS-081 covers the sending).
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 
