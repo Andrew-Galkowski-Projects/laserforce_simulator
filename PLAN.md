@@ -425,7 +425,7 @@ Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-08, MECH-11..MECH-15, MOVE-05, SIM-13, SIM-14,
   CAL-01 (MECH-09, MOVE-10 and MECH-18 are scheduled above).
-- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03, IMPORT-01.
+- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -994,69 +994,7 @@ read-only/derived — no model change, no migration, no simulator change. **Acce
 PDF contains the player's stat line, timeline, and graphs for the one round; an absent
 (round, player) pairing 404s; the watermark appears for simulated rounds.
 
-### IMPORT-01 · Real-game `.tdf` log parser + import tool
-
-Spec: #630
-
-Parse real Laserforce SM5 game logs (the `.tdf` files in `Screenshots_and_video_examples/sample_games/`)
-and import them as `GameRound`s, so the app can store and review *actual* games alongside simulated ones.
-The `.tdf` format is a **UTF-16, tab-separated, sectioned** export: `;0/info`, `;1/mission` (type, desc,
-start, duration), `;2/team` (index, desc, colour), `;3/entity-start` (player/target id, role/battlesuit,
-team, member id), and `;4/event` (time, type code, free-form payload) records. Write a pure parser
-(`.tdf` bytes → structured rounds + events, no Django/ORM, no I/O) and an import tool (management command
-and/or upload view) that maps parsed entities to `Player`/`Team` rows and parsed `;4/event` rows to
-`GameEvent` rows, persisting a `GameRound` linked to an **`actual_game_log`** record.
-
-**Provenance contract (locked at RV-03 planning):** a `GameRound` not paired with an `actual_game_log`
-is `is_simulated = True` (the RV-03 watermark default); an imported round links to its `actual_game_log`
-and is stored with `is_simulated = False` (no watermark). RV-03 adds the `is_simulated` flag now;
-IMPORT-01 adds the `actual_game_log` link and is the first writer of `is_simulated = False`.
-
-**Open design questions (resolve in this task's own grill):** the `actual_game_log` model shape (store
-raw `.tdf` bytes vs. parsed JSON vs. both); how `;4/event` type codes map onto the simulator's
-`GameEvent.event_type` vocabulary (tag / down / resupply / nuke / base-capture — the mapping is the risky
-part and likely lossy); how parsed entities reconcile to existing `Player`/`Team` rows (match by member
-id? create-on-import?); whether real-game ticks/timestamps (the `;4` `time` field is in different units)
-need conversion to the TIME-01 tick model. **Scope:** new persistence (the `actual_game_log` model +
-`is_simulated = False` writes) and a migration. **Acceptance:** both sample `.tdf` files parse without
-error into a reviewable `GameRound` whose scoreboards/event log render in the existing round views, and the
-imported round shows **no** "[Simulated]" watermark on its RV-03 export.
-
-**Grill decisions (owner, 2026-12-20; every recommendation accepted).** The first user is the owner's
-game `fps_sm5`; its format reference is that repo's `docs/reference/tdf_format.md`.
-
-1. The venv's Python is blocked on the dev machine, so this task runs Python in Docker.
-2. `ActualGameLog`, one-to-one with its Round and deleted with it, stores the original file
-   compressed. Records `100` (positions) and `101` (arena) stay in that file and are read through the
-   parser; the map key also has its own column (ADR-0051).
-3. Players: a real `#...` id is stable, so it matches on a new `Player` field; `fps_sm5` ids are not,
-   so those match on callsign. Only among the Account's imported Players; missing ones are created. A
-   changed callsign renames nobody.
-4. Teams: one imported Team per name per Account, flagged as imported. A new Player joins the Team
-   they first appear on. The Side comes from the team's colour: Red / Fire is red, the other is blue.
-5. The command requires `--user <email>`, and that Account owns the rows. The same file twice in one
-   Account is refused, naming the existing Round.
-6. One file is one standalone Round, dated from the file's start. Playback ends when the game did.
-7. New event types: Base hit, Team hit, Missile miss, Penalty. `0205` and `0206` on an enemy are both
-   `tag`, `0B03` is a base capture; achievements and unknown records are skipped.
-8. "A launched missile always hits" is a rule of the Simulator only.
-9. SP is counted from the events (+1 per Tag, +2 per missile hit, +5 per Base capture, less the
-   special's cost): the one derived value. Measured: never short in 972 real activations.
-10. A log without records `11` to `13` shows "-" for lives and shots in Playback; its scoreboard has
-    the real end values.
-11. A nuke cancel sits at the Commander's first Down after the activation when no detonation follows;
-    a nuke still arming at the end is not a cancel. An Elimination sits at the hit that took the last
-    life, credited to its actor.
-12. Any SM5 game with two teams of at least one player imports, whatever the sizes. Anything else is
-    refused and nothing is saved.
-13. Imported Rounds stay out of the role benchmarks.
-14. For a log without records `11` to `13`, the event charts and the PDF leave the lives and shots
-    charts out; points and SP stay.
-15. A player who leaves with lives left (end code `01`) is not Eliminated, and their team is not
-    eliminated.
-16. Seams: `parse_tdf(data) -> TdfGame`, `import_tdf(data, *, user, filename="") -> GameRound`,
-    `ActualGameLog.read_game()`, `manage.py import_tdf`, and the existing Playback endpoint with
-    nullable lives / shots and the game's real length.
+IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-completed.md`.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

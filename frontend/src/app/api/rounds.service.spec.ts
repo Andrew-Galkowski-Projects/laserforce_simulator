@@ -264,7 +264,7 @@ describe('RoundsService', () => {
     expect(got.events[1].target_side).toBeNull();
   });
 
-  it('types every one of the 15 emitted event types as a TimelineEventType', () => {
+  it('types every one of the 19 stored event types as a TimelineEventType', () => {
     // A Record over the union fails to compile if a type is missing or extra.
     const all: Record<TimelineEventType, true> = {
       tag: true,
@@ -282,8 +282,12 @@ describe('RoundsService', () => {
       movement: true,
       base_capture: true,
       combo_resupply: true,
+      team_hit: true,
+      base_hit: true,
+      missile_miss: true,
+      penalty: true,
     };
-    expect(Object.keys(all)).toHaveLength(15);
+    expect(Object.keys(all)).toHaveLength(19);
   });
 
   it("gets a Round's Playback snapshots and map in one call and unwraps data", async () => {

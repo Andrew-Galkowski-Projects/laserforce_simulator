@@ -21,9 +21,9 @@ export interface EventGroup {
   types: readonly TimelineEventType[];
 }
 
-/** The groups in display order. Every one of the 15 timeline types is in exactly one. */
+/** The groups in display order. Every one of the 19 timeline types is in exactly one. */
 export const EVENT_GROUPS: readonly EventGroup[] = [
-  { key: 'tag', label: 'Tag', token: '--lf-ev-tag', types: ['tag'] },
+  { key: 'tag', label: 'Tag', token: '--lf-ev-tag', types: ['tag', 'team_hit'] },
   {
     key: 'elimination',
     label: 'Elimination',
@@ -35,14 +35,14 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
     key: 'special',
     label: 'Special',
     token: '--lf-ev-special',
-    types: ['special', 'nuke_cancelled'],
+    types: ['special', 'nuke_cancelled', 'penalty'],
   },
   {
     key: 'missile',
     label: 'Missile',
     token: '--lf-ev-missile',
     // MECH-21: a lock that ends without a missile writes `lock_cancelled`.
-    types: ['missiled', 'lock_cancelled'],
+    types: ['missiled', 'lock_cancelled', 'missile_miss'],
   },
   { key: 'locking', label: 'Locking', token: '--lf-ev-locking', types: ['locking'] },
   {
@@ -51,7 +51,7 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
     token: '--lf-ev-resupply',
     types: ['resupply_ammo', 'resupply_lives', 'combo_resupply', 'medic_reset'],
   },
-  { key: 'base', label: 'Base capture', token: '--lf-ev-base', types: ['base_capture'] },
+  { key: 'base', label: 'Base', token: '--lf-ev-base', types: ['base_capture', 'base_hit'] },
   { key: 'movement', label: 'Movement', token: '--lf-ev-movement', types: ['movement'] },
 ];
 

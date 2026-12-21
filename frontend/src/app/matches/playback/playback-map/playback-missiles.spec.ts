@@ -49,6 +49,22 @@ describe('lockSpans', () => {
     ]);
   });
 
+  it("ends at an Imported round's missile_miss on the target, as lost", () => {
+    const miss = ev({ event_type: 'missile_miss', tick: 13 });
+    expect(lockSpans([locking(10, {}, 3), miss])).toEqual([
+      { ...ACE_ON_BOLT, lockTicks: 3, start: 10, end: 13, ending: 'lost' },
+    ]);
+  });
+
+  it("is lost when the shooter's next lock starts with no launch or cancel logged", () => {
+    // An Actual game log does not say when a lock was dropped.
+    const events = [locking(10), locking(40), missiled(42)];
+    expect(lockSpans(events).map((s) => [s.start, s.end, s.ending])).toEqual([
+      [10, 12, 'lost'],
+      [40, 42, 'hit'],
+    ]);
+  });
+
   it("another player's missile or cancel, or the shooter's missile on another target, ends nothing", () => {
     const events = [
       locking(10),
@@ -71,6 +87,11 @@ describe('lockSpans', () => {
       [201, 10, 11, 'lost'],
       [202, 11, 13, 'hit'],
     ]);
+  });
+
+  it("another player's lock does not end the shooter's", () => {
+    const events = [locking(10), locking(11, { actor_id: 102 }), missiled(12)];
+    expect(lockSpans(events)[0]).toMatchObject({ shooterId: 101, end: 12, ending: 'hit' });
   });
 
   it('a cancel logged after the lock on its own tick ends it there', () => {

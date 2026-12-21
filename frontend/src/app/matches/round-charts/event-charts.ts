@@ -50,8 +50,10 @@ export interface ChartOverlay {
   label: string;
 }
 
-/** Everything the four charts draw. */
+/** Everything the charts draw. */
 export interface EventCharts {
+  /** The charts to show: all four, less Shots or Lives when the Round's log did not record it. */
+  keys: ChartKey[];
   /** In `RoundTimeline.players` order. */
   players: ChartPlayer[];
   /** Per chart, each player's points by player id. */
@@ -87,7 +89,10 @@ export function buildEventCharts(timeline: RoundTimeline, playback: RoundPlaybac
       new Map(players.map((p) => [p.id, stepSeries(snapshots.get(p.id) ?? [], key)])),
     ]),
   ) as Record<ChartKey, Map<number, ChartPoint[]>>;
-  return { players, series, overlays: overlaysOf(timeline) };
+  const keys = CHART_KEYS.filter((key) =>
+    playback.players.every((p) => p.snapshots.every((s) => s[SNAPSHOT_FIELD[key]] !== null)),
+  );
+  return { keys, players, series, overlays: overlaysOf(timeline) };
 }
 
 /**

@@ -520,7 +520,7 @@ The chronological record of every event in one **Round**, movement included: who
 _Avoid_: "kill feed" (a dropped subset of the event log; "kill" is an avoid-word); reading "timeline" as anything but the list on the Event log screen.
 
 **Event group**:
-One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base capture, Movement. Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
+One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base, Movement. Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:

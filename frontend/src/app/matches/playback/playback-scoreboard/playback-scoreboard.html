@@ -53,8 +53,8 @@
             <td><app-role-icon [role]="row.role" [side]="side()" /></td>
             <td class="num">{{ row.snap.score }}</td>
             <td class="num">{{ row.acc }}</td>
-            <td class="num">{{ row.snap.lives }}</td>
-            <td class="num">{{ row.snap.shots }}</td>
+            <td class="num">{{ row.snap.lives ?? '—' }}</td>
+            <td class="num">{{ row.snap.shots ?? '—' }}</td>
             <td class="num">{{ row.snap.missiles }}</td>
             <td class="num">{{ row.sp }}</td>
           </tr>

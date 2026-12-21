@@ -240,6 +240,14 @@ python laserforce_simulator/manage.py claim_unmanaged --user you@example.com
 python laserforce_simulator/manage.py changepassword you@example.com
 ```
 
+## Importing a Real Game
+
+A Laserforce `.tdf` game log (from an arena, or from `fps_sm5`) can be stored as a Round and viewed on the scoreboard, Event log, Charts and Playback screens:
+
+```bash
+python laserforce_simulator/manage.py import_tdf path/to/game.tdf --user you@example.com
+```
+
 ## Running Tests
 
 ```bash
