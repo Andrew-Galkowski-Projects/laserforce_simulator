@@ -285,8 +285,8 @@ export interface PlaybackPlayer {
   snapshots: PlaybackSnapshot[];
 }
 
-/** One player's recorded route on the beta Playback map. */
-export interface PlaybackMapPlayer {
+/** What every player on the beta Playback map carries. */
+interface PlaybackMapPlayerBase {
   id: number;
   name: string;
   team: Side;
@@ -301,11 +301,29 @@ export interface PlaybackMapPlayer {
   max_missiles: number;
   /** 1 / 2 for a Side's two Scouts, else 0. */
   scout: number;
+}
+
+/** A Simulated round's player: the route walked, in Cells. */
+export interface PlaybackRoutePlayer extends PlaybackMapPlayerBase {
   /** `[row, col]`. */
   spawn: [number, number];
   /** `[tick, polyline]`: the cells walked that Advance, ending at the end cell. */
   moves: [number, [number, number][]][];
 }
+
+/** `[tick, x_px, y_px, yaw]`: yaw in degrees, 0 up the image, positive counter-clockwise. */
+export type TrackSample = readonly [number, number, number, number];
+
+/** An Imported round's player (IMPORT-03): the **Position track** the game recorded. */
+export interface PlaybackTrackPlayer extends PlaybackMapPlayerBase {
+  /**
+   * Runs of samples, one a tick. The player was out of the arena, or jumped, between two runs.
+   * Neither the track nor a run is ever empty.
+   */
+  track: TrackSample[][];
+}
+
+export type PlaybackMapPlayer = PlaybackRoutePlayer | PlaybackTrackPlayer;
 
 /** The beta map payload (`build_playback_map`); `null` for a map-less Round. */
 export interface PlaybackMap {
@@ -326,6 +344,8 @@ export interface RoundPlayback {
   /** In `PlayerRoundState.id` order, as `RoundTimeline.players`. */
   players: PlaybackPlayer[];
   map: PlaybackMap | null;
+  /** IMPORT-03: why an Imported round has no `map`, `null` when it has one; absent otherwise. */
+  map_notice?: string | null;
 }
 
 /** One **Missiled event** row of the Missile log (`MissileRow`; roles only, no player names). */

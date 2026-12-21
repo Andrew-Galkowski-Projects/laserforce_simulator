@@ -38,6 +38,7 @@ import {
   GAUGE_WIDTH,
   MARKER_DIM,
   MARKER_FOOTPRINT,
+  headingPointer,
   markerLook,
   markerSize,
 } from './playback-markers';
@@ -51,15 +52,8 @@ import {
   baseMarkers,
   overlaysAt,
 } from './playback-overlays';
-import {
-  Keyframe,
-  TRAIL_SEC,
-  cellToPixel,
-  deactivatedAt,
-  positionAt,
-  routeKeyframes,
-  trailTimes,
-} from './playback-routes';
+import { PlayerPath, TRAIL_SEC, deactivatedAt, playerPath, trailTimes } from './playback-routes';
+import { crossesJump } from './playback-tracks';
 
 /** One player's marker, ready to draw. */
 interface Route {
@@ -69,7 +63,7 @@ interface Route {
   role: Role | null;
   /** 1 / 2 for a Side's two Scouts, else 0. */
   scout: number;
-  keyframes: Keyframe[];
+  path: PlayerPath;
   /** Whether the player is deactivated at a tick (dims the marker and that trail segment). */
   off: (tick: number) => boolean;
   /** What the player carries at a tick (RV-07): the arcs' levels, missiles and special bar. */
@@ -223,13 +217,14 @@ function drawTrails(
   ctx.lineCap = 'round';
   for (const route of routes) {
     ctx.strokeStyle = colours.trail[route.side];
-    let prev: [number, number] | null = null;
+    let prev: Point | null = null;
+    let prevTick = 0;
     for (const s of trailTimes(t)) {
-      const [r, c] = positionAt(route.keyframes, s);
-      const xy = cellToPixel(r, c, zone);
-      if (prev) {
+      const tick = s * TICKS_PER_SECOND;
+      const xy = route.path.at(tick);
+      if (prev && !crossesJump(route.path.jumps, prevTick, tick)) {
         const age = (t - s) / TRAIL_SEC;
-        const dim = route.off(s * TICKS_PER_SECOND) ? MARKER_DIM : 1;
+        const dim = route.off(tick) ? MARKER_DIM : 1;
         ctx.globalAlpha = (0.8 * (1 - age) + 0.05) * dim;
         ctx.lineWidth = Math.max(1.5, zone * (0.08 + 0.12 * (1 - age)));
         ctx.beginPath();
@@ -238,6 +233,7 @@ function drawTrails(
         ctx.stroke();
       }
       prev = xy;
+      prevTick = tick;
     }
   }
   ctx.globalAlpha = 1;
@@ -490,10 +486,14 @@ function drawMarkers(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const route of routes) {
-    const [r, c] = positionAt(route.keyframes, t);
-    const [x, y] = cellToPixel(r, c, zone);
-    const look = markerLook(route.side, route.off(t * TICKS_PER_SECOND), colours);
+    const tick = t * TICKS_PER_SECOND;
+    const [x, y] = route.path.at(tick);
+    const look = markerLook(route.side, route.off(tick), colours);
     ctx.globalAlpha = look.alpha;
+    if (route.path.heading) {
+      // Under the pips and the special bar, which a player facing down the image points at.
+      drawPointer(ctx, headingPointer([x, y], size, route.path.heading(tick)), look.colour);
+    }
     const icon = route.role ? tintedRoleIcon(route.role, look.colour) : null;
     if (icon) {
       ctx.drawImage(icon, x - size / 2, y - size / 2, size, size);
@@ -516,7 +516,7 @@ function drawMarkers(
       ctx.fillText(String(route.scout), bx, by + 0.5);
     }
     // Still at the icon's alpha, so a deactivated player's gauges dim with it.
-    const gauges = route.gauges(t * TICKS_PER_SECOND);
+    const gauges = route.gauges(tick);
     drawGauges(ctx, [x, y], size, gauges, route.maxMissiles, colours);
     if (gauges.special) {
       const below = route.maxMissiles > 0 ? 0.3 * size : 0.18 * size;
@@ -525,6 +525,21 @@ function drawMarkers(
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/** A heading pointer (`headingPointer`), filled at the current alpha. */
+function drawPointer(
+  ctx: CanvasRenderingContext2D,
+  corners: readonly Point[],
+  colour: string,
+): void {
+  ctx.beginPath();
+  for (const [x, y] of corners) {
+    ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = colour;
+  ctx.fill();
 }
 
 /** The lives arc's span, clockwise from just left of the bottom (canvas angles: y grows down). */
@@ -664,11 +679,14 @@ function drawRolling(
 
 /**
  * The beta Playback map: the arena's processed image with each player's marker moving along
- * their recorded route, and a 16 s trail. Collapsed behind a "Show map (beta)" toggle.
+ * their path, and a 16 s trail. Collapsed behind a "Show map (beta)" toggle.
  *
  * Inputs:
  * - `map`: `RoundPlayback.map`, `null` for a map-less Round (show the "No map" notice). Its
- *   `players` carry each marker's Side, role and route.
+ *   `players` carry each marker's Side, role and route, or the recorded track and heading of an
+ *   Imported round's player (IMPORT-03).
+ * - `notice`: why an Imported round has no map (`RoundPlayback.map_notice`), shown in place of
+ *   the general "No map" text.
  * - `cursor`: the Playback cursor in ticks (fractional while playing).
  * - `snapshots`: every player's Playback snapshots by player id, and `respawnTicks`
  *   (`RoundPlayback.respawn_ticks`): a Down or eliminated player's marker and trail are dimmed.
@@ -691,6 +709,7 @@ function drawRolling(
 })
 export class PlaybackMap {
   readonly map = input.required<PlaybackMapData | null>();
+  readonly notice = input<string | null>(null);
   readonly cursor = input.required<number>();
   readonly snapshots = input.required<ReadonlyMap<number, readonly PlaybackSnapshot[]>>();
   readonly respawnTicks = input.required<number>();
@@ -714,10 +733,11 @@ export class PlaybackMap {
   private readonly image = viewChild<ElementRef<HTMLImageElement>>('image');
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
-  /** Every player's keyframed route, built once per map. */
+  /** Every player's path and what they carry, built once per map. */
   private readonly routes = computed<Route[]>(() => {
     const snapshots = this.snapshots();
     const respawnTicks = this.respawnTicks();
+    const zone = this.map()?.zone_size ?? 0;
     return (this.map()?.players ?? []).map((p) => {
       const own = snapshots.get(p.id) ?? [];
       return {
@@ -725,7 +745,7 @@ export class PlaybackMap {
         side: p.team,
         role: iconRole(p.role),
         scout: p.scout,
-        keyframes: routeKeyframes(p),
+        path: playerPath(p, zone),
         off: (tick: number) => deactivatedAt(own, tick, respawnTicks),
         gauges: (tick: number) => playerGauges(p, own, tick),
         maxMissiles: p.max_missiles,
@@ -789,11 +809,8 @@ export class PlaybackMap {
       if (!ctx) {
         return;
       }
-      const keyframes = new Map(routes.map((r) => [r.id, r.keyframes]));
-      const at = (id: number, tick: number): readonly [number, number] | null => {
-        const kf = keyframes.get(id);
-        return kf ? cellToPixel(...positionAt(kf, tick / TICKS_PER_SECOND), zone) : null;
-      };
+      const paths = new Map(routes.map((r) => [r.id, r.path]));
+      const at = (id: number, tick: number): Point | null => paths.get(id)?.at(tick) ?? null;
       const overlays = overlaysAt(events, cursor, at, bases);
       const locks = lockOverlaysAt(spans, cursor, at);
       const t = cursor / TICKS_PER_SECOND;

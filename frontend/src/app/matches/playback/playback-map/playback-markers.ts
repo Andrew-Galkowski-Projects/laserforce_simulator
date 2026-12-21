@@ -21,6 +21,24 @@ export const GAUGE_WIDTH = 0.1;
  */
 export const MARKER_FOOTPRINT = GAUGE_RING + GAUGE_WIDTH / 2;
 
+/**
+ * The heading pointer's corners (IMPORT-03), tip first: a small arrowhead just outside the
+ * marker's footprint, `size` being the marker's (`markerSize`), pointing along the canvas angle.
+ */
+export function headingPointer(
+  [x, y]: readonly [number, number],
+  size: number,
+  angle: number,
+): [number, number][] {
+  const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
+  const corner = (out: number, side: number): [number, number] => [
+    x + size * (ux * out - uy * side),
+    y + size * (uy * out + ux * side),
+  ];
+  const base = MARKER_FOOTPRINT + 0.04;
+  return [corner(base + 0.24, 0), corner(base, 0.15), corner(base, -0.15)];
+}
+
 /** The marker's tint and opacity: the Side colour while active, dimmed grey when deactivated. */
 export function markerLook(
   side: Side,

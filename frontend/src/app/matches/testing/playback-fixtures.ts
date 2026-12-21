@@ -3,9 +3,10 @@
 // `timeline()` with `roundPlayback()` for the same four players.
 import {
   PlaybackMap,
-  PlaybackMapPlayer,
   PlaybackPlayer,
+  PlaybackRoutePlayer,
   PlaybackSnapshot,
+  PlaybackTrackPlayer,
   RoundPlayback,
 } from '../../api/rounds.models';
 
@@ -51,7 +52,9 @@ export const PLAYBACK_PLAYERS: PlaybackPlayer[] = [
  * Ace on the map: a red Commander (30 lives, 60 shots, 20 SP nuke, 5 missiles) who
  * spawns at (0, 0) and walks to (0, 2) at tick 10.
  */
-export function playbackMapPlayer(overrides: Partial<PlaybackMapPlayer> = {}): PlaybackMapPlayer {
+export function playbackMapPlayer(
+  overrides: Partial<PlaybackRoutePlayer> = {},
+): PlaybackRoutePlayer {
   return {
     id: 101,
     name: 'Ace',
@@ -72,6 +75,25 @@ export function playbackMapPlayer(overrides: Partial<PlaybackMapPlayer> = {}): P
         ],
       ],
     ],
+    ...overrides,
+  };
+}
+
+/** Ace in an Imported round: one recorded spot at tick 0, facing up. */
+export function trackedMapPlayer(
+  overrides: Partial<PlaybackTrackPlayer> = {},
+): PlaybackTrackPlayer {
+  return {
+    id: 101,
+    name: 'Ace',
+    team: 'red',
+    role: 'commander',
+    max_lives: 30,
+    max_shots: 60,
+    special_cost: 20,
+    max_missiles: 5,
+    scout: 0,
+    track: [[[0, 100, 200, 0]]],
     ...overrides,
   };
 }

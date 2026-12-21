@@ -1,14 +1,48 @@
 // The beta Playback map's route maths, ported from the Django round-events overlay
 // (`pbInitMap` / `pbPosAt` / `pbDrawMap` in templates/matches/game_round_events.html). Beta: the
 // owner is still changing it (MOVE-07), so it is deliberately not pinned by tests.
-import { PlaybackMapPlayer, PlaybackSnapshot } from '../../../api/rounds.models';
+import {
+  PlaybackMapPlayer,
+  PlaybackRoutePlayer,
+  PlaybackSnapshot,
+} from '../../../api/rounds.models';
 import { TICKS_PER_SECOND } from '../../shared/clock';
 import { snapshotAt } from '../snapshot-at';
+import type { Point } from './playback-overlays';
+import { trackHeadingAt, trackJumps, trackPositionAt } from './playback-tracks';
 
 /** Comet-tail length in seconds (32 ticks). */
 export const TRAIL_SEC = 16;
 /** Trail sample spacing in seconds, on an absolute grid. */
 export const TRAIL_DT = 0.1;
+
+/** How a marker moves, whichever kind of map player it is (IMPORT-03). */
+export interface PlayerPath {
+  /** Where the player is at a tick, in image px. */
+  at: (tick: number) => Point;
+  /** Which way they face at a tick, as a canvas angle; `null` when it was not recorded. */
+  heading: ((tick: number) => number) | null;
+  /** The ticks at which the marker jumps: the trail draws nothing across them. */
+  jumps: readonly number[];
+}
+
+/** A map player's path: their recorded track, or their route through `zone`-px Cells. */
+export function playerPath(player: PlaybackMapPlayer, zone: number): PlayerPath {
+  if ('track' in player) {
+    const { track } = player;
+    return {
+      at: (tick) => trackPositionAt(track, tick),
+      heading: (tick) => trackHeadingAt(track, tick),
+      jumps: trackJumps(track),
+    };
+  }
+  const keyframes = routeKeyframes(player);
+  return {
+    at: (tick) => cellToPixel(...positionAt(keyframes, tick / TICKS_PER_SECOND), zone),
+    heading: null,
+    jumps: [],
+  };
+}
 
 /** `[seconds, row, col]`: a cell the player stands on at that time. */
 export type Keyframe = readonly [number, number, number];
@@ -19,7 +53,7 @@ export type Keyframe = readonly [number, number, number];
  * start is added only after a real stationary gap: a duplicate-time point would make the
  * Catmull-Rom curve overshoot.
  */
-export function routeKeyframes(player: PlaybackMapPlayer): Keyframe[] {
+function routeKeyframes(player: PlaybackRoutePlayer): Keyframe[] {
   const kf: Keyframe[] = [[0, player.spawn[0], player.spawn[1]]];
   let prev: readonly [number, number] = player.spawn;
   for (const [ts, poly] of player.moves) {
