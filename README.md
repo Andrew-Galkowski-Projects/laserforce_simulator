@@ -243,7 +243,7 @@ python laserforce_simulator/manage.py changepassword you@example.com
 
 ## Importing a Real Game
 
-A Laserforce `.tdf` game log (from an arena, or from `fps_sm5`) can be stored as a Round and viewed on the scoreboard, Event log, Charts and Playback screens:
+A Laserforce `.tdf` game log (from an arena, or from `fps_sm5`) can be stored as a Round and viewed on the scoreboard, Event log, Charts and Playback screens. In the app, open **Matches**, choose **Import Game Log** and pick the file. From the command line:
 
 ```bash
 python laserforce_simulator/manage.py import_tdf path/to/game.tdf --user you@example.com
@@ -330,6 +330,7 @@ The SPA's screens (served at `/` by Django in the Docker image, or at http://loc
 | `/leagues/<id>/new-team` | New Team picker shown after a firing — choose from the five worst-performing eligible teams |
 | `/matches` | Match History, New Match (`/matches/new`) and Batch Simulate (`/matches/batch`) |
 | `/rounds/new` | Create a standalone game round |
+| `/rounds/import` | Upload a real game's `.tdf` log and watch it in Playback |
 | `/rounds/<id>` | Per-player round stats, with its Event log, Playback, Charts, Missile log and Heatmap screens |
 | `/teams/<id>/history` | Team match history |
 | `/tournaments` | Sandbox tournament list; `/tournaments/new` creates a single-elim, double-elim, round-robin, RR → double-elim, or Swiss tournament (preset teams or a player-pool draw; a player-pool draw played as RR → double-elim is a "Random Draw") |
@@ -356,6 +357,7 @@ Django serves the rest:
 | `/api/matches/` | Match list (`?team=`, `?season=`, `?match_type=`, `?date_played_after=` / `_before=`) / POST to create and simulate a 2-round match |
 | `/api/matches/<id>/` | Match detail with round ID list |
 | `/api/rounds/` | Round list / POST to create and simulate a standalone round |
+| `/api/rounds/import/` | POST (multipart `tdf_file`) to import a real game's `.tdf` log; returns the Round id and its Playback URL |
 | `/api/rounds/<id>/` | Round detail with player states |
 | `/api/rounds/<id>/events/` | Paginated event log for a round (`?event_type=`, `?actor=`, `?target=`, `?timestamp_min=` / `_max=`) |
 | `/api/rounds/<id>/playback/` | Per-player Playback snapshots (state at every tick that changed it) plus the map routes |

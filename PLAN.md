@@ -416,8 +416,8 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 (2026-11-08). The two map tasks go first because every later behaviour task is judged on that
 map; the order of the three behaviour tasks is the owner's to change.
 
-**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 and IMPORT-02 have shipped;
-IMPORT-03, then IMPORT-04, are next. They don't touch the simulation engine.
+**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01, IMPORT-02 and
+IMPORT-04 have shipped; IMPORT-03 is next. They don't touch the simulation engine.
 
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
@@ -1019,29 +1019,9 @@ and says why.
 map with markers inside walkable floor, checked in the browser at several times against the source
 file; a Simulated round's Playback is unchanged.
 
-### IMPORT-04 · Upload a `.tdf` in the app
+IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
 
-An Angular screen and an `/api/` upload endpoint over `import_tdf`: choose a `.tdf`, see clear errors
-for a bad file, land on the new Round's Playback. The Round belongs to the uploading Account. The file
-is untrusted input: size limit, malformed rows, wrong encoding.
-
-**Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
-the browser; another Account gets 404 for that Round.
-
-Spec: #634
-
-**Settled in the grill (2026-12-21):**
-
-1. The main sender will be the `fps_sm5` host, after each game: the app stores the log and answers
-   with a URL to watch it. IMPORT-04 builds the endpoint and a small page over it.
-2. A page of its own at `/rounds/import`, opened from Match History; one file at a time.
-3. A log the Account already imported opens the existing Round, as if the upload had worked.
-4. Limits: 10 MB, 15,000 records besides positions, 50 players, 1 hour. `fps_sm5` games are 15
-   minutes and 12 players today, perhaps 18 when it gets three-team SM5.
-5. Today's sign-in; the Round belongs to whoever uploads. The page is in the Desktop App too.
-6. A map that is not loaded is Playback's to say (IMPORT-03).
-
-**Follow-ups the owner asked for, each its own task and grill:**
+**Follow-ups to IMPORT-04 the owner asked for, each its own task and grill:**
 
 - **Share link:** anyone with the link watches that one game, without signing in. The Round itself
   stays 404 for other Accounts. After IMPORT-03, which owns the Playback screen now.
