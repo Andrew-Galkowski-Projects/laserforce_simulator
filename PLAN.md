@@ -1028,9 +1028,31 @@ is untrusted input: size limit, malformed rows, wrong encoding.
 **Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
 the browser; another Account gets 404 for that Round.
 
+Spec: #634
+
+**Settled in the grill (2026-12-21):**
+
+1. The main sender will be the `fps_sm5` host, after each game: the app stores the log and answers
+   with a URL to watch it. IMPORT-04 builds the endpoint and a small page over it.
+2. A page of its own at `/rounds/import`, opened from Match History; one file at a time.
+3. A log the Account already imported opens the existing Round, as if the upload had worked.
+4. Limits: 10 MB, 15,000 records besides positions, 50 players, 1 hour. `fps_sm5` games are 15
+   minutes and 12 players today, perhaps 18 when it gets three-team SM5.
+5. Today's sign-in; the Round belongs to whoever uploads. The page is in the Desktop App too.
+6. A map that is not loaded is Playback's to say (IMPORT-03).
+
+**Follow-ups the owner asked for, each its own task and grill:**
+
+- **Share link:** anyone with the link watches that one game, without signing in. The Round itself
+  stays 404 for other Accounts. After IMPORT-03, which owns the Playback screen now.
+- **Account linking:** link an Account to Discord, Steam or Google (lifts the UX-01 deferral). Needs
+  the owner's app registrations.
+- **Host upload and per-player history:** the `fps_sm5` host sends its own log, and each linked player
+  sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
+  FPS-091) and changes who may see a Round.
+
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
-`match_tdf.py` is run by hand. Writing the TDF by itself at match end, or sending it here, belongs to
-that repo (its FPS-081 covers the sending).
+`match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 
