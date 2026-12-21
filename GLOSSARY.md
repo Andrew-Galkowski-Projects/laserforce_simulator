@@ -317,6 +317,14 @@ _Avoid_: using "zone" for a **Cell**, for **Zone size**, or for an arbitrary map
 **Zone size**:
 The pixel granularity at which an **Arena map** is divided into **Cells**; map configs are keyed by it. Not a **Zone**.
 
+**Map key**:
+The short text that names an `fps_sm5` map (`greybox`), stored on the **Arena map** loaded from it. An imported game carries the same key, which is how it finds its map. Unique; an uploaded map has none.
+_Avoid_: using it for an Arena map's name or id
+
+**World grid**:
+Where an **Arena map**'s **Cells** sit in the `fps_sm5` world: the world position of the grid's top-left corner in metres, the size of a Cell in metres and in pixels, and the number of rows and columns. It turns a recorded world position into a pixel and a Cell.
+_Avoid_: confusing it with **Map scale** (feet per square, which every map has)
+
 **3-zone fallback**:
 The map-less behaviour where the arena is just red/neutral/blue **Zones** with no **Cells** or **Sight lines**; used when a round has no **Arena map**.
 
