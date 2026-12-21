@@ -12,9 +12,10 @@ systems write types 0 to 13, and ``fps_sm5`` adds 100 (a player's position) and
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
+from itertools import chain
 from typing import Literal, NamedTuple
 
 from .sim_helpers.time_constants import TICK_SECONDS
@@ -31,6 +32,15 @@ _MISSION_END = "0101"
 #: The centre ``fps_sm5`` writes; no real site uses it.
 _FPS_SM5_CENTRE = "0-0"
 _RED_COLOURS = frozenset({"red", "fire"})
+
+#: What one log may hold (spec #634 D4), so that a crafted file cannot tie up a
+#: request: the import's time grows with the square of the records at one moment.
+#: A real 15-minute game has about 4,000 records and 20 players.
+MAX_RECORDS = 15_000
+MAX_PLAYERS = 50
+MAX_MS = 60 * 60 * 1000
+#: Read, but not turned into rows, so it does not count toward ``MAX_RECORDS``.
+_POSITION = "100"
 
 
 class TdfError(ValueError):
@@ -239,7 +249,7 @@ _READERS: dict[str, tuple[Callable[[TdfGame, list[str]], None], int]] = {
     "11": (_counter("lives"), 5),
     "12": (_counter("shots"), 5),
     "13": (_counter("missiles"), 5),
-    "100": (_position, 7),
+    _POSITION: (_position, 7),
     "101": (_arena, 7),
 }
 
@@ -282,20 +292,42 @@ def _check_sm5(game: TdfGame) -> None:
         )
 
 
+def _check_size(game: TdfGame) -> None:
+    """Raise if the game has too many players or a time outside ``0 .. MAX_MS``."""
+    count = len(game.players)
+    if count > MAX_PLAYERS:
+        raise TdfError(f"This log has {count} players; the limit is {MAX_PLAYERS}.")
+    timed: Iterable[TdfEvent | TdfChange | TdfState | TdfEnd | TdfPosition] = chain(
+        game.events, game.changes, game.states, game.ends.values(), game.positions
+    )
+    times = [game.end_ms, *(record.ms for record in timed)]
+    if min(times) < 0:
+        raise TdfError("This log has a time before the game started.")
+    if max(times) > MAX_MS:
+        raise TdfError("This log is longer than an hour.")
+
+
 def parse_tdf(data: bytes) -> TdfGame:
     """Read one game from a ``.tdf`` file's bytes.
 
     Raises:
         TdfError: the bytes are not a TDF log, a record is damaged (the message
-            names its line), or the game is not SM5 between two teams.
+            names its line), the game is not SM5 between two teams, or it is
+            larger or longer than any real one.
     """
     game = TdfGame()
+    records = 0
     # Not ``splitlines``: a callsign may hold a character it would split on.
     for number, line in enumerate(_decode(data).split("\n"), start=1):
         columns = line.rstrip("\r").split("\t")
         reader = _READERS.get(columns[0])
         if reader is None:
             continue
+        records += columns[0] != _POSITION
+        if records > MAX_RECORDS:
+            raise TdfError(
+                f"This log has too many records; the limit is {MAX_RECORDS:,}."
+            )
         read, needed = reader
         if len(columns) < needed:
             raise TdfError(f"Line {number} is cut short.")
@@ -304,5 +336,6 @@ def parse_tdf(data: bytes) -> TdfGame:
         except ValueError as exc:
             raise TdfError(f"Line {number} has a value that is not valid.") from exc
     _check_sm5(game)
+    _check_size(game)
     game.sides = _sides(game)
     return game

@@ -387,6 +387,13 @@ export interface RoundInput {
   arena_map?: number | null;
 }
 
+/** `POST /api/rounds/import/`: the Round an uploaded game log is, new or already imported. */
+export interface RoundImportResult {
+  round_id: number;
+  /** Absolute, for a sender outside the app; the app itself goes to `/rounds/<id>/playback`. */
+  playback_url: string;
+}
+
 /** `GameRoundFilterSet` plus `ordering` (`date_played`, `round_number`, `id`; `-` descends). */
 export interface RoundListParams extends ListParams {
   match?: number;

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
 
@@ -273,15 +273,21 @@ class _Builder:
     def _add_nuke_ends(self, rows: list[_Row]) -> list[_Row]:
         """Say when each activated nuke ended, adding a row for a cancellation."""
         cancels = []
-        for i, row in enumerate(rows):
+        # Read backwards, so each activation knows its player's next one and the
+        # first detonation after it.
+        again: dict[str, int] = {}
+        detonation: dict[str, _Row] = {}
+        never = self.game.end_ms + 1
+        for row in reversed(rows):
+            if row.code == _DETONATION:
+                detonation[row.actor] = row
             if row.code != _NUKE_ARMED:
                 continue
-            own = [r for r in rows[i + 1 :] if r.actor == row.actor]
-            again = (r.ms for r in own if r.code == _NUKE_ARMED)
-            until = next(again, self.game.end_ms + 1)
-            fired = next(
-                (r for r in own if r.code == _DETONATION and r.ms < until), None
-            )
+            until = again.get(row.actor, never)
+            again[row.actor] = row.ms
+            fired = detonation.get(row.actor)
+            if fired is not None and fired.ms >= until:
+                fired = None
             downs = (
                 s.ms
                 for s in self.states[row.actor]
@@ -297,7 +303,7 @@ class _Builder:
             else:
                 row.extras["fires_at"] = self.duration + 1
         # Stable: a cancellation follows the rows already at its moment.
-        return sorted([*rows, *cancels], key=lambda r: r.ms)
+        return sorted([*rows, *reversed(cancels)], key=lambda r: r.ms)
 
     def _add_eliminations(self, rows: list[_Row]) -> list[_Row]:
         """Put each Elimination right after the hit that took the last life."""
@@ -582,25 +588,43 @@ def _attach(game: TdfGame, rows: list[_Row], players: set[str]) -> None:
     if not rows:
         return
     times = [row.ms for row in rows]
+    everyone = range(len(rows))
+    own_rows: dict[str, list[int]] = defaultdict(list)
+    for i, row in enumerate(rows):
+        for pid in {row.actor, row.target or row.actor}:
+            own_rows[pid].append(i)
     last: dict[tuple[str, str], int] = {}
-    taken: set[tuple[str, str, int]] = set()
+
+    def nearest(among: Sequence[int], lowest: int, ms: int) -> list[int]:
+        """The rows of ``among``, from ``lowest`` on, that can be nearest to
+        ``ms``: the first two at the closest time on each side of it. The second
+        is for when the first already has a change of this kind."""
+        start = bisect_left(among, lowest)
+        split = bisect_right(among, ms, lo=start, key=times.__getitem__)
+        found = [*among[split : split + 2]]
+        if split > start:
+            closest = times[among[split - 1]]
+            at = bisect_left(among, closest, lo=start, key=times.__getitem__)
+            found += among[at : min(at + 2, split)]
+        return found
 
     def place(ms: int, pid: str, kind: str) -> _Row:
-        lowest = last.get((pid, kind), 0)
+        before = last.get((pid, kind))
+        lowest = before or 0
 
-        def rank(i: int) -> tuple[bool, bool, int, bool]:
-            away = abs(rows[i].ms - ms)
-            near = away <= _NEAR_MS
-            own = near and pid in (rows[i].actor, rows[i].target)
-            return (not own, not near, away, (pid, kind, i) in taken)
+        def rank(i: int) -> tuple[bool, int, bool, int]:
+            away = abs(times[i] - ms)
+            own = away <= _NEAR_MS and pid in (rows[i].actor, rows[i].target)
+            return (not own, away, i == before, i)
 
-        first = max(lowest, bisect_left(times, ms - _NEAR_MS))
         beyond = bisect_right(times, ms + _NEAR_MS)
-        # With no row near, the nearest is one of the two around the gap.
-        around = [i for i in (beyond - 1, beyond) if lowest <= i < len(rows)]
-        best = min(range(first, beyond) or around or [lowest], key=rank)
-        last[pid, kind] = best
-        taken.add((pid, kind, best))
+        if max(lowest, bisect_left(times, ms - _NEAR_MS)) < beyond:
+            among = nearest(own_rows[pid], lowest, ms) + nearest(everyone, lowest, ms)
+        else:
+            # With no row near, the nearest is one of the two around the gap.
+            around = (beyond - 1, beyond)
+            among = [i for i in around if lowest <= i < len(rows)] or [lowest]
+        best = last[pid, kind] = min(among, key=rank)
         return rows[best]
 
     for change in game.changes:

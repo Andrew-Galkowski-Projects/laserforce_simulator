@@ -181,6 +181,17 @@ describe('RoundsService', () => {
     expect(await result).toEqual(ROUND);
   });
 
+  it('imports a game log as multipart tdf_file and returns where to watch it', async () => {
+    const file = new File(['log'], 'round1.tdf');
+    const result = firstValueFrom(rounds.importLog(file));
+    const req = http.expectOne(`${BASE}/rounds/import/`);
+    expect(req.request.method).toBe('POST');
+    expect([...(req.request.body as FormData).entries()]).toEqual([['tdf_file', file]]);
+    const data = { round_id: 21, playback_url: 'https://lf.test/rounds/21/playback' };
+    req.flush({ data, meta: {} }, { status: 201, statusText: 'Created' });
+    expect(await result).toEqual(data);
+  });
+
   it('downloads the Round report PDF with its server file name, no envelope unwrap', async () => {
     const result = firstValueFrom(rounds.report(21));
     const req = http.expectOne(`${BASE}/rounds/21/report/`);

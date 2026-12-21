@@ -4,6 +4,7 @@ from datetime import datetime
 
 import pytest
 
+from matches import tdf_parser
 from matches.tdf_parser import TdfError, parse_tdf
 
 from .tdf_fixtures import TdfBuilder, fps_game
@@ -139,6 +140,57 @@ class TestRefuses:
         b.players.append(("#G1", "Green", 2, 1))
         with pytest.raises(TdfError, match="this one has 3"):
             parse_tdf(b.data())
+
+    def test_too_many_records(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        b = TdfBuilder()
+        records = sum(1 for row in b.text().split("\r\n") if row[:1].isdigit())
+        monkeypatch.setattr(tdf_parser, "MAX_RECORDS", records)
+        b.add(*((100, ms, "#R1", 0.0, 0.0, 0.0, 0.0) for ms in range(records)))
+        assert len(parse_tdf(b.data()).positions) == records
+        with pytest.raises(TdfError, match=f"too many records.*{records:,}"):
+            parse_tdf(b.event(5, "0201", "#R1").data())
+
+    def test_too_many_players(self) -> None:
+        b = TdfBuilder()
+        b.players += [(f"#X{i}", f"Extra {i}", i % 2, 3) for i in range(40)]
+        assert len(parse_tdf(b.data()).players) == 50
+        b.players.append(("#X40", "Extra 40", 0, 3))
+        with pytest.raises(TdfError, match="51 players.*50"):
+            parse_tdf(b.data())
+
+    def test_the_longest_game(self) -> None:
+        hour = 3_600_000
+        assert parse_tdf(TdfBuilder(end_ms=hour).data()).end_ms == hour
+        with pytest.raises(TdfError, match="longer than an hour"):
+            parse_tdf(TdfBuilder(end_ms=hour + 1).data())
+
+    @pytest.mark.parametrize("ms", [-1, 3_600_001])
+    @pytest.mark.parametrize(
+        "rest",
+        [
+            (4, "0201", "#R1"),
+            (5, "#R1", 0, 100, 100),
+            (6, "#R1", "02", 0),
+            (9, "#R1", 3),
+            (100, "#R1", 0.0, 0.0, 0.0, 0.0),
+        ],
+        ids="event change end state position".split(),
+    )
+    def test_a_time_outside_the_game(self, rest: tuple[object, ...], ms: int) -> None:
+        kind, *values = rest
+        b = TdfBuilder()
+        b.tail = [(kind, ms, *values)]
+        if kind == 6:  # the builder writes every player's own end record after it
+            b.ends["#R1"] = (ms, "02", 0)
+        message = "longer than an hour" if ms > 0 else "before the game"
+        with pytest.raises(TdfError, match=message):
+            parse_tdf(b.data())
+
+    def test_a_planned_length_past_the_limit(self) -> None:
+        text = TdfBuilder().text().replace("\t900000\t0\r\n", "\t3600001\t0\r\n", 1)
+        lines = [line for line in text.split("\r\n") if "\t0101\t" not in line]
+        with pytest.raises(TdfError, match="longer than an hour"):
+            parse_tdf("\r\n".join(lines).encode("utf-16"))
 
     def test_no_events(self) -> None:
         lines = [
