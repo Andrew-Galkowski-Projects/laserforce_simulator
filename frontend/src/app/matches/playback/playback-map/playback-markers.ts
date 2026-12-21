@@ -36,7 +36,7 @@ export function headingPointer(
     y + size * (uy * out + ux * side),
   ];
   const base = MARKER_FOOTPRINT + 0.04;
-  return [corner(base + 0.24, 0), corner(base, 0.15), corner(base, -0.15)];
+  return [corner(base + 0.4, 0), corner(base, 0.24), corner(base, -0.24)];
 }
 
 /** The marker's tint and opacity: the Side colour while active, dimmed grey when deactivated. */
