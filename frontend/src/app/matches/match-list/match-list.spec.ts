@@ -211,7 +211,7 @@ describe('Match History (/matches)', () => {
   const links = (scope: Element | null | undefined): [string, string | null][] =>
     [...(scope?.querySelectorAll('a') ?? [])].map((a) => [text(a), a.getAttribute('href')]);
 
-  it('has New Match (primary), New Single Round and Batch Simulate (outlined) in the header', async () => {
+  it('has New Match (primary) and the other ways to get a game (outlined) in the header', async () => {
     await open([matchRow()], [roundRow()]);
     const header = page().querySelector('.match-list__header');
     expect(text(header?.querySelector('h1'))).toBe('Match History');
@@ -219,17 +219,18 @@ describe('Match History (/matches)', () => {
       ['New Match', '/matches/new'],
       ['New Single Round', '/rounds/new'],
       ['Batch Simulate', '/matches/batch'],
+      ['Import Game Log', '/rounds/import'],
     ]);
-    const [newMatch, newRound, batch] = [...(header?.querySelectorAll('a') ?? [])];
+    const [newMatch, ...others] = [...(header?.querySelectorAll('.match-list__actions a') ?? [])];
     expect(newMatch.getAttribute('mat-flat-button')).not.toBeNull();
-    expect(newRound.getAttribute('mat-stroked-button')).not.toBeNull();
-    expect(batch.getAttribute('mat-stroked-button')).not.toBeNull();
+    for (const other of others) expect(other.getAttribute('mat-stroked-button')).not.toBeNull();
   });
 
   it.each([
     ['New Match', '/matches/new'],
     ['New Single Round', '/rounds/new'],
     ['Batch Simulate', '/matches/batch'],
+    ['Import Game Log', '/rounds/import'],
   ])('opens %s at %s from the header', async (label, url) => {
     await open([matchRow()], [roundRow()]);
     const a = [...page().querySelectorAll<HTMLAnchorElement>('.match-list__header a')].find(
@@ -265,6 +266,7 @@ describe('Match History (/matches)', () => {
       ['New Match', '/matches/new'],
       ['New Single Round', '/rounds/new'],
       ['Batch Simulate', '/matches/batch'],
+      ['Import Game Log', '/rounds/import'],
     ]);
     expect(section('matches')).toBeNull();
     expect(section('rounds')).toBeNull();

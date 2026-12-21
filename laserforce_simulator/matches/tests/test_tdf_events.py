@@ -217,6 +217,13 @@ class TestRecordedValues:
         assert only(record, "tag")["points_awarded"] == 100
         assert only(record, "miss")["points_awarded"] == 0
 
+    def test_a_row_that_hit_the_player_is_their_own_too(self) -> None:
+        b = TdfBuilder().event(1000, "0206", "#R1", "#B3")
+        b.event(1040, "0201", "#R2").add((5, 1040, "#B3", 0, -20, -20))
+        record = build(b)
+        assert only(record, "tag")["metadata"]["target_points"] == -20
+        assert "targets" not in only(record, "miss")["metadata"]
+
     def test_two_awards_at_one_moment_get_one_change_each(self) -> None:
         b = TdfBuilder().event(1000, "0B03", "#R1", "@B")
         b.add((5, 1000, "#R1", 0, 1001, 1001)).event(1000, "0B03", "#R1", "@N")
@@ -297,6 +304,12 @@ class TestNukes:
         assert (cancel["actor_id"], cancel["timestamp"]) == (101, 24)
         assert record.rows[0]["metadata"]["fires_at"] == 24
         assert record.totals["#R1"].counters.own_specials_cancelled == 1
+
+    def test_nukes_cancelled_at_one_moment_keep_their_order(self) -> None:
+        b = TdfBuilder().event(10_000, "0404", "#B1").event(11_000, "0404", "#R1")
+        rows = build(b.down(12_000, "#R1", "#B1")).rows
+        cancels = [r["actor_id"] for r in rows if r["event_type"] == "nuke_cancelled"]
+        assert cancels == [r["actor_id"] for r in rows[:2]]
 
     def test_an_unfinished_nuke_arms_to_the_end(self) -> None:
         record = build(TdfBuilder().event(899_000, "0404", "#R1"))

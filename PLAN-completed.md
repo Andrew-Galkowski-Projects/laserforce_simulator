@@ -8591,6 +8591,35 @@ file; a Simulated round's Playback is unchanged.
 6. The Movement heatmap and the other map screens stay as they are for Imported rounds.
 7. Seam: the existing Playback endpoint. One ticket.
 
+### IMPORT-04 · [DONE] Upload a `.tdf` in the app
+
+**[DONE] Shipped (2026-12-21).** `POST /api/rounds/import/` and the `/rounds/import` page over
+`import_tdf` (`docs/agents/matches/tdf-import.md`). It answers with the Round's id and Playback URL:
+201 for a new Round, 200 for a log the Account already imported. Beyond the plan: every number in a
+log must fit in 32 bits, because review found two huge scores that made the upload a 500; and three
+loops over every pair of rows became linear, because a log at the agreed limits took 27 seconds and
+gunicorn stops a request at 30.
+
+An Angular screen and an `/api/` upload endpoint over `import_tdf`: choose a `.tdf`, see clear errors
+for a bad file, land on the new Round's Playback. The Round belongs to the uploading Account. The file
+is untrusted input: size limit, malformed rows, wrong encoding.
+
+**Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
+the browser; another Account gets 404 for that Round.
+
+Spec: #634
+
+**Settled in the grill (2026-12-21):**
+
+1. The main sender will be the `fps_sm5` host, after each game: the app stores the log and answers
+   with a URL to watch it. IMPORT-04 builds the endpoint and a small page over it.
+2. A page of its own at `/rounds/import`, opened from Match History; one file at a time.
+3. A log the Account already imported opens the existing Round, as if the upload had worked.
+4. Limits: 10 MB, 15,000 records besides positions, 50 players, 1 hour. `fps_sm5` games are 15
+   minutes and 12 players today, perhaps 18 when it gets three-team SM5.
+5. Today's sign-in; the Round belongs to whoever uploads. The page is in the Desktop App too.
+6. A map that is not loaded is Playback's to say (IMPORT-03).
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

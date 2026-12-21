@@ -62,6 +62,29 @@ when its shooter starts another one, so a dropped lock never claims a later miss
 **Known limit:** an Elimination after tick 1800 shows as survived, because the scoreboard reads
 `was_eliminated_at >= 1801` that way. No SM5 log seen runs past 15 minutes.
 
-Tests: `matches/tests/test_tdf_parser.py`, `test_tdf_events.py`, `test_tdf_import.py`, over
+## IMPORT-04 upload in the app
+
+`POST /api/rounds/import/` (`GameRoundViewSet.import_log`, multipart `tdf_file`, `TdfUploadForm`) runs
+`import_tdf` for the signed-in Account and answers `{round_id, playback_url}`:
+
+- **201** for a new Round, **200** for a log this Account already imported (`DuplicateLogError`
+  carries its `game_round`), so a sender can retry.
+- `playback_url` is absolute, on the origin the request came to. A dev server's SPA is on another
+  origin, so the page navigates by `round_id`.
+- A refused file is a **400** with `field: "tdf_file"`: `required`, `empty`, `too_large`, or `invalid`
+  with `TdfImportError`'s message.
+
+**Limits.** 10 MB (`TdfUploadForm.MAX_UPLOAD_BYTES`); the rest are in `tdf_parser.py`, so the command
+has them too: `MAX_RECORDS` 15,000 (positions and unknown types don't count), `MAX_PLAYERS` 50,
+`MAX_MS` one hour, and every number within 32 bits (`_whole`, `_decimal`; NaN and infinity are
+refused). A log at the limits takes at most about 4 seconds. Keep `_attach`, `_add_nuke_ends` and
+`_largest_scoring_burst` free of loops over every pair of rows: they took 27 seconds before, and
+gunicorn stops a request at 30.
+
+**Page.** `/rounds/import` (`frontend/src/app/matches/round-import/`), opened by "Import Game Log" on
+Match History: one file, then the Round's Playback. Leaving the page cancels the upload.
+
+Tests: `matches/tests/test_api_round_import.py` (the endpoint and hostile files),
+`matches/tests/test_tdf_parser.py`, `test_tdf_events.py`, `test_tdf_import.py`, over
 `tdf_fixtures.py` (`TdfBuilder` writes a file record by record; `fps_game()` is a full small one).
 Real logs carry callsigns and member ids: never commit a new one.

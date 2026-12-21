@@ -12,9 +12,10 @@ systems write types 0 to 13, and ``fps_sm5`` adds 100 (a player's position) and
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
+from itertools import chain
 from typing import Literal, NamedTuple
 
 from .sim_helpers.time_constants import TICK_SECONDS
@@ -31,6 +32,17 @@ _MISSION_END = "0101"
 #: The centre ``fps_sm5`` writes; no real site uses it.
 _FPS_SM5_CENTRE = "0-0"
 _RED_COLOURS = frozenset({"red", "fire"})
+
+#: What one log may hold (spec #634 D4), so that a crafted file cannot tie up a
+#: request: parts of the import grow with the square of one player's records. A
+#: real 15-minute game has about 3,900 records and 20 entities.
+MAX_RECORDS = 15_000
+MAX_PLAYERS = 50
+MAX_MS = 60 * 60 * 1000
+#: The largest number a database integer column holds, either side of zero.
+_BIGGEST = 2**31 - 1
+#: Read, but not turned into rows, so it does not count toward ``MAX_RECORDS``.
+_POSITION = "100"
 
 
 class TdfError(ValueError):
@@ -162,6 +174,23 @@ class TdfGame:
         return self.sides.get(entity.team) if entity is not None else None
 
 
+def _whole(text: str) -> int:
+    """``text`` as a whole number, or ``ValueError`` when no game writes it."""
+    value = int(text)
+    if abs(value) > _BIGGEST:
+        raise ValueError("out of range")
+    return value
+
+
+def _decimal(text: str) -> float:
+    """``text`` as a number, or ``ValueError`` when no game writes it."""
+    value = float(text)
+    # Written this way round, NaN fails it too.
+    if not abs(value) <= _BIGGEST:
+        raise ValueError("out of range")
+    return value
+
+
 def _info(game: TdfGame, p: list[str]) -> None:
     game.centre = p[3]
 
@@ -169,7 +198,7 @@ def _info(game: TdfGame, p: list[str]) -> None:
 def _mission(game: TdfGame, p: list[str]) -> None:
     game.mission_type, game.mission_name = p[1], p[2]
     game.started_at = datetime.strptime(p[3], "%Y%m%d%H%M%S")
-    game.duration_ms = int(p[4])
+    game.duration_ms = _whole(p[4])
 
 
 def _team(game: TdfGame, p: list[str]) -> None:
@@ -184,44 +213,48 @@ def _entity(game: TdfGame, p: list[str]) -> None:
 
 def _event(game: TdfGame, p: list[str]) -> None:
     target = p[5] if len(p) > 5 else None
-    game.events.append(TdfEvent(ms=int(p[1]), code=p[2], actor=p[3], target=target))
+    game.events.append(TdfEvent(ms=_whole(p[1]), code=p[2], actor=p[3], target=target))
 
 
 def _score(game: TdfGame, p: list[str]) -> None:
-    game.changes.append(TdfChange(int(p[1]), p[2], "score", int(p[4]), int(p[5])))
+    game.changes.append(
+        TdfChange(_whole(p[1]), p[2], "score", _whole(p[4]), _whole(p[5]))
+    )
 
 
 def _counter(counter: Counter) -> Callable[[TdfGame, list[str]], None]:
     def read(game: TdfGame, p: list[str]) -> None:
-        game.changes.append(TdfChange(int(p[1]), p[2], counter, int(p[3]), int(p[4])))
+        game.changes.append(
+            TdfChange(_whole(p[1]), p[2], counter, _whole(p[3]), _whole(p[4]))
+        )
 
     return read
 
 
 def _state(game: TdfGame, p: list[str]) -> None:
-    game.states.append(TdfState(ms=int(p[1]), entity=p[2], state=p[3]))
+    game.states.append(TdfState(ms=_whole(p[1]), entity=p[2], state=p[3]))
 
 
 def _end(game: TdfGame, p: list[str]) -> None:
-    game.ends[p[2]] = TdfEnd(ms=int(p[1]), code=p[3], score=int(p[4]))
+    game.ends[p[2]] = TdfEnd(ms=_whole(p[1]), code=p[3], score=_whole(p[4]))
 
 
 def _stats(game: TdfGame, p: list[str]) -> None:
     game.stats[p[1]] = TdfStats(
-        medic_hits=int(p[10]),
-        medic_lives_nuked=int(p[12]),
-        lives_left=int(p[16]),
-        shots_left=int(p[17]),
+        medic_hits=_whole(p[10]),
+        medic_lives_nuked=_whole(p[12]),
+        lives_left=_whole(p[16]),
+        shots_left=_whole(p[17]),
     )
 
 
 def _position(game: TdfGame, p: list[str]) -> None:
-    x, y, z, yaw = (float(v) for v in p[3:7])
-    game.positions.append(TdfPosition(int(p[1]), p[2], x, y, z, yaw))
+    x, y, z, yaw = (_decimal(v) for v in p[3:7])
+    game.positions.append(TdfPosition(_whole(p[1]), p[2], x, y, z, yaw))
 
 
 def _arena(game: TdfGame, p: list[str]) -> None:
-    x, z, width, depth = (float(v) for v in p[3:7])
+    x, z, width, depth = (_decimal(v) for v in p[3:7])
     game.arena = TdfArena(p[1], p[2], x, z, width, depth)
 
 
@@ -239,7 +272,7 @@ _READERS: dict[str, tuple[Callable[[TdfGame, list[str]], None], int]] = {
     "11": (_counter("lives"), 5),
     "12": (_counter("shots"), 5),
     "13": (_counter("missiles"), 5),
-    "100": (_position, 7),
+    _POSITION: (_position, 7),
     "101": (_arena, 7),
 }
 
@@ -282,20 +315,42 @@ def _check_sm5(game: TdfGame) -> None:
         )
 
 
+def _check_size(game: TdfGame) -> None:
+    """Raise if the game has too many players or a time outside ``0 .. MAX_MS``."""
+    count = len(game.players)
+    if count > MAX_PLAYERS:
+        raise TdfError(f"This log has {count} players; the limit is {MAX_PLAYERS}.")
+    timed: Iterable[TdfEvent | TdfChange | TdfState | TdfEnd | TdfPosition] = chain(
+        game.events, game.changes, game.states, game.ends.values(), game.positions
+    )
+    times = [game.end_ms, *(record.ms for record in timed)]
+    if min(times) < 0:
+        raise TdfError("This log has a time before the game started.")
+    if max(times) > MAX_MS:
+        raise TdfError("This log is longer than an hour.")
+
+
 def parse_tdf(data: bytes) -> TdfGame:
     """Read one game from a ``.tdf`` file's bytes.
 
     Raises:
         TdfError: the bytes are not a TDF log, a record is damaged (the message
-            names its line), or the game is not SM5 between two teams.
+            names its line), the game is not SM5 between two teams, or it is
+            larger or longer than any real one.
     """
     game = TdfGame()
+    records = 0
     # Not ``splitlines``: a callsign may hold a character it would split on.
     for number, line in enumerate(_decode(data).split("\n"), start=1):
         columns = line.rstrip("\r").split("\t")
         reader = _READERS.get(columns[0])
         if reader is None:
             continue
+        records += columns[0] != _POSITION
+        if records > MAX_RECORDS:
+            raise TdfError(
+                f"This log has too many records; the limit is {MAX_RECORDS:,}."
+            )
         read, needed = reader
         if len(columns) < needed:
             raise TdfError(f"Line {number} is cut short.")
@@ -304,5 +359,6 @@ def parse_tdf(data: bytes) -> TdfGame:
         except ValueError as exc:
             raise TdfError(f"Line {number} has a value that is not valid.") from exc
     _check_sm5(game)
+    _check_size(game)
     game.sides = _sides(game)
     return game

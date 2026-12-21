@@ -1,7 +1,7 @@
 """IMPORT-01: store a ``.tdf`` game log as an Imported round (spec #630 D10 - D13).
 
-``import_tdf`` is the one way in: the management command calls it, and so will
-an upload screen. It saves everything or nothing.
+``import_tdf`` is the one way in: the management command and the upload endpoint
+(IMPORT-04) call it. It saves everything or nothing.
 """
 
 from __future__ import annotations
@@ -33,12 +33,21 @@ class TdfImportError(Exception):
     """The log was not imported; the message says why, for a user."""
 
 
+class DuplicateLogError(TdfImportError):
+    """The Account already imported this log, as ``game_round``."""
+
+    def __init__(self, game_round: GameRound) -> None:
+        super().__init__(f"This game is already imported as Round {game_round.pk}.")
+        self.game_round = game_round
+
+
 def import_tdf(data: bytes, *, user: User, filename: str = "") -> GameRound:
     """Store the game in ``data`` as a standalone Imported round of ``user``.
 
     Raises:
-        TdfImportError: the log is not a readable SM5 game, or ``user`` has
-            already imported it. Nothing is saved.
+        DuplicateLogError: ``user`` has already imported this log.
+        TdfImportError: the log is not a readable SM5 game. In both cases
+            nothing is saved.
     """
     try:
         game = parse_tdf(data)
@@ -56,11 +65,11 @@ def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
     # pass the duplicate check.
     User.objects.select_for_update().get(pk=user.pk)
     digest = hashlib.sha256(data).hexdigest()
-    twin = ActualGameLog.objects.filter(sha256=digest, game_round__manager=user).first()
+    twin = GameRound.objects.filter(
+        actual_game_log__sha256=digest, manager=user
+    ).first()
     if twin is not None:
-        raise TdfImportError(
-            f"This game is already imported as Round {twin.game_round_id}."
-        )
+        raise DuplicateLogError(twin)
 
     teams = _teams(game, user)
     players = _players(game, teams, user)

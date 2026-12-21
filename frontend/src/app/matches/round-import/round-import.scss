@@ -1,0 +1,70 @@
+// Import Game Log: the intro and the file-picker card, the same card as Import Roster.
+@use '../../shared/alerts';
+
+:host {
+  display: block;
+  color: var(--lf-text);
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--lf-font-heading);
+  font-size: 1.5rem;
+}
+
+.round-import__intro {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+  color: var(--lf-text-muted);
+}
+
+.round-import__card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 32rem;
+  padding: 1.5rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface);
+}
+
+.round-import__alert {
+  @include alerts.error;
+}
+
+.round-import__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.round-import__label {
+  font-weight: 500;
+}
+
+.round-import__picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.round-import__filename {
+  color: var(--lf-text-muted);
+  overflow-wrap: anywhere;
+}
+
+// `mat-error` outside a `mat-form-field` carries no Material styles of its own.
+.round-import__error {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--mat-sys-error);
+}
+
+.round-import__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}

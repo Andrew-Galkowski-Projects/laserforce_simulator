@@ -416,8 +416,8 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 (2026-11-08). The two map tasks go first because every later behaviour task is judged on that
 map; the order of the three behaviour tasks is the owner's to change.
 
-**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 and IMPORT-02 have shipped;
-IMPORT-03, then IMPORT-04, are next. They don't touch the simulation engine.
+**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 to IMPORT-04 have
+shipped; the owner's follow-ups (share link, account linking, host upload) are listed after IMPORT-04.
 
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
@@ -1006,18 +1006,20 @@ IMPORT-02 (Load `fps_sm5` maps as Arena maps) is **[DONE]**; see `PLAN-completed
 
 IMPORT-03 (Playback of an imported Round's recorded positions) is **[DONE]**; see `PLAN-completed.md`.
 
-### IMPORT-04 · Upload a `.tdf` in the app
+IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
 
-An Angular screen and an `/api/` upload endpoint over `import_tdf`: choose a `.tdf`, see clear errors
-for a bad file, land on the new Round's Playback. The Round belongs to the uploading Account. The file
-is untrusted input: size limit, malformed rows, wrong encoding.
+**Follow-ups to IMPORT-04 the owner asked for, each its own task and grill:**
 
-**Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
-the browser; another Account gets 404 for that Round.
+- **Share link:** anyone with the link watches that one game, without signing in. The Round itself
+  stays 404 for other Accounts. After IMPORT-03, which owns the Playback screen now.
+- **Account linking:** link an Account to Discord, Steam or Google (lifts the UX-01 deferral). Needs
+  the owner's app registrations.
+- **Host upload and per-player history:** the `fps_sm5` host sends its own log, and each linked player
+  sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
+  FPS-091) and changes who may see a Round.
 
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
-`match_tdf.py` is run by hand. Writing the TDF by itself at match end, or sending it here, belongs to
-that repo (its FPS-081 covers the sending).
+`match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

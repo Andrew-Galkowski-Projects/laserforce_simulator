@@ -6,6 +6,7 @@ import {
   GameEventListParams,
   GameRound,
   GameRoundListItem,
+  RoundImportResult,
   RoundInput,
   RoundHeatmap,
   RoundListParams,
@@ -15,8 +16,8 @@ import {
 } from './rounds.models';
 
 /**
- * `/api/rounds/`: list, detail, create, the report PDF, the paged event list, the
- * whole timeline, the Playback snapshots, the Missile log and the heatmap. No edit or delete.
+ * `/api/rounds/`: list, detail, create, game log import, the report PDF, the paged event
+ * list, the whole timeline, the Playback snapshots, the Missile log and the heatmap. No edit or delete.
  */
 @Injectable({ providedIn: 'root' })
 export class RoundsService {
@@ -33,6 +34,13 @@ export class RoundsService {
   /** Simulates the Round synchronously; resolves to the full Round (201). */
   create(body: RoundInput): Observable<GameRound> {
     return this.api.post<GameRound>('rounds/', body);
+  }
+
+  /** Imports a `.tdf` game log (`POST rounds/import/`, multipart): the file under `tdf_file`. */
+  importLog(file: File): Observable<RoundImportResult> {
+    const form = new FormData();
+    form.append('tdf_file', file);
+    return this.api.upload<RoundImportResult>('rounds/import/', form);
   }
 
   /**

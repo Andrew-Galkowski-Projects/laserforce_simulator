@@ -10,6 +10,7 @@ from unittest.mock import patch
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
+from django.db import connection
 from rest_framework.test import APIClient
 
 from accounts.models import User
@@ -173,6 +174,16 @@ class TestRefusals:
     def test_a_number_too_big_to_store(self, user: User) -> None:
         b = TdfBuilder().add((5, 1000, "#R1", 0, 10**30, 10**30))
         b.event(1000, "0201", "#R1").end("#R1", score=10**30)
+        with pytest.raises(TdfImportError, match="not valid"):
+            import_tdf(b.data(), user=user)
+        assert not Team.objects.exists()
+
+    @pytest.mark.skipif(
+        connection.vendor == "sqlite", reason="SQLite stores text of any length"
+    )
+    def test_text_too_long_to_store(self, user: User) -> None:
+        b = TdfBuilder().add((101, "m" * 5_000, "Map", 0.0, 0.0, 40.0, 40.0))
+        b.event(1000, "0201", "#R1")
         with pytest.raises(TdfImportError, match="cannot be stored"):
             import_tdf(b.data(), user=user)
         assert not Team.objects.exists()
