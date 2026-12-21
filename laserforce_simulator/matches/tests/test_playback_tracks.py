@@ -6,6 +6,8 @@ Everything goes through ``GET /api/rounds/<id>/playback/``, over logs built by
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -16,7 +18,9 @@ from accounts.models import User
 from core.models import ArenaMap
 from laserforce_simulator.testing import assert_owner_only
 from matches.models import ActualGameLog, GameRound, PlayerRoundState
+from matches.playback_tracks import position_runs
 from matches.tdf_import import import_tdf
+from matches.tdf_parser import TdfPosition
 from teams.models import Player
 
 from .tdf_fixtures import TdfBuilder, fps_game
@@ -54,6 +58,11 @@ def load_map(key: str = "greybox") -> ArenaMap:
 def at(ms: int, x: object, z: object, yaw: object = 0.0, who: str = "#R1") -> tuple:
     """A ``100`` record on the floor."""
     return (100, ms, who, x, 0.0, z, yaw)
+
+
+def _sample(ms: int, x: float = 0.0, who: str = "#R1") -> TdfPosition:
+    """A parsed position, for numbers the parser would refuse."""
+    return TdfPosition(ms=ms, entity=who, x=x, y=0.0, z=0.0, yaw=0.0)
 
 
 def import_with(user: User, *records: tuple) -> GameRound:
@@ -211,22 +220,20 @@ class TestTrack:
         (track,) = tracks(user, at(0, -21, 16, -179.6)).values()
         assert track == [[[0, -100, 3100, -180]]]
 
+    # The parser refuses these numbers since IMPORT-04 (test_tdf_parser.py), so
+    # they reach Playback only from a log kept before that: built directly here.
     @pytest.mark.parametrize("bad", ["nan", "inf", "-inf", "1e308"])
-    @pytest.mark.parametrize("column", [3, 5, 6])
+    @pytest.mark.parametrize("field", ["x", "z", "yaw"])
     def test_a_number_that_cannot_be_placed_drops_its_sample(
-        self, user: User, bad: str, column: int
+        self, bad: str, field: str
     ) -> None:
-        broken = list(at(500, 0, 0))
-        broken[column] = bad
-        (track,) = tracks(user, at(0, 0, 0), tuple(broken), at(1000, 0, 0)).values()
-        assert [[s[0] for s in run] for run in track] == [[0], [2]]
+        broken = _sample(500)._replace(**{field: float(bad)})
+        runs = position_runs([_sample(0), broken, _sample(1000)])
+        assert [[s.ms for s in run] for run in runs["#R1"]] == [[0], [1000]]
 
-    def test_a_player_whose_every_sample_is_dropped_has_no_track(
-        self, user: User
-    ) -> None:
-        assert list(tracks(user, at(0, "nan", 0), at(0, 0, 0, who="#B1"))) == [
-            "Commander B"
-        ]
+    def test_a_player_whose_every_sample_is_dropped_has_no_track(self) -> None:
+        runs = position_runs([_sample(0, x=math.nan), _sample(0, who="#B1")])
+        assert list(runs) == ["#B1"]
 
 
 class TestOtherRounds:
