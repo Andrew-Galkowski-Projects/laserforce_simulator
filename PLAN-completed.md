@@ -8554,6 +8554,43 @@ editor with the right image, bases and spawns, and a known world point lands in 
 8. The conversion rounds to a millionth of a cell before taking the floor, so a point on a cell line
    is always in the cell after it (`san_marcos_test`, z 0: row 93, where the raw formula gives 92).
 
+### IMPORT-03 · [DONE] Playback of an imported Round's recorded positions
+
+Spec: #633
+
+**[DONE] Shipped (2026-12-21).** Shipped as planned. The playback payload of an Imported round gives
+each map player a `track` (runs of recorded points in image pixels) and says why when there is no
+map (`map_notice`). Checked on a complete `fps_sm5` bot game (10:50, ended by an elimination) on San
+Marcos: every point is within 1 px of the match file, and all but 5 of 12,150 are on floor, those 5
+being 1 or 2 px over a wall's edge. Feature notes:
+`docs/agents/matches/round-views-and-analytics.md`, Imported rounds on the Playback map.
+
+Draw an imported Round on the Playback map from its `100` position records
+(`ActualGameLog.read_game()` gives `.positions` and `.arena`): find the Arena map with
+`arena_map_for_key`, place each point with `world_to_map`, and serve the track through
+`GET /api/rounds/<id>/playback/`. The map today animates cell-to-cell routes from `movement` events,
+so the grill decides between turning the track into cells and a continuous-position payload; the
+track also carries a heading. Tag lines, gauges, missiles and Down dimming work as they do for a
+Simulated round. A Round with no `100` records, or whose map is not loaded, still plays without a map
+and says why.
+
+**Depends on:** IMPORT-01, IMPORT-02 (both done). **Acceptance:** a full `fps_sm5` game plays on its
+map with markers inside walkable floor, checked in the browser at several times against the source
+file; a Simulated round's Playback is unchanged.
+
+**Grill decisions (owner, 2026-12-21; every recommendation accepted):**
+
+1. Markers go through the exact recorded spots, in straight lines between samples; not snapped to
+   Cells. About 400 KB for a 15-minute game, sent once with the Playback payload.
+2. A small pointer outside the gauge arcs shows the recorded heading. Imported rounds only.
+3. The Arena map is looked up by **Map key** each time Playback opens, so a map loaded after the
+   import appears. Without one the panel says why: no positions, no map named, or map not loaded.
+4. Where samples are missing, or a player moves over 10 m in half a second, the marker waits and then
+   jumps, and the trail draws nothing across.
+5. An Eliminated player stays dimmed at the last spot. A player with no positions has no marker.
+6. The Movement heatmap and the other map screens stay as they are for Imported rounds.
+7. Seam: the existing Playback endpoint. One ticket.
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

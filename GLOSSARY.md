@@ -337,6 +337,10 @@ _Avoid_: using it for an Arena map's name or id
 Where an **Arena map**'s **Cells** sit in the `fps_sm5` world: the world position of the grid's top-left corner in metres, the size of a Cell in metres and in pixels, and the number of rows and columns. It turns a recorded world position into a pixel and a Cell.
 _Avoid_: confusing it with **Map scale** (feet per square, which every map has)
 
+**Position track**:
+Where one player of an **Imported round** stood and which way they faced, recorded every **Tick** by `fps_sm5`. Playback draws it on the **Arena map**. It has a gap wherever the player was out of the arena. A real Laserforce log has none.
+_Avoid_: calling it a route or a **Movement trail** (those are the **Cells** a simulated player walked)
+
 **3-zone fallback**:
 The map-less behaviour where the arena is just red/neutral/blue **Zones** with no **Cells** or **Sight lines**; used when a round has no **Arena map**.
 

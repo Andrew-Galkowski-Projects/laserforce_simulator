@@ -353,7 +353,33 @@ Tests:
   events, and the special-kind check.
 - `test_api_round_playback.py`: shape, map, ownership, fidelity and query count.
 - `test_playback_map.py`: the map and its order, and each role's limits (RV-07a).
+- `test_playback_tracks.py`: an Imported round's tracks, notices and query count (IMPORT-03).
 - The Vitest specs beside each component.
+
+### Imported rounds on the Playback map (IMPORT-03, spec #633)
+
+Glossary: **Position track**. The payload is ADR-0044's, with `track` in place of `spawn` / `moves`.
+
+- **Server**, `matches/playback_tracks.py`: `track_map(log) -> TrackMap | str`; the string is the
+  `map_notice`. The positions are read from the kept file on each request (ADR-0051), and the Arena
+  map is looked up by **Map key** each time, so a map loaded after the import appears.
+  - Notices, first match wins: no positions, no map named in the log, map not loaded (a map with no
+    **World grid** counts as not loaded).
+  - `position_runs` keeps one sample a tick and starts a new **run** after a missing tick or a move
+    over `MAX_MOVE_M` (10 m, `fps_sm5`'s own 20 m/s teleport speed). A NaN, infinite or huge number
+    drops its sample.
+  - A player with no usable sample is not in `map.players`. Name, Side and role are the Round's; the
+    entity is matched through `ActualGameLog.entity_players`.
+  - Points are image pixels from `world_to_map`, not clamped and not snapped to Cells: a player can
+    stand on a low wall.
+- **Client**: `playerPath(player, zone)` (`playback-routes.ts`) hides which kind a map player is
+  behind `at(tick)`, `heading` and `jumps`; markers, trails, Tag lines and Locks only use that. The
+  track maths is the pure `playback-tracks.ts`: straight lines between samples, a wait on a run's
+  last spot, then a jump that the trail does not cross.
+- **Heading pointer** (`headingPointer`, `playback-markers.ts`): an arrowhead outside
+  `MARKER_FOOTPRINT`, in the marker's colour and alpha, painted under the icon and gauges. It overlaps
+  a Lock's reticle. A recorded yaw is in degrees, 0 up the image, positive counter-clockwise.
+- A game's length can be under 1800 ticks: `fps_sm5` ends a Round when a Side is eliminated.
 
 ## ANG-06g Event charts
 

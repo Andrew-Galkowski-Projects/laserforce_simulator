@@ -195,7 +195,9 @@ src/
                           fuseProgress, lapColour, anySpecialRunning for the special bar and
                           its rAF loop), playback-missiles.ts (RV-08, pure: lockSpans
                           finds each missile Lock and how it ended, lockOverlaysAt the
-                          building locks and hit / dodge / lost marks at a cursor);
+                          building locks and hit / dodge / lost marks at a cursor),
+                          playback-tracks.ts (IMPORT-03, pure: an Imported round's recorded
+                          track; playback-routes.ts playerPath hides track or route));
                           from `rounds/:id/playback/` + the
                           timeline),
                           /rounds/:id/charts (round-charts/: ANG-06g, event-charts.ts

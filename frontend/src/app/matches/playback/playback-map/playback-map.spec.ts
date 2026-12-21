@@ -172,6 +172,16 @@ describe('PlaybackMap (beta, contract only)', () => {
     expect(host().querySelector('.pm-panel canvas')).toBeNull();
   });
 
+  it("shows an Imported round's own reason for having no map (IMPORT-03)", async () => {
+    await render(null);
+    fixture.componentRef.setInput('notice', 'No map: this game log has no player positions.');
+    await openMap();
+    http.expectNone(() => true);
+    expect(text(host().querySelector('.pm-notice'))).toBe(
+      'No map: this game log has no player positions.',
+    );
+  });
+
   it('shows the "No map" notice when the image fetch fails', async () => {
     await render(playbackMap());
     await openMap();

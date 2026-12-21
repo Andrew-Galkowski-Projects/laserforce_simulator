@@ -1004,20 +1004,7 @@ IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-c
 
 IMPORT-02 (Load `fps_sm5` maps as Arena maps) is **[DONE]**; see `PLAN-completed.md`.
 
-### IMPORT-03 · Playback of an imported Round's recorded positions
-
-Draw an imported Round on the Playback map from its `100` position records
-(`ActualGameLog.read_game()` gives `.positions` and `.arena`): find the Arena map with
-`arena_map_for_key`, place each point with `world_to_map`, and serve the track through
-`GET /api/rounds/<id>/playback/`. The map today animates cell-to-cell routes from `movement` events,
-so the grill decides between turning the track into cells and a continuous-position payload; the
-track also carries a heading. Tag lines, gauges, missiles and Down dimming work as they do for a
-Simulated round. A Round with no `100` records, or whose map is not loaded, still plays without a map
-and says why.
-
-**Depends on:** IMPORT-01, IMPORT-02 (both done). **Acceptance:** a full `fps_sm5` game plays on its
-map with markers inside walkable floor, checked in the browser at several times against the source
-file; a Simulated round's Playback is unchanged.
+IMPORT-03 (Playback of an imported Round's recorded positions) is **[DONE]**; see `PLAN-completed.md`.
 
 ### IMPORT-04 · Upload a `.tdf` in the app
 

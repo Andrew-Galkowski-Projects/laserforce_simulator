@@ -15,7 +15,7 @@
       <span class="pm-beta">Beta</span>
     </div>
     @if (!map() || failed()) {
-      <p class="pm-notice">No map — playback map unavailable</p>
+      <p class="pm-notice">{{ notice() ?? 'No map — playback map unavailable' }}</p>
     } @else if (imageUrl(); as src) {
       <div class="pm-stage">
         <img

@@ -16,6 +16,7 @@ from typing import NamedTuple
 from django.db.models import QuerySet
 
 from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
+from .playback_tracks import track_map
 from .sim_helpers.role_constants import MAX_LIVES, MAX_SHOTS, SPECIAL_COST
 from .sim_helpers.time_constants import (
     NOT_TARGETABLE_TICKS,
@@ -87,18 +88,8 @@ def build_playback_map(game_round: GameRound) -> dict | None:
             polyline = [list(c) for c in route] if route else [list(end)]
         moves_by_player[ev.actor_id].append((ev.timestamp, list(start), polyline))
 
-    states = list(game_round.player_states.select_related("player").order_by("id"))
-
-    # Number the two scouts per team (1/2) so the markers can be told apart.
-    scout_nums: dict[int, int] = {}
-    team_scouts: dict[str, list] = defaultdict(list)
-    for ps in states:
-        if ps.role == "scout":
-            team_scouts[ps.team_color].append(ps)
-    for scouts in team_scouts.values():
-        for i, ps in enumerate(sorted(scouts, key=lambda s: s.player.name)):
-            scout_nums[ps.player_id] = i + 1
-
+    states = _map_states(game_round)
+    scout_nums = _scout_numbers(states)
     players = []
     for ps in states:
         moves = moves_by_player.get(ps.player_id, [])
@@ -110,28 +101,73 @@ def build_playback_map(game_round: GameRound) -> dict | None:
             # No cell position recorded — defensive; skip on a map round.
             continue
         out_moves = [[ts, polyline] for ts, _start, polyline in moves]
-        role = ps.role.lower()
         players.append(
-            {
-                "id": ps.player_id,
-                "name": ps.player.name,
-                "team": ps.team_color,
-                "role": ps.role,
-                # RV-07a: the role's limits, so the client keeps no role table.
-                "max_lives": MAX_LIVES[role],
-                "max_shots": MAX_SHOTS[role],
-                "special_cost": SPECIAL_COST.get(role),
-                "max_missiles": ps.starting_missiles,
-                "scout": scout_nums.get(ps.player_id, 0),
-                "spawn": spawn,
-                "moves": out_moves,
-            }
+            {**_map_player(ps, scout_nums), "spawn": spawn, "moves": out_moves}
         )
 
     return {
         "zone_size": zone_size,
         "arena_map": {"id": arena_map.pk, "name": arena_map.name},
         "players": players,
+    }
+
+
+def _map_states(game_round: GameRound) -> list[PlayerRoundState]:
+    """The round's states in map order, with their Players."""
+    return list(game_round.player_states.select_related("player").order_by("id"))
+
+
+def _scout_numbers(states: list[PlayerRoundState]) -> dict[int, int]:
+    """Player id -> 1 / 2 for each Side's Scouts, so their markers can be told
+    apart."""
+    scout_nums: dict[int, int] = {}
+    team_scouts: dict[str, list] = defaultdict(list)
+    for ps in states:
+        if ps.role == "scout":
+            team_scouts[ps.team_color].append(ps)
+    for scouts in team_scouts.values():
+        for i, ps in enumerate(sorted(scouts, key=lambda s: s.player.name)):
+            scout_nums[ps.player_id] = i + 1
+    return scout_nums
+
+
+def _map_player(ps: PlayerRoundState, scout_nums: dict[int, int]) -> dict:
+    """What every map player carries, however their movement is known."""
+    role = ps.role.lower()
+    return {
+        "id": ps.player_id,
+        "name": ps.player.name,
+        "team": ps.team_color,
+        "role": ps.role,
+        # RV-07a: the role's limits, so the client keeps no role table.
+        "max_lives": MAX_LIVES[role],
+        "max_shots": MAX_SHOTS[role],
+        "special_cost": SPECIAL_COST.get(role),
+        "max_missiles": ps.starting_missiles,
+        "scout": scout_nums.get(ps.player_id, 0),
+    }
+
+
+def _imported_map(game_round: GameRound) -> dict:
+    """An Imported round's ``map`` and ``map_notice`` (IMPORT-03): exactly one
+    of them is null. Its players carry a recorded ``track``, not a route."""
+    found = track_map(ActualGameLog.objects.get(game_round=game_round))
+    if isinstance(found, str):
+        return {"map": None, "map_notice": found}
+    states = _map_states(game_round)
+    scout_nums = _scout_numbers(states)
+    arena_map, zone_size, tracks = found
+    return {
+        "map": {
+            "zone_size": zone_size,
+            "arena_map": {"id": arena_map.pk, "name": arena_map.name},
+            "players": [
+                {**_map_player(ps, scout_nums), "track": tracks[ps.player_id]}
+                for ps in states
+                if ps.player_id in tracks
+            ],
+        },
+        "map_notice": None,
     }
 
 
@@ -319,10 +355,12 @@ class LogFacts(NamedTuple):
 
     duration_ticks: int
     has_counters: bool
+    is_imported: bool = True
 
 
 def log_facts(game_round: GameRound) -> LogFacts:
-    """The round's length in ticks and whether its lives and shots are known.
+    """The round's length in ticks, whether its lives and shots are known, and
+    whether it is an Imported round.
 
     Only an Imported round's log can say otherwise, so a Simulated round costs
     no query. The file itself is not loaded.
@@ -335,7 +373,7 @@ def log_facts(game_round: GameRound) -> LogFacts:
         )
         if log is not None:
             return LogFacts(*log)
-    return LogFacts(TICKS_PER_ROUND, True)
+    return LogFacts(TICKS_PER_ROUND, has_counters=True, is_imported=False)
 
 
 def _opening_timeline(
@@ -414,9 +452,14 @@ def round_playback(game_round: GameRound) -> dict:
     ``players`` is in ``PlayerRoundState.id`` order. Each player gets a tick-0
     opening snapshot, then one snapshot per tick at which any of their fields
     changed (same-tick events collapse into the state after the last one).
+    Only an Imported round has the ``map_notice`` key (``_imported_map``).
     """
     states = list(game_round.player_states.order_by("id"))
-    duration_ticks, has_counters = log_facts(game_round)
+    duration_ticks, has_counters, is_imported = log_facts(game_round)
+    if is_imported:
+        map_keys = _imported_map(game_round)
+    else:
+        map_keys = {"map": build_playback_map(game_round)}
     timeline = _opening_timeline(states, duration_ticks, has_counters)
     _fold_events(timeline, game_round)
     return {
@@ -427,5 +470,5 @@ def round_playback(game_round: GameRound) -> dict:
             {"id": ps.player_id, "snapshots": timeline.snapshots[ps.player_id]}
             for ps in states
         ],
-        "map": build_playback_map(game_round),
+        **map_keys,
     }
