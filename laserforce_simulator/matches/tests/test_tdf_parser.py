@@ -119,6 +119,25 @@ class TestRefuses:
         with pytest.raises(TdfError, match=f"Line {line} has a value"):
             parse_tdf(text.encode("utf-16"))
 
+    @pytest.mark.parametrize(
+        "row",
+        [
+            (5, 1000, "#R1", 0, 2**31, 0),
+            (5, 1000, "#R1", 0, -(2**31), 0),
+            (100, 1000, "#R1", "nan", 0.0, 0.0, 0.0),
+            (100, 1000, "#R1", "-inf", 0.0, 0.0, 0.0),
+        ],
+        ids=["large", "small", "nan", "infinite"],
+    )
+    def test_a_number_no_game_writes(self, row: tuple[object, ...]) -> None:
+        with pytest.raises(TdfError, match="has a value that is not valid"):
+            parse_tdf(TdfBuilder().add(row).data())
+
+    def test_the_largest_number(self) -> None:
+        b = TdfBuilder().add((5, 1000, "#R1", 0, 2**31 - 1, -(2**31) + 1))
+        [change] = parse_tdf(b.data()).changes
+        assert (change.delta, change.new) == (2**31 - 1, -(2**31) + 1)
+
     def test_another_game_type(self) -> None:
         with pytest.raises(TdfError, match="Space Marines 5 game"):
             parse_tdf(TdfBuilder(mission_type="3").data())

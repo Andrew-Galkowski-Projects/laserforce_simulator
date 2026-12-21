@@ -275,17 +275,17 @@ class _Builder:
         cancels = []
         # Read backwards, so each activation knows its player's next one and the
         # first detonation after it.
-        again: dict[str, int] = {}
-        detonation: dict[str, _Row] = {}
+        next_armed: dict[str, int] = {}
+        next_detonation: dict[str, _Row] = {}
         never = self.game.end_ms + 1
         for row in reversed(rows):
             if row.code == _DETONATION:
-                detonation[row.actor] = row
+                next_detonation[row.actor] = row
             if row.code != _NUKE_ARMED:
                 continue
-            until = again.get(row.actor, never)
-            again[row.actor] = row.ms
-            fired = detonation.get(row.actor)
+            until = next_armed.get(row.actor, never)
+            next_armed[row.actor] = row.ms
+            fired = next_detonation.get(row.actor)
             if fired is not None and fired.ms >= until:
                 fired = None
             downs = (
@@ -597,8 +597,9 @@ def _attach(game: TdfGame, rows: list[_Row], players: set[str]) -> None:
 
     def nearest(among: Sequence[int], lowest: int, ms: int) -> list[int]:
         """The rows of ``among``, from ``lowest`` on, that can be nearest to
-        ``ms``: the first two at the closest time on each side of it. The second
-        is for when the first already has a change of this kind."""
+        ``ms``: the first two at the closest time before it, and the next two
+        after it. The second is for when the first already has a change of this
+        kind."""
         start = bisect_left(among, lowest)
         split = bisect_right(among, ms, lo=start, key=times.__getitem__)
         found = [*among[split : split + 2]]

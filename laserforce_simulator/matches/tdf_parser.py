@@ -34,11 +34,13 @@ _FPS_SM5_CENTRE = "0-0"
 _RED_COLOURS = frozenset({"red", "fire"})
 
 #: What one log may hold (spec #634 D4), so that a crafted file cannot tie up a
-#: request: the import's time grows with the square of the records at one moment.
-#: A real 15-minute game has about 4,000 records and 20 players.
+#: request: parts of the import grow with the square of one player's records. A
+#: real 15-minute game has about 3,900 records and 20 entities.
 MAX_RECORDS = 15_000
 MAX_PLAYERS = 50
 MAX_MS = 60 * 60 * 1000
+#: The largest number a database integer column holds, either side of zero.
+_BIGGEST = 2**31 - 1
 #: Read, but not turned into rows, so it does not count toward ``MAX_RECORDS``.
 _POSITION = "100"
 
@@ -172,6 +174,23 @@ class TdfGame:
         return self.sides.get(entity.team) if entity is not None else None
 
 
+def _whole(text: str) -> int:
+    """``text`` as a whole number, or ``ValueError`` when no game writes it."""
+    value = int(text)
+    if abs(value) > _BIGGEST:
+        raise ValueError("out of range")
+    return value
+
+
+def _decimal(text: str) -> float:
+    """``text`` as a number, or ``ValueError`` when no game writes it."""
+    value = float(text)
+    # Written this way round, NaN fails it too.
+    if not abs(value) <= _BIGGEST:
+        raise ValueError("out of range")
+    return value
+
+
 def _info(game: TdfGame, p: list[str]) -> None:
     game.centre = p[3]
 
@@ -179,7 +198,7 @@ def _info(game: TdfGame, p: list[str]) -> None:
 def _mission(game: TdfGame, p: list[str]) -> None:
     game.mission_type, game.mission_name = p[1], p[2]
     game.started_at = datetime.strptime(p[3], "%Y%m%d%H%M%S")
-    game.duration_ms = int(p[4])
+    game.duration_ms = _whole(p[4])
 
 
 def _team(game: TdfGame, p: list[str]) -> None:
@@ -194,44 +213,48 @@ def _entity(game: TdfGame, p: list[str]) -> None:
 
 def _event(game: TdfGame, p: list[str]) -> None:
     target = p[5] if len(p) > 5 else None
-    game.events.append(TdfEvent(ms=int(p[1]), code=p[2], actor=p[3], target=target))
+    game.events.append(TdfEvent(ms=_whole(p[1]), code=p[2], actor=p[3], target=target))
 
 
 def _score(game: TdfGame, p: list[str]) -> None:
-    game.changes.append(TdfChange(int(p[1]), p[2], "score", int(p[4]), int(p[5])))
+    game.changes.append(
+        TdfChange(_whole(p[1]), p[2], "score", _whole(p[4]), _whole(p[5]))
+    )
 
 
 def _counter(counter: Counter) -> Callable[[TdfGame, list[str]], None]:
     def read(game: TdfGame, p: list[str]) -> None:
-        game.changes.append(TdfChange(int(p[1]), p[2], counter, int(p[3]), int(p[4])))
+        game.changes.append(
+            TdfChange(_whole(p[1]), p[2], counter, _whole(p[3]), _whole(p[4]))
+        )
 
     return read
 
 
 def _state(game: TdfGame, p: list[str]) -> None:
-    game.states.append(TdfState(ms=int(p[1]), entity=p[2], state=p[3]))
+    game.states.append(TdfState(ms=_whole(p[1]), entity=p[2], state=p[3]))
 
 
 def _end(game: TdfGame, p: list[str]) -> None:
-    game.ends[p[2]] = TdfEnd(ms=int(p[1]), code=p[3], score=int(p[4]))
+    game.ends[p[2]] = TdfEnd(ms=_whole(p[1]), code=p[3], score=_whole(p[4]))
 
 
 def _stats(game: TdfGame, p: list[str]) -> None:
     game.stats[p[1]] = TdfStats(
-        medic_hits=int(p[10]),
-        medic_lives_nuked=int(p[12]),
-        lives_left=int(p[16]),
-        shots_left=int(p[17]),
+        medic_hits=_whole(p[10]),
+        medic_lives_nuked=_whole(p[12]),
+        lives_left=_whole(p[16]),
+        shots_left=_whole(p[17]),
     )
 
 
 def _position(game: TdfGame, p: list[str]) -> None:
-    x, y, z, yaw = (float(v) for v in p[3:7])
-    game.positions.append(TdfPosition(int(p[1]), p[2], x, y, z, yaw))
+    x, y, z, yaw = (_decimal(v) for v in p[3:7])
+    game.positions.append(TdfPosition(_whole(p[1]), p[2], x, y, z, yaw))
 
 
 def _arena(game: TdfGame, p: list[str]) -> None:
-    x, z, width, depth = (float(v) for v in p[3:7])
+    x, z, width, depth = (_decimal(v) for v in p[3:7])
     game.arena = TdfArena(p[1], p[2], x, z, width, depth)
 
 

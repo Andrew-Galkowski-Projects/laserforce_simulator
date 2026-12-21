@@ -106,6 +106,17 @@ class TestRefusals:
         assert message in error["message"]
         assert_nothing_saved()
 
+    def test_scores_too_long_to_print(self, user: User) -> None:
+        # Python reads up to 4,300 digits; the sum of these two is one longer.
+        nines = "9" * 4_300
+        b = TdfBuilder()
+        for ms in (1_000, 2_000):
+            b.event(ms, "0206", "#R1", "#B1").add((5, ms, "#R1", 0, nines, 0))
+        response = upload(b.data(), user)
+        assert response.status_code == 400
+        assert "not valid" in response.json()["errors"][0]["message"]
+        assert_nothing_saved()
+
     def test_the_size_limit(self, user: User, monkeypatch: pytest.MonkeyPatch) -> None:
         assert TdfUploadForm.MAX_UPLOAD_BYTES == 10 * 1024 * 1024
         data = fps_game().data()
@@ -126,6 +137,7 @@ class TestRefusals:
         assert response.status_code == 400
         [error] = response.json()["errors"]
         assert (error["code"], error["field"]) == ("required", "tdf_file")
+        assert_nothing_saved()
 
     def test_an_anonymous_request(self) -> None:
         assert upload(fps_game().data(), None).status_code == 401
