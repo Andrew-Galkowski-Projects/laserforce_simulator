@@ -332,7 +332,7 @@ describe('Event log (/rounds/:id/events)', () => {
         'Tag',
         'Elimination',
         'Locking',
-        'Base capture',
+        'Base',
       ]);
     });
   });
@@ -360,22 +360,26 @@ describe('Event log (/rounds/:id/events)', () => {
       expect(descriptions()).toEqual(['Ace moved 2', 'Ace tagged Bolt', 'Ace moved 6']);
     });
 
-    /** One event of every one of the 15 timeline types, described by its type. */
+    /** One event of every one of the 19 timeline types, described by its type. */
     const ALL_TYPES: TimelineEventType[] = [
       'tag',
+      'team_hit',
       'elimination',
       'team_elimination',
       'miss',
       'special',
       'nuke_cancelled',
+      'penalty',
       'missiled',
       'lock_cancelled',
+      'missile_miss',
       'locking',
       'resupply_ammo',
       'resupply_lives',
       'combo_resupply',
       'medic_reset',
       'base_capture',
+      'base_hit',
       'movement',
     ];
     const everyType = () =>
@@ -385,7 +389,7 @@ describe('Event log (/rounds/:id/events)', () => {
         ),
       });
 
-    it('puts each of the 15 types in its one Event group, nine groups in order', async () => {
+    it('puts each of the 19 types in its one Event group, nine groups in order', async () => {
       await open(everyType());
       await toggle('Movement');
       expect(
@@ -398,25 +402,29 @@ describe('Event log (/rounds/:id/events)', () => {
         'Missile',
         'Locking',
         'Resupply',
-        'Base capture',
+        'Base',
         'Movement',
       ]);
       const chips = rows().map((r) => text(r.querySelector('.re-row__chip')));
       expect(descriptions().map((d, i) => `${chips[i]}:${d}`)).toEqual([
         'Tag:tag',
+        'Tag:team_hit',
         'Elimination:elimination',
         'Elimination:team_elimination',
         'Miss:miss',
         'Special:special',
         'Special:nuke_cancelled',
+        'Special:penalty',
         'Missile:missiled',
         'Missile:lock_cancelled',
+        'Missile:missile_miss',
         'Locking:locking',
         'Resupply:resupply_ammo',
         'Resupply:resupply_lives',
         'Resupply:combo_resupply',
         'Resupply:medic_reset',
-        'Base capture:base_capture',
+        'Base:base_capture',
+        'Base:base_hit',
         'Movement:movement',
       ]);
     });
@@ -528,8 +536,8 @@ describe('Event log (/rounds/:id/events)', () => {
 
     it.each<[string, TimelineEventType[]]>([
       ['Elimination', ['elimination', 'team_elimination']],
-      ['Special', ['special', 'nuke_cancelled']],
-      ['Missile', ['missiled', 'lock_cancelled']],
+      ['Special', ['special', 'nuke_cancelled', 'penalty']],
+      ['Missile', ['missiled', 'lock_cancelled', 'missile_miss']],
       ['Resupply', ['resupply_ammo', 'resupply_lives', 'combo_resupply', 'medic_reset']],
     ])('unchecking %s hides exactly %j', async (label, types) => {
       await open(everyType());

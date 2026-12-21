@@ -18,6 +18,7 @@ from django.http import Http404, HttpRequest
 from django.shortcuts import get_object_or_404
 
 from matches.models import (
+    ActualGameLog,
     BracketNode,
     Conference,
     GameEvent,
@@ -68,6 +69,7 @@ _PARENT_FIELD: dict[type[Model], str] = {
     TeamSeasonFinance: "season",
     PlayerRoundState: "game_round",
     GameEvent: "game_round",
+    ActualGameLog: "game_round",
     TournamentParticipant: "tournament",
     BracketNode: "tournament",
     SeriesMatch: "node",

@@ -158,7 +158,12 @@ export type GameEventType =
   | 'elimination'
   | 'team_elimination'
   | 'nuke_cancelled'
-  | 'medic_reset';
+  | 'medic_reset'
+  // IMPORT-01: only an Imported round has these four.
+  | 'team_hit'
+  | 'base_hit'
+  | 'missile_miss'
+  | 'penalty';
 
 /** `GameEventSerializer` (every model field but `game_round`): a row of `GET rounds/{id}/events/`. */
 export interface GameEvent {
@@ -176,7 +181,7 @@ export interface GameEvent {
 }
 
 /**
- * Every `event_type` the engine emits: the 12 `GameEvent.EVENT_TYPES` keys
+ * Every `event_type` a Round's log holds: the 16 `GameEvent.EVENT_TYPES` keys
  * plus the three emitted but unlisted ones. The `timeline/` vocabulary.
  */
 export type TimelineEventType = GameEventType | 'movement' | 'base_capture' | 'combo_resupply';
@@ -258,9 +263,11 @@ export interface RoundTimeline {
 export interface PlaybackSnapshot {
   tick: number;
   score: number;
-  lives: number;
-  shots: number;
-  /** Drops by one at each `missiled`: the sim spends the missile at the launch (MECH-21). */
+  /** `null` throughout an Imported round whose log did not record lives and shots. */
+  lives: number | null;
+  /** `null` as `lives` is. */
+  shots: number | null;
+  /** Drops by one at each launch: `missiled`, or an Imported round's `missile_miss`. */
   missiles: number;
   sp: number;
   tags: number;
@@ -310,7 +317,7 @@ export interface PlaybackMap {
 
 /** `GET rounds/{id}/playback/`: the Round's Playback snapshots per player, plus the map. */
 export interface RoundPlayback {
-  /** 1800. */
+  /** 1800, or when the game ended for an Imported round. */
   duration_ticks: number;
   /** 8. */
   not_targetable_ticks: number;

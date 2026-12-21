@@ -17,11 +17,12 @@ export interface LockSpan {
   start: number;
   /** The `locking` row's `metadata.lock_ticks`: how long the lock takes to launch. */
   lockTicks: number;
-  /** The ending row's tick, or `start + lockTicks` for a lock still open at round end. */
+  /** The ending row's tick, or `start + lockTicks` for a lock with no ending row. */
   end: number;
   /**
    * `hit`: the shooter's `missiled` on the target; `dodge`: a `lock_cancelled` with reason
-   * `dodge`; `lost`: a `lock_cancelled` with any other reason, or no row (round end).
+   * `dodge`; `lost`: a `lock_cancelled` with any other reason, or no row (round end, or an
+   * Imported round's lock that hit nothing).
    */
   ending: LockMarkKind;
 }
@@ -106,7 +107,10 @@ export function lockSpans(events: readonly TimelineEvent[]): LockSpan[] {
   return spans;
 }
 
-/** The first row from `from` on that ends the shooter's lock on `targetId`, without copying. */
+/**
+ * The first row from `from` on that ends the shooter's lock on `targetId`, without copying;
+ * none once the shooter starts another lock.
+ */
 function endingRow(
   events: readonly TimelineEvent[],
   from: number,
@@ -115,6 +119,10 @@ function endingRow(
 ): TimelineEvent | undefined {
   for (let i = from; i < events.length; i++) {
     const e = events[i];
+    if (e.actor_id === shooterId && e.event_type === 'locking') {
+      // An Actual game log has no row for a dropped lock: the next lock is the only sign.
+      return undefined;
+    }
     if (
       e.actor_id === shooterId &&
       ((e.event_type === 'missiled' && e.target_id === targetId) ||

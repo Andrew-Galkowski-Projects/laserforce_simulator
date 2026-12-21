@@ -100,7 +100,7 @@ any error writes nothing.
 |---|---|
 | `run_player_generation(cleaned_data, *, manager) -> GenerationResult` | `@transaction.atomic`; generation after the Form validates; `GenerationResult(created_teams, free_agent_count)` (frozen dataclass) |
 | `run_roster_import(csv_text, *, manager) -> RosterImportResult` | parse → `_check_db_slot_collisions` → `_apply_roster` inside one `transaction.atomic()`; `RosterImportResult(created_teams, appended_teams, player_count, row_count)`; `RosterImportError` propagates after rollback |
-| `resolve_import_teams(names, *, manager) -> dict[str, Team]` | name → Team over `owned_queryset(...)` (own + Unmanaged), highest id wins on a duplicated name |
+| `resolve_import_teams(names, *, manager) -> dict[str, Team]` | name → Team over `owned_queryset(...)` (own + Unmanaged), highest id wins on a duplicated name; Teams made from an Actual game log (`is_imported`) are left out |
 | `fill_preferred_slot(team, player) -> str \| None` | UXP-19: after API `add_player` saves a Player, put it in the first **empty** slot of its `preferred_roles` (in list order; Scout = first empty of `slot_scout_1` / `slot_scout_2`); never displaces; returns the slot field or `None` (bench) |
 | `player_form_initial() -> dict` | the 19 stat defaults (50) + one `_random_player_profile()` draw — the API add-player defaults |
 | `annotate_overall_rating(qs)` | `overall_rating_db = (sum of 19 stats) / 19.0` |

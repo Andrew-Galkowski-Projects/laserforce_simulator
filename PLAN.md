@@ -425,7 +425,7 @@ Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-08, MECH-11..MECH-15, MOVE-05, SIM-13, SIM-14,
   CAL-01 (MECH-09, MOVE-10 and MECH-18 are scheduled above).
-- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03, IMPORT-01.
+- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -994,31 +994,7 @@ read-only/derived — no model change, no migration, no simulator change. **Acce
 PDF contains the player's stat line, timeline, and graphs for the one round; an absent
 (round, player) pairing 404s; the watermark appears for simulated rounds.
 
-### IMPORT-01 · Real-game `.tdf` log parser + import tool
-
-Parse real Laserforce SM5 game logs (the `.tdf` files in `Screenshots_and_video_examples/sample_games/`)
-and import them as `GameRound`s, so the app can store and review *actual* games alongside simulated ones.
-The `.tdf` format is a **UTF-16, tab-separated, sectioned** export: `;0/info`, `;1/mission` (type, desc,
-start, duration), `;2/team` (index, desc, colour), `;3/entity-start` (player/target id, role/battlesuit,
-team, member id), and `;4/event` (time, type code, free-form payload) records. Write a pure parser
-(`.tdf` bytes → structured rounds + events, no Django/ORM, no I/O) and an import tool (management command
-and/or upload view) that maps parsed entities to `Player`/`Team` rows and parsed `;4/event` rows to
-`GameEvent` rows, persisting a `GameRound` linked to an **`actual_game_log`** record.
-
-**Provenance contract (locked at RV-03 planning):** a `GameRound` not paired with an `actual_game_log`
-is `is_simulated = True` (the RV-03 watermark default); an imported round links to its `actual_game_log`
-and is stored with `is_simulated = False` (no watermark). RV-03 adds the `is_simulated` flag now;
-IMPORT-01 adds the `actual_game_log` link and is the first writer of `is_simulated = False`.
-
-**Open design questions (resolve in this task's own grill):** the `actual_game_log` model shape (store
-raw `.tdf` bytes vs. parsed JSON vs. both); how `;4/event` type codes map onto the simulator's
-`GameEvent.event_type` vocabulary (tag / down / resupply / nuke / base-capture — the mapping is the risky
-part and likely lossy); how parsed entities reconcile to existing `Player`/`Team` rows (match by member
-id? create-on-import?); whether real-game ticks/timestamps (the `;4` `time` field is in different units)
-need conversion to the TIME-01 tick model. **Scope:** new persistence (the `actual_game_log` model +
-`is_simulated = False` writes) and a migration. **Acceptance:** both sample `.tdf` files parse without
-error into a reviewable `GameRound` whose scoreboards/event log render in the existing round views, and the
-imported round shows **no** "[Simulated]" watermark on its RV-03 export.
+IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-completed.md`.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

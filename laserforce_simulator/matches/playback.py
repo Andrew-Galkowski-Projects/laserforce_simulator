@@ -11,10 +11,11 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import groupby
 from operator import attrgetter
+from typing import NamedTuple
 
 from django.db.models import QuerySet
 
-from .models import GameEvent, GameRound, PlayerRoundState
+from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
 from .sim_helpers.role_constants import MAX_LIVES, MAX_SHOTS, SPECIAL_COST
 from .sim_helpers.time_constants import (
     NOT_TARGETABLE_TICKS,
@@ -203,12 +204,14 @@ def _apply_actor(
     )
     if meta.get("sp") is not None:
         actor["sp"] = meta["sp"]
+    if meta.get("actor_missiles") is not None:
+        actor["missiles"] = meta["actor_missiles"]
     etype = ev.event_type
     if etype == "tag":
         actor["tags"] += 1
     elif etype == "miss":
         actor["misses"] += 1
-    elif etype == "missiled":
+    elif etype == "missiled" and "actor_missiles" not in meta:
         # The launch is the one place a missile is spent (MECH-21, ADR-0050);
         # a lock start or a cancelled lock spends nothing.
         actor["missiles"] -= 1
@@ -248,6 +251,8 @@ def _apply_target(target: dict, ev: GameEvent, meta: dict, tick: int) -> None:
         meta.get("target_points"),
         tick,
     )
+    if meta.get("target_missiles") is not None:
+        target["missiles"] = meta["target_missiles"]
     if ev.event_type in _RESUPPLY_TYPES:
         # ``attempt_resupply`` stamps ``last_downed_time``.
         target["downed_at"] = tick
@@ -270,6 +275,10 @@ def _apply_event(
     if target is not None:
         _apply_target(target, ev, meta, tick)
     _apply_team_targets(state, meta, tick)
+    # An Imported round names its Downs: a Down need not take a recorded life.
+    for pid in meta.get("downs") or []:
+        if pid in state:
+            state[pid]["downed_at"] = tick
 
 
 def _apply_team_targets(state: dict[int, dict], meta: dict, tick: int) -> None:
@@ -285,6 +294,8 @@ def _apply_team_targets(state: dict[int, dict], meta: dict, tick: int) -> None:
                 entry.get("points"),
                 tick,
             )
+            if entry.get("missiles") is not None:
+                affected["missiles"] = entry["missiles"]
 
 
 @dataclass
@@ -292,20 +303,52 @@ class _Timeline:
     """The running fold of one round's event log.
 
     ``current`` is each player's state after the events folded so far,
-    ``snapshots`` the per-player snapshot lists being built, and ``fuses`` the
-    armed nukes (Commander id -> ``fires_at``).
+    ``snapshots`` the per-player snapshot lists being built, ``duration_ticks``
+    the round's length and ``fuses`` the armed nukes (Commander id ->
+    ``fires_at``).
     """
 
     current: dict[int, dict]
     snapshots: dict[int, list[dict]]
+    duration_ticks: int
     fuses: dict[int, int] = field(default_factory=dict)
 
 
-def _opening_timeline(states: list[PlayerRoundState]) -> _Timeline:
-    """A timeline holding only each player's tick-0 opening snapshot."""
+class LogFacts(NamedTuple):
+    """What an Imported round's log says that a Simulated round never varies."""
+
+    duration_ticks: int
+    has_counters: bool
+
+
+def log_facts(game_round: GameRound) -> LogFacts:
+    """The round's length in ticks and whether its lives and shots are known.
+
+    Only an Imported round's log can say otherwise, so a Simulated round costs
+    no query. The file itself is not loaded.
+    """
+    if not game_round.is_simulated:
+        log = (
+            ActualGameLog.objects.filter(game_round=game_round)
+            .values_list("duration_ticks", "has_counters")
+            .first()
+        )
+        if log is not None:
+            return LogFacts(*log)
+    return LogFacts(TICKS_PER_ROUND, True)
+
+
+def _opening_timeline(
+    states: list[PlayerRoundState], duration_ticks: int, has_counters: bool
+) -> _Timeline:
+    """A timeline holding only each player's tick-0 opening snapshot; unknown
+    lives and shots are ``None`` and stay so."""
     current = {ps.player_id: _opening_snapshot(ps) for ps in states}
+    if not has_counters:
+        for snap in current.values():
+            snap["lives"] = snap["shots"] = None
     snapshots = {pid: [dict(snap)] for pid, snap in current.items()}
-    return _Timeline(current=current, snapshots=snapshots)
+    return _Timeline(current, snapshots, duration_ticks)
 
 
 def _flush(timeline: _Timeline, tick: int) -> None:
@@ -362,7 +405,7 @@ def _fold_events(timeline: _Timeline, game_round: GameRound) -> None:
         for ev in group:
             _apply_event(timeline.current, timeline.fuses, ev, tick)
         _flush(timeline, tick)
-    _burn_fuses(timeline, before=TICKS_PER_ROUND + 1)
+    _burn_fuses(timeline, before=timeline.duration_ticks + 1)
 
 
 def round_playback(game_round: GameRound) -> dict:
@@ -373,10 +416,11 @@ def round_playback(game_round: GameRound) -> dict:
     changed (same-tick events collapse into the state after the last one).
     """
     states = list(game_round.player_states.order_by("id"))
-    timeline = _opening_timeline(states)
+    duration_ticks, has_counters = log_facts(game_round)
+    timeline = _opening_timeline(states, duration_ticks, has_counters)
     _fold_events(timeline, game_round)
     return {
-        "duration_ticks": TICKS_PER_ROUND,
+        "duration_ticks": duration_ticks,
         "not_targetable_ticks": NOT_TARGETABLE_TICKS,
         "respawn_ticks": RESPAWN_TICKS,
         "players": [

@@ -51,6 +51,16 @@ describe('PlaybackScoreboard', () => {
   const rowOf = (name: string): HTMLElement =>
     rows().find((r) => text(r.querySelector('.sb-name__text')) === name)!;
 
+  it('shows a dash for lives and shots a real log did not record', async () => {
+    await render({ 101: [playbackSnapshot({ lives: null, shots: null })] }, 0, [ACE]);
+    expect(cells(rowOf('Ace')).slice(6, 8)).toEqual(['—', '—']);
+  });
+
+  it('shows 0 for a player with none left', async () => {
+    await render({ 101: [playbackSnapshot({ lives: 0, shots: 0 })] }, 0, [ACE]);
+    expect(cells(rowOf('Ace')).slice(6, 8)).toEqual(['0', '0']);
+  });
+
   it('heads the board with the team name and the live Side total, and shows the values at the cursor', async () => {
     await render(
       {
