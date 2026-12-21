@@ -148,10 +148,10 @@ def _map_player(ps: PlayerRoundState, scout_nums: dict[int, int]) -> dict:
     }
 
 
-def _imported_map(game_round: GameRound, log: ActualGameLog) -> dict:
+def _imported_map(game_round: GameRound) -> dict:
     """An Imported round's ``map`` and ``map_notice`` (IMPORT-03): exactly one
     of them is null. Its players carry a recorded ``track``, not a route."""
-    found = track_map(log)
+    found = track_map(ActualGameLog.objects.get(game_round=game_round))
     if isinstance(found, str):
         return {"map": None, "map_notice": found}
     states = _map_states(game_round)
@@ -169,15 +169,6 @@ def _imported_map(game_round: GameRound, log: ActualGameLog) -> dict:
         },
         "map_notice": None,
     }
-
-
-def _map_payload(game_round: GameRound) -> dict:
-    """The payload's map keys: ``map``, and an Imported round's ``map_notice``."""
-    if not game_round.is_simulated:
-        log = ActualGameLog.objects.filter(game_round=game_round).first()
-        if log is not None:
-            return _imported_map(game_round, log)
-    return {"map": build_playback_map(game_round)}
 
 
 def _opening_snapshot(ps: PlayerRoundState) -> dict:
@@ -364,10 +355,12 @@ class LogFacts(NamedTuple):
 
     duration_ticks: int
     has_counters: bool
+    is_imported: bool = True
 
 
 def log_facts(game_round: GameRound) -> LogFacts:
-    """The round's length in ticks and whether its lives and shots are known.
+    """The round's length in ticks, whether its lives and shots are known, and
+    whether it is an Imported round.
 
     Only an Imported round's log can say otherwise, so a Simulated round costs
     no query. The file itself is not loaded.
@@ -380,7 +373,7 @@ def log_facts(game_round: GameRound) -> LogFacts:
         )
         if log is not None:
             return LogFacts(*log)
-    return LogFacts(TICKS_PER_ROUND, True)
+    return LogFacts(TICKS_PER_ROUND, has_counters=True, is_imported=False)
 
 
 def _opening_timeline(
@@ -462,7 +455,11 @@ def round_playback(game_round: GameRound) -> dict:
     Only an Imported round has the ``map_notice`` key (``_imported_map``).
     """
     states = list(game_round.player_states.order_by("id"))
-    duration_ticks, has_counters = log_facts(game_round)
+    duration_ticks, has_counters, is_imported = log_facts(game_round)
+    if is_imported:
+        map_keys = _imported_map(game_round)
+    else:
+        map_keys = {"map": build_playback_map(game_round)}
     timeline = _opening_timeline(states, duration_ticks, has_counters)
     _fold_events(timeline, game_round)
     return {
@@ -473,5 +470,5 @@ def round_playback(game_round: GameRound) -> dict:
             {"id": ps.player_id, "snapshots": timeline.snapshots[ps.player_id]}
             for ps in states
         ],
-        **_map_payload(game_round),
+        **map_keys,
     }

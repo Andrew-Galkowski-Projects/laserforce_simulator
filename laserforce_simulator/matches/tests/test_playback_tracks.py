@@ -15,7 +15,7 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from core.models import ArenaMap
 from laserforce_simulator.testing import assert_owner_only
-from matches.models import GameRound
+from matches.models import ActualGameLog, GameRound, PlayerRoundState
 from matches.tdf_import import import_tdf
 from teams.models import Player
 
@@ -230,23 +230,55 @@ class TestTrack:
 
 
 class TestOtherRounds:
-    def test_a_simulated_round_has_no_new_keys(self, user: User) -> None:
-        arena_map, zone_size = _make_arena_map("PtSim")
-        for prefix, on in (("PtOn", arena_map), ("PtOff", None)):
-            game_round, *_ = _round(on, zone_size if on else None, prefix=prefix)
-            game_round.manager = user
-            game_round.save()
-            assert "map_notice" not in playback(user, game_round)
+    """Simulated, or neither simulated nor imported: a route, no new key."""
 
-    def test_a_round_with_no_log_plays_as_before(self, user: User) -> None:
-        arena_map, zone_size = _make_arena_map("PtNoLog")
-        game_round, *_ = _round(arena_map, zone_size, prefix="PtNoLog")
+    @staticmethod
+    def round_with_a_commander(
+        user: User, prefix: str, *, mapped: bool = True, simulated: bool = True
+    ) -> GameRound:
+        arena_map, zone_size = _make_arena_map(prefix) if mapped else (None, None)
+        game_round, red, _ = _round(arena_map, zone_size, prefix=prefix)
         game_round.manager = user
-        game_round.is_simulated = False
+        game_round.is_simulated = simulated
         game_round.save()
+        PlayerRoundState.objects.create(
+            game_round=game_round,
+            player=red["commander"],
+            team_color="red",
+            role="commander",
+            cell_row=2,
+            cell_col=1,
+        )
+        return game_round
+
+    @pytest.mark.parametrize("simulated", [True, False])
+    def test_a_round_with_no_log_has_routes_and_no_new_keys(
+        self, user: User, simulated: bool
+    ) -> None:
+        game_round = self.round_with_a_commander(user, "PtOn", simulated=simulated)
         data = playback(user, game_round)
         assert "map_notice" not in data
-        assert data["map"]["zone_size"] == zone_size
+        [player] = data["map"]["players"]
+        assert (player["spawn"], player["moves"]) == ([2, 1], [])
+        assert "track" not in player
+
+    def test_a_simulated_round_without_a_map_has_no_new_keys(self, user: User) -> None:
+        data = playback(user, self.round_with_a_commander(user, "PtOff", mapped=False))
+        assert data["map"] is None
+        assert "map_notice" not in data
+
+    def test_the_log_is_looked_for_once_and_never_for_a_simulated_round(
+        self, user: User
+    ) -> None:
+        def log_queries(prefix: str, simulated: bool) -> int:
+            game_round = self.round_with_a_commander(user, prefix, simulated=simulated)
+            with CaptureQueriesContext(connection) as captured:
+                playback(user, game_round)
+            table = ActualGameLog._meta.db_table
+            return sum(table in q["sql"] for q in captured)
+
+        assert log_queries("PtSim", True) == 0
+        assert log_queries("PtNoLog", False) == 1
 
     def test_the_query_count_does_not_grow(self, user: User) -> None:
         load_map()

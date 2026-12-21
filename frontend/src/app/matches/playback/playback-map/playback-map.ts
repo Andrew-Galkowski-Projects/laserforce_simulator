@@ -56,7 +56,7 @@ import { PlayerPath, TRAIL_SEC, deactivatedAt, playerPath, trailTimes } from './
 import { crossesJump } from './playback-tracks';
 
 /** One player's marker, ready to draw. */
-interface Route {
+interface Marker {
   id: number;
   side: Side;
   /** The marker's role icon; `null` for a role with no icon (drawn as a plain dot). */
@@ -145,7 +145,7 @@ export function readPalette(el: Element): Palette {
 
 /** Everything the map paints at one cursor. */
 interface Scene {
-  routes: readonly Route[];
+  markers: readonly Marker[];
   zone: number;
   /** The cursor in seconds. */
   t: number;
@@ -169,10 +169,10 @@ function drawMap(ctx: CanvasRenderingContext2D, scene: Scene, colours: Palette):
   ctx.strokeStyle = colours.border;
   ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
   drawBases(ctx, scene.bases, scene.zone, colours);
-  drawTrails(ctx, scene.routes, scene.zone, scene.t, colours);
+  drawTrails(ctx, scene.markers, scene.zone, scene.t, colours);
   drawOverlays(ctx, scene.overlays, scene.zone, colours);
   drawLocks(ctx, scene.locks, scene.zone, colours);
-  drawMarkers(ctx, scene.routes, scene.zone, scene.t, scene.now, colours);
+  drawMarkers(ctx, scene.markers, scene.zone, scene.t, scene.now, colours);
 }
 
 /** Each base as a diamond (half-width 0.9 zone) in its Side or neutral colour, lettered. */
@@ -207,7 +207,7 @@ function drawBases(
 /** Each player's comet trail. */
 function drawTrails(
   ctx: CanvasRenderingContext2D,
-  routes: readonly Route[],
+  markers: readonly Marker[],
   zone: number,
   t: number,
   colours: Palette,
@@ -215,16 +215,16 @@ function drawTrails(
   // Older segments are thinner and fainter.
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  for (const route of routes) {
-    ctx.strokeStyle = colours.trail[route.side];
+  for (const marker of markers) {
+    ctx.strokeStyle = colours.trail[marker.side];
     let prev: Point | null = null;
     let prevTick = 0;
     for (const s of trailTimes(t)) {
       const tick = s * TICKS_PER_SECOND;
-      const xy = route.path.at(tick);
-      if (prev && !crossesJump(route.path.jumps, prevTick, tick)) {
+      const xy = marker.path.at(tick);
+      if (prev && !crossesJump(marker.path.jumps, prevTick, tick)) {
         const age = (t - s) / TRAIL_SEC;
-        const dim = route.off(tick) ? MARKER_DIM : 1;
+        const dim = marker.off(tick) ? MARKER_DIM : 1;
         ctx.globalAlpha = (0.8 * (1 - age) + 0.05) * dim;
         ctx.lineWidth = Math.max(1.5, zone * (0.08 + 0.12 * (1 - age)));
         ctx.beginPath();
@@ -476,7 +476,7 @@ function drawLockMark(
  */
 function drawMarkers(
   ctx: CanvasRenderingContext2D,
-  routes: readonly Route[],
+  markers: readonly Marker[],
   zone: number,
   t: number,
   now: number,
@@ -485,16 +485,16 @@ function drawMarkers(
   const size = markerSize(zone);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (const route of routes) {
+  for (const marker of markers) {
     const tick = t * TICKS_PER_SECOND;
-    const [x, y] = route.path.at(tick);
-    const look = markerLook(route.side, route.off(tick), colours);
+    const [x, y] = marker.path.at(tick);
+    const look = markerLook(marker.side, marker.off(tick), colours);
     ctx.globalAlpha = look.alpha;
-    if (route.path.heading) {
+    if (marker.path.heading) {
       // Under the pips and the special bar, which a player facing down the image points at.
-      drawPointer(ctx, headingPointer([x, y], size, route.path.heading(tick)), look.colour);
+      drawPointer(ctx, headingPointer([x, y], size, marker.path.heading(tick)), look.colour);
     }
-    const icon = route.role ? tintedRoleIcon(route.role, look.colour) : null;
+    const icon = marker.role ? tintedRoleIcon(marker.role, look.colour) : null;
     if (icon) {
       ctx.drawImage(icon, x - size / 2, y - size / 2, size, size);
     } else {
@@ -503,7 +503,7 @@ function drawMarkers(
       ctx.fillStyle = look.colour;
       ctx.fill();
     }
-    if (route.scout) {
+    if (marker.scout) {
       const bx = x + size * 0.36;
       const by = y + size * 0.36;
       const br = size * 0.17;
@@ -513,14 +513,14 @@ function drawMarkers(
       ctx.fill();
       ctx.fillStyle = colours.surface;
       ctx.font = `700 ${Math.round(br * 1.4)}px ${colours.font}`;
-      ctx.fillText(String(route.scout), bx, by + 0.5);
+      ctx.fillText(String(marker.scout), bx, by + 0.5);
     }
     // Still at the icon's alpha, so a deactivated player's gauges dim with it.
-    const gauges = route.gauges(tick);
-    drawGauges(ctx, [x, y], size, gauges, route.maxMissiles, colours);
+    const gauges = marker.gauges(tick);
+    drawGauges(ctx, [x, y], size, gauges, marker.maxMissiles, colours);
     if (gauges.special) {
-      const below = route.maxMissiles > 0 ? 0.3 * size : 0.18 * size;
-      const look = { side: colours.side[route.side], now };
+      const below = marker.maxMissiles > 0 ? 0.3 * size : 0.18 * size;
+      const look = { side: colours.side[marker.side], now };
       drawSpecialBar(ctx, [x, y + 0.56 * size + below], size, gauges.special, look, colours);
     }
   }
@@ -734,7 +734,7 @@ export class PlaybackMap {
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
 
   /** Every player's path and what they carry, built once per map. */
-  private readonly routes = computed<Route[]>(() => {
+  private readonly markers = computed<Marker[]>(() => {
     const snapshots = this.snapshots();
     const respawnTicks = this.respawnTicks();
     const zone = this.map()?.zone_size ?? 0;
@@ -789,7 +789,7 @@ export class PlaybackMap {
       const cursor = this.cursor();
       const now = this.now();
       const zone = this.map()?.zone_size ?? 0;
-      const routes = this.routes();
+      const markers = this.markers();
       const events = this.events();
       const spans = this.spans();
       const bases = this.bases();
@@ -809,12 +809,12 @@ export class PlaybackMap {
       if (!ctx) {
         return;
       }
-      const paths = new Map(routes.map((r) => [r.id, r.path]));
+      const paths = new Map(markers.map((m) => [m.id, m.path]));
       const at = (id: number, tick: number): Point | null => paths.get(id)?.at(tick) ?? null;
       const overlays = overlaysAt(events, cursor, at, bases);
       const locks = lockOverlaysAt(spans, cursor, at);
       const t = cursor / TICKS_PER_SECOND;
-      const scene = { routes, zone, t, now, overlays, locks, bases: marks };
+      const scene = { markers, zone, t, now, overlays, locks, bases: marks };
       drawMap(ctx, scene, readPalette(canvas));
     });
     this.destroyRef.onDestroy(() => {

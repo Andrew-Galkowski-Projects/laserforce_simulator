@@ -1,6 +1,8 @@
-// The beta Playback map's route maths, ported from the Django round-events overlay
-// (`pbInitMap` / `pbPosAt` / `pbDrawMap` in templates/matches/game_round_events.html). Beta: the
-// owner is still changing it (MOVE-07), so it is deliberately not pinned by tests.
+// How a marker moves on the beta Playback map: `playerPath`, over an Imported round's recorded
+// track (playback-tracks.ts) or a Simulated round's route. The route maths is ported from the
+// Django round-events overlay (`pbInitMap` / `pbPosAt` / `pbDrawMap` in
+// templates/matches/game_round_events.html). Beta: the owner is still changing it (MOVE-07), so
+// its curve is deliberately not pinned by tests.
 import {
   PlaybackMapPlayer,
   PlaybackRoutePlayer,
