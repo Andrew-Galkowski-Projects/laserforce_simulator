@@ -1030,7 +1030,15 @@ rough edges, most visible first:
 - **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
   shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
   "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden
-  Teams, or none on that list.
+  Teams, or none on that list. Spec: #637
+  **Grill (owner, 2026-12-22):** (1) Hide, don't restructure: imports keep sharing one Imported Team
+  per side name (`Team.is_imported`, so players still match across imports); `GET /api/teams/` leaves
+  them out, as it does the Free Agents pools. Their detail and history pages stay reachable from the
+  round page. (2) `GET /api/players/` leaves out players on Imported Teams too (the Players tab).
+  (3) The pickers that read those lists (New Match setup, Batch Simulate, Tournament create) lose them
+  with no change of their own; the Team and Player head-to-head pickers keep them by sending a new
+  opt-in `?include_imported=true` on each list. (4) GLOSSARY gets **Imported Team**. (5) Out of
+  scope: renaming or labelling imported Teams (IMPORT-07), deleting old imported players, `fps_sm5`.
 - **IMPORT-07 · Tell imports apart in Match History.** Every import reads "Red Team vs Blue Team",
   with no map name and no imported label, and the two rounds of one `fps_sm5` match show as two
   separate Single Rounds. Show the map and an imported tag, and group the rounds of one match.
