@@ -104,6 +104,11 @@ export class PlaybackScoreboard {
   readonly cursor = input.required<number>();
   readonly notTargetableTicks = input.required<number>();
   readonly respawnTicks = input.required<number>();
+  /** IMPORT-10: players the map draws no marker for (`RoundPlayback.map.untracked`). */
+  readonly untracked = input<ReadonlySet<number>>(new Set());
+
+  /** The `NO MAP` tag's title and screen-reader label. */
+  protected readonly noMapLabel = 'No recorded positions: not shown on the map';
 
   protected readonly sideTag = sideTag;
 

@@ -38,6 +38,7 @@ import {
   GAUGE_WIDTH,
   MARKER_DIM,
   MARKER_FOOTPRINT,
+  displayScale,
   headingPointer,
   markerLook,
   markerSize,
@@ -147,6 +148,8 @@ export function readPalette(el: Element): Palette {
 interface Scene {
   markers: readonly Marker[];
   zone: number;
+  /** A marker's side in image px at the image's displayed scale (`markerSize`, IMPORT-11). */
+  size: number;
   /** The cursor in seconds. */
   t: number;
   /** The real-time clock in ms: the rolling stripes' phase. */
@@ -170,9 +173,9 @@ function drawMap(ctx: CanvasRenderingContext2D, scene: Scene, colours: Palette):
   ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
   drawBases(ctx, scene.bases, scene.zone, colours);
   drawTrails(ctx, scene.markers, scene.zone, scene.t, colours);
-  drawOverlays(ctx, scene.overlays, scene.zone, colours);
-  drawLocks(ctx, scene.locks, scene.zone, colours);
-  drawMarkers(ctx, scene.markers, scene.zone, scene.t, scene.now, colours);
+  drawOverlays(ctx, scene.overlays, scene.zone, scene.size, colours);
+  drawLocks(ctx, scene.locks, scene.zone, scene.size, colours);
+  drawMarkers(ctx, scene.markers, scene.size, scene.t, scene.now, colours);
 }
 
 /** Each base as a diamond (half-width 0.9 zone) in its Side or neutral colour, lettered. */
@@ -261,9 +264,10 @@ function drawOverlays(
   ctx: CanvasRenderingContext2D,
   overlays: Overlays,
   zone: number,
+  size: number,
   colours: Palette,
 ): void {
-  const iconTrim = markerSize(zone) * 0.4;
+  const iconTrim = size * 0.4;
   ctx.lineCap = 'round';
   for (const line of overlays.lines) {
     const style = lineStyle(line, colours);
@@ -370,9 +374,9 @@ function drawLocks(
   ctx: CanvasRenderingContext2D,
   locks: LockOverlays,
   zone: number,
+  icon: number,
   colours: Palette,
 ): void {
-  const icon = markerSize(zone);
   const trim = icon * 0.4;
   // A Tag line's width, so the dots read as clearly as the lines.
   const width = Math.max(1.5, 0.14 * zone);
@@ -477,12 +481,11 @@ function drawLockMark(
 function drawMarkers(
   ctx: CanvasRenderingContext2D,
   markers: readonly Marker[],
-  zone: number,
+  size: number,
   t: number,
   now: number,
   colours: Palette,
 ): void {
-  const size = markerSize(zone);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const marker of markers) {
@@ -695,11 +698,13 @@ function drawRolling(
  * The map fetches its image and its zone config (for the bases) only when the toggle is first
  * opened, so a closed map makes no HTTP request; shell specs rely on that. A failed zone-config
  * fetch draws no bases and shows no notice. The canvas is redrawn by an effect on the cursor; it
- * has the image's natural size and CSS scales it with the image. While the map is open and a
- * nuke or rapid fire runs at the cursor (`anySpecialRunning`), a `requestAnimationFrame` loop
- * also redraws it each frame on `performance.now()`, so the stripes roll while paused. The loop
- * stops when no special runs, the map closes or the component is destroyed; under
- * `prefers-reduced-motion: reduce` it never starts and the stripes stand at phase 0.
+ * has the image's natural size and CSS scales it with the image. A marker never draws under
+ * `MIN_MARKER_CSS_PX` on screen, so it grows as the image shrinks; a ResizeObserver redraws on
+ * a resize (IMPORT-11). While the map is open and a nuke or rapid fire runs at the cursor
+ * (`anySpecialRunning`), a `requestAnimationFrame` loop also redraws it each frame on
+ * `performance.now()`, so the stripes roll while paused. The loop stops when no special runs,
+ * the map closes or the component is destroyed; under `prefers-reduced-motion: reduce` it never
+ * starts and the stripes stand at phase 0.
  */
 @Component({
   selector: 'app-playback-map',
@@ -726,6 +731,8 @@ export class PlaybackMap {
   protected readonly failed = signal(false);
   /** The `<img>` has loaded, so its natural size is known. */
   protected readonly loaded = signal(false);
+  /** The `<img>`'s width on screen in CSS px (IMPORT-11), kept by a ResizeObserver; 0 unknown. */
+  private readonly displayWidth = signal(0);
   /** The map editor's bases, once the zone config arrives; none when it fails. */
   private readonly bases = signal<readonly MapBase[]>([]);
   private requested = false;
@@ -785,6 +792,17 @@ export class PlaybackMap {
       let frame = requestAnimationFrame(step);
       onCleanup(() => cancelAnimationFrame(frame));
     });
+    // IMPORT-11: the image's width on screen sets the markers' minimum size, so watch it; the
+    // observer goes with the <img> (a closed map, a new image) and on destroy.
+    effect((onCleanup) => {
+      const img = this.image()?.nativeElement;
+      if (!img || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observer = new ResizeObserver(() => this.displayWidth.set(img.clientWidth));
+      observer.observe(img);
+      onCleanup(() => observer.disconnect());
+    });
     effect(() => {
       const cursor = this.cursor();
       const now = this.now();
@@ -809,12 +827,13 @@ export class PlaybackMap {
       if (!ctx) {
         return;
       }
+      const size = markerSize(zone, displayScale(this.displayWidth(), img.naturalWidth));
       const paths = new Map(markers.map((m) => [m.id, m.path]));
       const at = (id: number, tick: number): Point | null => paths.get(id)?.at(tick) ?? null;
       const overlays = overlaysAt(events, cursor, at, bases);
       const locks = lockOverlaysAt(spans, cursor, at);
       const t = cursor / TICKS_PER_SECOND;
-      const scene = { markers, zone, t, now, overlays, locks, bases: marks };
+      const scene = { markers, zone, size, t, now, overlays, locks, bases: marks };
       drawMap(ctx, scene, readPalette(canvas));
     });
     this.destroyRef.onDestroy(() => {

@@ -331,6 +331,11 @@ export interface PlaybackMap {
   /** Fetch the image from `maps/{id}/processed-image/`. */
   arena_map: { id: number; name: string };
   players: PlaybackMapPlayer[];
+  /**
+   * IMPORT-10: an Imported round's players with no recorded position, so no marker (the
+   * scoreboards tag them `NO MAP`); absent for a Simulated round.
+   */
+  untracked?: number[];
 }
 
 /** `GET rounds/{id}/playback/`: the Round's Playback snapshots per player, plus the map. */

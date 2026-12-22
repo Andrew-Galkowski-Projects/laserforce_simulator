@@ -5,9 +5,24 @@ import { Side } from '../../../api/rounds.models';
 /** Opacity factor for a deactivated player's marker and trail. */
 export const MARKER_DIM = 0.35;
 
-/** The marker's square side in image px: 1.5 times the old ring marker's `max(18, zone * 1.3)`. */
-export function markerSize(zone: number): number {
-  return 1.5 * Math.max(18, zone * 1.3);
+/**
+ * IMPORT-11: the smallest a marker draws on screen, in CSS px. It sits below every marker
+ * measured at a 1280 px viewport (fun_warehouse 14.8, Syracuse 15.7), so desktop is unchanged.
+ */
+export const MIN_MARKER_CSS_PX = 14;
+
+/**
+ * The marker's square side in image px: 1.5 times the old ring marker's `max(18, zone * 1.3)`,
+ * or more when CSS shows the image at `scale` (displayed / natural width, `displayScale`) and
+ * that would draw it under `MIN_MARKER_CSS_PX` on screen.
+ */
+export function markerSize(zone: number, scale = 1): number {
+  return Math.max(1.5 * Math.max(18, zone * 1.3), MIN_MARKER_CSS_PX / scale);
+}
+
+/** How CSS scales the map image: displayed over natural width; 1 while either is unknown (0). */
+export function displayScale(displayed: number, natural: number): number {
+  return displayed > 0 && natural > 0 ? displayed / natural : 1;
 }
 
 /** The lives / shots arcs' radius (RV-07), in marker sizes (`markerSize`). */

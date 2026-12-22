@@ -261,6 +261,14 @@ after LFstats's Replay tab, within ADR-0043.
     the Django templates), tinted in the Side colour by `matches/shared/role-icon.ts`
     (`tintPixels`: line art takes the colour, the white fill stays; `tintedRoleIcon` caches per
     role + colour), with no ring, at 1.5 times the old ring (`playback-markers.ts` `markerSize`).
+    IMPORT-11 (spec #638): the marker never draws under `MIN_MARKER_CSS_PX` (14) on screen.
+    `markerSize(zone, scale)` takes `displayScale(displayed, natural)`, the image's width on screen
+    over its natural width (1 while either is 0), and grows the marker when CSS shrinks the image
+    past that. A ResizeObserver on the `<img>` keeps the displayed width, so a resize redraws.
+    14 sits below every marker measured at 1280 px (fun_warehouse 14.8, Syracuse 15.7, San
+    Marcos-test 16.0), so desktop is unchanged; at 768 px San Marcos-test goes from 7.5 to 14.
+    The marker, its gauges and bar, the Tag lines' icon trim and the Locks' reticles and marks
+    scale with it (`Scene.size`). Bases, trails and Tag line widths keep their zone sizes.
     A deactivated player's icon takes `--lf-map-marker-off` (one grey in both themes: the map
     image is white in both) at 0.35 opacity (`markerLook`). A dot stands in until the PNG loads
     (`roleIconLoads` redraws). The Scout badge sits at the icon's bottom-right.
@@ -353,7 +361,8 @@ Tests:
   events, and the special-kind check.
 - `test_api_round_playback.py`: shape, map, ownership, fidelity and query count.
 - `test_playback_map.py`: the map and its order, and each role's limits (RV-07a).
-- `test_playback_tracks.py`: an Imported round's tracks, notices and query count (IMPORT-03).
+- `test_playback_tracks.py`: an Imported round's tracks, notices and query count (IMPORT-03), and
+  `map.untracked` (IMPORT-10).
 - The Vitest specs beside each component.
 
 ### Imported rounds on the Playback map (IMPORT-03, spec #633)
@@ -370,6 +379,11 @@ Glossary: **Position track**. The payload is ADR-0044's, with `track` in place o
     drops its sample.
   - A player with no usable sample is not in `map.players`. Name, Side and role are the Round's; the
     entity is matched through `ActualGameLog.entity_players`.
+  - IMPORT-10 (spec #638): `map.untracked` lists those players' ids, in `_map_states` order (older
+    `fps_sm5` logs record positions for only some players). It is absent on a Simulated round's
+    `map`. The Playback page hands it to both scoreboards, which put a muted `NO MAP` pill (`.sb-nomap`,
+    after `OUT`) on each such row, titled and labelled "No recorded positions: not shown on the map".
+    With `map` null, the `map_notice` explains it and nobody is tagged.
   - Points are image pixels from `world_to_map`, not clamped and not snapped to Cells: a player can
     stand on a low wall.
 - **Client**: `playerPath(player, zone)` (`playback-routes.ts`) hides which kind a map player is
