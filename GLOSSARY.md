@@ -548,7 +548,11 @@ A **Medic** that is **Down**ed **two or more times in one unbroken recovery chai
 _Avoid_: counting the Medic's round-cumulative `times_tagged_in_reset_window` as a reset chain — the chain is one unbroken recovery, not a round total.
 
 **Scoring burst**:
-The 30-second (60-tick) sliding window in which a **single Team** scored the most cumulative points — the measure behind the "largest 30-second point swing" **Highlight**. Gross single-team points, *not* a change in the red−blue lead (a deliberate RV-02 choice: a burst is the biggest scoring run, not a momentum reversal).
+The 30-second (60-tick) sliding window in which a **single Team** scored the most cumulative points — the measure behind the "largest 30-second point swing" **Highlight**. Gross single-team points, *not* a change in the red−blue lead (a deliberate RV-02 choice: a burst is the biggest scoring run, not a momentum reversal). **Base awards** count toward it, and a burst whose window holds any says so in its label ("12,312 pts in 30s (12,012 from base awards)", IMPORT-09), since an early wipe usually puts the burst on them.
+
+**Base award**:
+An uncaptured base given to each surviving player of a **Team** when the other Team is wiped out early: +1,001 points per base (neutral and opposing), no **SP**, logged as a `base_capture` event with metadata `"awarded": true` ("X awarded opposing base"). The simulator's `award_bases` and an Imported Round's TDF code `0B03` both write it. Not the 10,000-point elimination bonus, which is on the **Match** and never on an event.
+_Avoid_: calling the award total "the elimination bonus"; reading an award as a capture by shooting.
 
 **Tag ratio**:
 A **Player**'s career **Tag**-balance summary: `sum(tags_made) / max(sum(times_tagged), 1)` aggregated across every **Round** the Player appeared in. The career-page analogue of the colloquial "K/D ratio" — "kill" is not domain language here, so the label is **Tag ratio**. Symmetric (Tags landed vs Tags taken), drawn from two stored `PlayerRoundState` counters, and combines cleanly across rounds as sum/sum (not a mean of per-round ratios, which would over-weight low-volume rounds).
