@@ -58,6 +58,11 @@ class TestTrackOccupancy:
         }
         assert track_occupancy(tracks, 50) == {"7": {"0,0": 2, "0,1": 1, "2,1": 1}}
 
+    def test_an_off_grid_sample_keeps_its_cell(self) -> None:
+        """Not clamped, as Playback does not clamp it; the canvas clips it."""
+        tracks = {7: [[[0, -1, 5000, 0]]]}
+        assert track_occupancy(tracks, 50) == {"7": {"100,-1": 1}}
+
     def test_no_tracks_no_cells(self) -> None:
         assert track_occupancy({}, 50) == {}
 
