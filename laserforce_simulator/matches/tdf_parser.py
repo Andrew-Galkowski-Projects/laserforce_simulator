@@ -39,6 +39,9 @@ _RED_COLOURS = frozenset({"red", "fire"})
 MAX_RECORDS = 15_000
 MAX_PLAYERS = 50
 MAX_MS = 60 * 60 * 1000
+#: An ``fps_sm5`` member id fits ``Player.laserforce_id`` (50) after its
+#: ``fps_sm5:`` prefix (IMPORT-08).
+MAX_MEMBER_ID = 42
 #: The largest number a database integer column holds, either side of zero.
 _BIGGEST = 2**31 - 1
 #: Read, but not turned into rows, so it does not count toward ``MAX_RECORDS``.
@@ -63,6 +66,8 @@ class TdfEntity(NamedTuple):
     name: str
     team: str
     role_code: str
+    #: The ``3`` row's memberId, ``""`` when it has none (IMPORT-08).
+    member_id: str = ""
 
 
 class TdfEvent(NamedTuple):
@@ -206,8 +211,9 @@ def _team(game: TdfGame, p: list[str]) -> None:
 
 
 def _entity(game: TdfGame, p: list[str]) -> None:
+    member_id = p[9].strip() if len(p) > 9 else ""
     game.entities[p[2]] = TdfEntity(
-        id=p[2], kind=p[3], name=p[4], team=p[5], role_code=p[7]
+        id=p[2], kind=p[3], name=p[4], team=p[5], role_code=p[7], member_id=member_id
     )
 
 
@@ -330,13 +336,28 @@ def _check_size(game: TdfGame) -> None:
         raise TdfError("This log is longer than an hour.")
 
 
+def _check_members(game: TdfGame) -> None:
+    """Raise unless an ``fps_sm5`` log's member ids can each name one Player.
+
+    A real log's memberId is never read, so it is not checked (IMPORT-08).
+    """
+    if game.ids_are_stable:
+        return
+    members = [p.member_id for p in game.players if p.member_id]
+    if len(set(members)) != len(members):
+        raise TdfError("Two players in this log share a member id.")
+    if any(len(member) > MAX_MEMBER_ID for member in members):
+        raise TdfError(f"A member id is longer than {MAX_MEMBER_ID} characters.")
+
+
 def parse_tdf(data: bytes) -> TdfGame:
     """Read one game from a ``.tdf`` file's bytes.
 
     Raises:
         TdfError: the bytes are not a TDF log, a record is damaged (the message
             names its line), the game is not SM5 between two teams, or it is
-            larger or longer than any real one.
+            larger or longer than any real one, or an ``fps_sm5`` member id
+            is shared or too long.
     """
     game = TdfGame()
     records = 0
@@ -360,5 +381,6 @@ def parse_tdf(data: bytes) -> TdfGame:
             raise TdfError(f"Line {number} has a value that is not valid.") from exc
     _check_sm5(game)
     _check_size(game)
+    _check_members(game)
     game.sides = _sides(game)
     return game

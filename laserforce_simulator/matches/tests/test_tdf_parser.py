@@ -65,6 +65,13 @@ class TestReads:
         assert parse_tdf(TdfBuilder().data()).ids_are_stable
         assert not parse_tdf(fps_game().data()).ids_are_stable
 
+    def test_reads_a_member_id_when_the_row_has_one(self) -> None:
+        # IMPORT-08: the 3 row's tenth column; an older row ends before it.
+        b = TdfBuilder(centre="0-0", members={"#R1": " acct-7 ", "#R2": ""})
+        entities = parse_tdf(b.data()).entities
+        assert entities["#R1"].member_id == "acct-7"
+        assert entities["#R2"].member_id == entities["#R3"].member_id == ""
+
     def test_a_cut_off_game_ends_at_its_mission_end(self) -> None:
         assert parse_tdf(TdfBuilder(end_ms=615_745).data()).end_ms == 615_745
 
@@ -217,3 +224,29 @@ class TestRefuses:
         ]
         with pytest.raises(TdfError, match="no events"):
             parse_tdf("\r\n".join(lines).encode("utf-16"))
+
+
+class TestMemberIds:
+    """IMPORT-08 (spec #640): an fps_sm5 log's member ids must be fit to match by."""
+
+    def test_two_players_sharing_one(self) -> None:
+        b = TdfBuilder(centre="0-0", members={"#R1": "acct-7", "#B2": " acct-7"})
+        with pytest.raises(TdfError, match="Two players in this log share a member id"):
+            parse_tdf(b.data())
+
+    def test_players_without_one_do_not_share_it(self) -> None:
+        b = TdfBuilder(centre="0-0", members={"#R1": "", "#B2": "", "#R3": "a"})
+        assert parse_tdf(b.data()).entities["#R3"].member_id == "a"
+
+    def test_one_longer_than_42_characters(self) -> None:
+        with pytest.raises(TdfError, match="longer than 42 characters"):
+            parse_tdf(TdfBuilder(centre="0-0", members={"#R1": "m" * 43}).data())
+
+    def test_42_characters_is_fine(self) -> None:
+        game = parse_tdf(TdfBuilder(centre="0-0", members={"#R1": "m" * 42}).data())
+        assert game.entities["#R1"].member_id == "m" * 42
+
+    def test_a_real_log_is_not_checked(self) -> None:
+        # Its memberId is never read, so it cannot refuse the file.
+        members = {"#R1": "4-43-1", "#B2": "4-43-1", "#R3": "m" * 43}
+        assert len(parse_tdf(TdfBuilder(members=members).data()).players) == 10
