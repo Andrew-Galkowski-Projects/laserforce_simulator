@@ -341,7 +341,7 @@ Django serves the rest:
 | URL | Description |
 |-----|-------------|
 | `/admin/` | Django Admin |
-| `/api/teams/` | Team list (paginated JSON; `?name=`, `?include_free_agents=true`) / POST to create a team |
+| `/api/teams/` | Team list (paginated JSON; `?name=`, `?include_free_agents=true`, `?include_imported=true`) / POST to create a team |
 | `/api/teams/<id>/` | Team detail with full player stats / PATCH to rename |
 | `/api/teams/<id>/slots/` | PUT to replace the six roster slots |
 | `/api/teams/<id>/players/` | POST to add a player to the team |

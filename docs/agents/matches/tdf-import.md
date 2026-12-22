@@ -34,6 +34,9 @@ stored file again: this is how to reach positions and the arena. Match an entity
 **Players and Teams.** A real `#...` id is stable, so it matches on `Player.laserforce_id`; an
 `fps_sm5` id is not, so those match on callsign. Only Players on the Account's own imported Teams
 (`Team.is_imported`) are candidates, and missing ones are created on the Team they first appear on.
+IMPORT-06: `GET /api/teams/` and `GET /api/players/` leave Imported Teams and their players out unless
+`?include_imported=true` (sent only by the two head-to-head pickers), so they stay off the Teams page,
+the Players tab and the match / tournament pickers; their detail, history and career reads are open.
 A changed callsign renames nobody. Red / Fire is the red Side, the other team is blue.
 
 **What an Imported round may hold that a simulated one never does:**

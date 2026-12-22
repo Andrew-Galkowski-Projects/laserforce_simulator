@@ -96,7 +96,7 @@ export class TeamHeadToHead {
     const destroyRef = inject(DestroyRef);
     const teams = inject(TeamsService);
     const analytics = inject(AnalyticsService);
-    listAll((page) => teams.list({ ...page, ordering: 'name' }))
+    listAll((page) => teams.list({ ...page, ordering: 'name', include_imported: true }))
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (all) => this.teams.set(all),

@@ -25,10 +25,13 @@ so the Free Agents Team is still reachable by id):
 
 - `TeamFilterSet`: `name` (icontains); `include_free_agents` (boolean). **By default the list excludes
   every free-agent pool Team** — the global "Free Agents" Team and per-League pools, exactly
-  `Team.objects.regular()`; `?include_free_agents=true` includes them.
+  `Team.objects.regular()`; `?include_free_agents=true` includes them. **IMPORT-06:** it also
+  excludes every Imported Team (`is_imported`) unless `?include_imported=true`; the two flags are
+  independent. The Team head-to-head picker is the only screen that sends it.
   Ordering: `name` (default), `created_date`, `wins`, `losses`, `id`; tiebreak `id`.
 - `PlayerFilterSet`: `team` (id; a foreign / nonexistent id ⇒ 200 empty, no existence leak; `team=abc`
-  ⇒ 400), `name` (icontains). Ordering keys = exactly the 23 LG-00c `teams.services.PLAYER_SORT_KEYS` (public
+  ⇒ 400), `name` (icontains), `include_imported` (IMPORT-06: players on an Imported Team are left out
+  unless it is true, `?team=` included; the Player head-to-head picker sends it). Ordering keys = exactly the 23 LG-00c `teams.services.PLAYER_SORT_KEYS` (public
   `offensive_synergy` → ORM `Offensive_synergy`, `team` → `team__name`, `overall_rating` → the
   `overall_rating_db` annotation from `annotate_overall_rating`); `preferred_roles` and the raw
   `Offensive_synergy` are not valid terms (silently dropped). Default `team__name, name`; tiebreak

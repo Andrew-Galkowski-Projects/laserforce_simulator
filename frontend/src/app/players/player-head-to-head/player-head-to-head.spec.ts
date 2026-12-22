@@ -209,6 +209,8 @@ describe('Player head-to-head (/players/head-to-head)', () => {
       await harness.navigateByUrl('/players/head-to-head');
       const first = playersRequest();
       expect(first.request.params.get('page_size')).toBe('100');
+      // IMPORT-06: the Players list hides imported players; head-to-head asks for them.
+      expect(first.request.params.get('include_imported')).toBe('true');
       first.flush({
         data: PLAYERS.slice(0, 2),
         meta: { page: 1, page_size: 100, count: 3, total_pages: 2 },

@@ -78,6 +78,8 @@ export interface PlayerInput extends Partial<Record<keyof PlayerStats, number | 
 export interface PlayerListParams extends ListParams {
   team?: number;
   name?: string;
+  /** IMPORT-06: players on an Imported Team are left out unless this is true. */
+  include_imported?: boolean;
   ordering?: string;
 }
 
