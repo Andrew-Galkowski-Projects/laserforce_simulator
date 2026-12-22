@@ -417,7 +417,8 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 map; the order of the three behaviour tasks is the owner's to change.
 
 **Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 to IMPORT-04 have
-shipped; the owner's follow-ups (share link, account linking, host upload) are listed after IMPORT-04.
+shipped; the owner's follow-ups (share link, account linking, host upload) and the runthrough's
+IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
@@ -1017,6 +1018,34 @@ IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
 - **Host upload and per-player history:** the `fps_sm5` host sends its own log, and each linked player
   sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
   FPS-091) and changes who may see a Round.
+
+**Follow-ups from the runthrough of merged IMPORT-01..04 (owner, 2026-12-21).** Found by importing
+three `fps_sm5` logs (two greybox rounds, one San Marcos game) on a fresh database and walking every
+round screen. Upload, Playback, the round page, charts, logs and access all worked; these are the
+rough edges, most visible first:
+
+- **IMPORT-05 · Heatmap for imported rounds.** The Movement heatmap says "No map — heatmap
+  unavailable." for an imported Round, though Playback draws its arena map and tracks. IMPORT-03 left
+  this screen alone on purpose; build the heatmap from the recorded positions on the arena map.
+- **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
+  shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
+  "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden
+  Teams, or none on that list.
+- **IMPORT-07 · Tell imports apart in Match History.** Every import reads "Red Team vs Blue Team",
+  with no map name and no imported label, and the two rounds of one `fps_sm5` match show as two
+  separate Single Rounds. Show the map and an imported tag, and group the rounds of one match.
+- **IMPORT-08 · Match bots across rounds in Compare Rounds.** `fps_sm5` puts the team colour in a
+  bot's name ("Blue Ammo 11" becomes "Red Ammo 11" after the side swap), so only humans line up and
+  each bot shows "—" on one side. The fix likely belongs in `fps_sm5`'s bot naming; decide which
+  side owns it.
+- **IMPORT-09 · Scoring Burst counts the elimination bonus.** The event-log highlight "Scoring Burst
+  10:38 Red 12,312 pts in 30s" includes the +10,000 elimination bonus. Leave the bonus out of the
+  burst, or label it.
+- **IMPORT-10 · Say why a player has no marker.** Older logs record positions for only some players
+  (2 of 12 in the 2026-11-23 greybox logs), so the map shows 2 markers while the scoreboard lists 12,
+  and nothing explains the gap. Add a Playback note naming the players with no recorded positions.
+- **IMPORT-11 · Bigger markers at tablet width.** At 768 px the Playback map fits but its markers are
+  small. Minor.
 
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
 `match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
