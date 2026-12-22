@@ -248,6 +248,14 @@ class TestImportedTeamsOffTheLists(_FilterTestCase):
         player = self.api.get(f"/api/players/{self.guest.pk}/")
         self.assertEqual(player.status_code, 200)
 
+    def test_another_accounts_imported_rows_stay_404(self) -> None:
+        other = APIClient()
+        other.force_login(self.user_b)
+        team = other.get(f"/api/teams/{self.imported.pk}/")
+        self.assertEqual(team.status_code, 404)
+        player = other.get(f"/api/players/{self.guest.pk}/")
+        self.assertEqual(player.status_code, 404)
+
     def test_include_imported_never_lists_another_accounts_import(self) -> None:
         Team.objects.create(name="Their Import", manager=self.user_b, is_imported=True)
         names = self.names("/api/teams/", {"include_imported": "true"})

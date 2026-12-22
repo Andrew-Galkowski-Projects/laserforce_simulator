@@ -31,7 +31,8 @@ so the Free Agents Team is still reachable by id):
   Ordering: `name` (default), `created_date`, `wins`, `losses`, `id`; tiebreak `id`.
 - `PlayerFilterSet`: `team` (id; a foreign / nonexistent id ⇒ 200 empty, no existence leak; `team=abc`
   ⇒ 400), `name` (icontains), `include_imported` (IMPORT-06: players on an Imported Team are left out
-  unless it is true, `?team=` included; the Player head-to-head picker sends it). Ordering keys = exactly the 23 LG-00c `teams.services.PLAYER_SORT_KEYS` (public
+  unless it is true, `?team=` included; the Player head-to-head picker sends it). Ordering keys =
+  exactly the 23 LG-00c `teams.services.PLAYER_SORT_KEYS` (public
   `offensive_synergy` → ORM `Offensive_synergy`, `team` → `team__name`, `overall_rating` → the
   `overall_rating_db` annotation from `annotate_overall_rating`); `preferred_roles` and the raw
   `Offensive_synergy` are not valid terms (silently dropped). Default `team__name, name`; tiebreak
