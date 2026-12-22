@@ -362,6 +362,7 @@ describe('RoundsService', () => {
       zone_size: 20,
       cell_occupancy_json: { '11': { '2,3': 40 } },
       player_roster: [{ id: 11, name: 'Ace', role: 'commander', team_color: 'red' }],
+      map_notice: null,
     };
     const result = firstValueFrom(rounds.heatmap(21));
     const req = http.expectOne(`${BASE}/rounds/21/heatmap/`);

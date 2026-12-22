@@ -37,6 +37,8 @@ _HEATMAP_KEYS = {
     "zone_size",
     "cell_occupancy_json",
     "player_roster",
+    # IMPORT-05: an Imported round's reason for no map; null otherwise.
+    "map_notice",
 }
 _ROSTER_ENTRY_KEYS = {"id", "name", "role", "team_color"}
 

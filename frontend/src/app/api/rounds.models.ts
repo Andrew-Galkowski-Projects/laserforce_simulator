@@ -395,6 +395,8 @@ export interface RoundHeatmap {
   /** Player id (as a string) -> `"r,c"` -> ticks; `{}` when nothing was recorded. */
   cell_occupancy_json: Record<string, Record<CellKey, number>>;
   player_roster: HeatmapRosterEntry[];
+  /** IMPORT-05: why an Imported Round has no map (Playback's notice); `null` otherwise. */
+  map_notice: string | null;
 }
 
 /**

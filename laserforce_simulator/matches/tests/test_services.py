@@ -53,6 +53,8 @@ _HEATMAP_KEYS = {
     "has_map",
     "arena_map",
     "zone_size",
+    # IMPORT-05: an Imported round's reason for no map; None otherwise.
+    "map_notice",
 }
 _REPORT_KEYS = {
     "round_id",
