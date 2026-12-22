@@ -227,7 +227,8 @@ class TestTrack:
     def test_a_number_that_cannot_be_placed_drops_its_sample(
         self, bad: str, field: str
     ) -> None:
-        broken = _sample(500)._replace(**{field: float(bad)})
+        value = {"x": 0.0, "z": 0.0, "yaw": 0.0, field: float(bad)}
+        broken = TdfPosition(500, "#R1", value["x"], 0.0, value["z"], value["yaw"])
         runs = position_runs([_sample(0), broken, _sample(1000)])
         assert [[s.ms for s in run] for run in runs["#R1"]] == [[0], [1000]]
 
