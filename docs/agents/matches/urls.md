@@ -10,6 +10,7 @@ routes are in their apps' docs.
 ```
 /api/matches/                        → MatchViewSet (list, create, detail; filters + ordering)
 /api/rounds/                         → GameRoundViewSet (list, create, detail, actions; filters + ordering)
+/api/rounds/import/                  → IMPORT-04 `.tdf` upload, POST multipart ("gameround-import")
 /api/rounds/<id>/events/             → paginated, filterable GameEvent list for that round ("gameround-events")
 /api/rounds/<id>/timeline/           → ANG-06e event log timeline ("gameround-timeline")
 /api/rounds/<id>/playback/           → ANG-06f playback snapshots ("gameround-playback")

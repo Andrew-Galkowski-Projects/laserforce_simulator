@@ -56,6 +56,12 @@ pre-FIN-04. The roll/decrement/roster-resolution mechanics live in
 
 **`Team.roster_errors` relaxation (draw teams only).** Because a drawn Team **references borrowed Players** without `Player.team` ever being reassigned by the draw, the "all players belong to this team" ownership check is **skipped for draw teams**: the `for player, role, slot_name in filled:` belongs-to-team loop (the `player.team_id != self.pk` check) is wrapped in `if not self.is_draw_team:`. **All other validations stay enforced for draw teams** — the all-6-slots-filled check, the **duplicate-player** check, and the **role-distribution** (Scout-only-twice) check. A non-draw Team with a foreign player **still** errors. See [`docs/agents/matches/tournaments-rr-swiss-draw.md`](../matches/tournaments-rr-swiss-draw.md) `## LG-02x-1 random draw player-pool tournament` and [ADR-0022](../../adr/0022-random-draw-player-pool-tournament.md).
 
+### Team.is_imported and Player.laserforce_id (IMPORT-01)
+
+`Team.is_imported` (default `False`) marks a Team made by the `.tdf` import; the import only matches
+Players on the Account's own imported Teams. `Player.laserforce_id` is the member id (`#...`) from a
+real log, blank for everyone else. See [`tdf-import.md`](../matches/tdf-import.md).
+
 ### Team finance fields (FIN-01, FIN-04)
 
 **FIN-01 team finance subsystem** adds five `Team` finance fields (migration

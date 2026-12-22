@@ -1,0 +1,38 @@
+<h1>Import Game Log</h1>
+<p class="round-import__intro">
+  Upload the .tdf log of a Space Marines 5 game, from an arena or from fps_sm5, and watch it in
+  Playback. One game per file, up to 10 MB.
+</p>
+<form class="round-import__card" (submit)="$event.preventDefault(); submit()" novalidate>
+  @for (message of alertErrors(); track $index) {
+    <p class="round-import__alert" role="alert">{{ message }}</p>
+  }
+  <div class="round-import__field">
+    <span class="round-import__label" id="round-import-label">Game log</span>
+    <input
+      #tdfInput
+      type="file"
+      name="tdf_file"
+      accept=".tdf"
+      required
+      hidden
+      aria-labelledby="round-import-label"
+      (change)="choose($event)"
+    />
+    <div class="round-import__picker">
+      <button mat-stroked-button type="button" [disabled]="busy()" (click)="tdfInput.click()">
+        Choose .tdf
+      </button>
+      <span class="round-import__filename">{{ file()?.name ?? 'No file chosen' }}</span>
+    </div>
+    @for (message of fileErrors(); track $index) {
+      <mat-error class="round-import__error" role="alert">{{ message }}</mat-error>
+    }
+  </div>
+  <div class="round-import__actions">
+    <button mat-flat-button type="submit" [disabled]="busy() || !file()">
+      {{ busy() ? 'Importing...' : 'Import' }}
+    </button>
+    <a mat-button routerLink="/matches">Cancel</a>
+  </div>
+</form>

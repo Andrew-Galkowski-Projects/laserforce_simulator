@@ -16,6 +16,10 @@ class ArenaMap(models.Model):
     # ``zone_size x feet_per_pixel`` feet, so a finer grid on the same image
     # keeps every distance and speed in feet.
     feet_per_pixel = models.FloatField(default=DEFAULT_FEET_PER_PIXEL)
+    # IMPORT-02: both set by ``core.fps_maps.load_fps_map``; null on an uploaded map.
+    # ``world_grid`` is {"x0", "z0", "cell_m", "cell_px", "cols", "rows"}.
+    map_key = models.CharField(max_length=100, null=True, blank=True, unique=True)
+    world_grid = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

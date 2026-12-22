@@ -158,7 +158,12 @@ export type GameEventType =
   | 'elimination'
   | 'team_elimination'
   | 'nuke_cancelled'
-  | 'medic_reset';
+  | 'medic_reset'
+  // IMPORT-01: only an Imported round has these four.
+  | 'team_hit'
+  | 'base_hit'
+  | 'missile_miss'
+  | 'penalty';
 
 /** `GameEventSerializer` (every model field but `game_round`): a row of `GET rounds/{id}/events/`. */
 export interface GameEvent {
@@ -176,7 +181,7 @@ export interface GameEvent {
 }
 
 /**
- * Every `event_type` the engine emits: the 12 `GameEvent.EVENT_TYPES` keys
+ * Every `event_type` a Round's log holds: the 16 `GameEvent.EVENT_TYPES` keys
  * plus the three emitted but unlisted ones. The `timeline/` vocabulary.
  */
 export type TimelineEventType = GameEventType | 'movement' | 'base_capture' | 'combo_resupply';
@@ -258,9 +263,11 @@ export interface RoundTimeline {
 export interface PlaybackSnapshot {
   tick: number;
   score: number;
-  lives: number;
-  shots: number;
-  /** Drops by one at each `missiled`: the sim spends the missile at the launch (MECH-21). */
+  /** `null` throughout an Imported round whose log did not record lives and shots. */
+  lives: number | null;
+  /** `null` as `lives` is. */
+  shots: number | null;
+  /** Drops by one at each launch: `missiled`, or an Imported round's `missile_miss`. */
   missiles: number;
   sp: number;
   tags: number;
@@ -278,8 +285,8 @@ export interface PlaybackPlayer {
   snapshots: PlaybackSnapshot[];
 }
 
-/** One player's recorded route on the beta Playback map. */
-export interface PlaybackMapPlayer {
+/** What every player on the beta Playback map carries. */
+interface PlaybackMapPlayerBase {
   id: number;
   name: string;
   team: Side;
@@ -294,11 +301,29 @@ export interface PlaybackMapPlayer {
   max_missiles: number;
   /** 1 / 2 for a Side's two Scouts, else 0. */
   scout: number;
+}
+
+/** A Simulated round's player: the route walked, in Cells. */
+export interface PlaybackRoutePlayer extends PlaybackMapPlayerBase {
   /** `[row, col]`. */
   spawn: [number, number];
   /** `[tick, polyline]`: the cells walked that Advance, ending at the end cell. */
   moves: [number, [number, number][]][];
 }
+
+/** `[tick, x_px, y_px, yaw]`: yaw in degrees, 0 up the image, positive counter-clockwise. */
+export type TrackSample = readonly [number, number, number, number];
+
+/** An Imported round's player (IMPORT-03): the **Position track** the game recorded. */
+export interface PlaybackTrackPlayer extends PlaybackMapPlayerBase {
+  /**
+   * Runs of samples, one a tick. The player was out of the arena, or jumped, between two runs.
+   * Neither the track nor a run is ever empty.
+   */
+  track: TrackSample[][];
+}
+
+export type PlaybackMapPlayer = PlaybackRoutePlayer | PlaybackTrackPlayer;
 
 /** The beta map payload (`build_playback_map`); `null` for a map-less Round. */
 export interface PlaybackMap {
@@ -310,7 +335,7 @@ export interface PlaybackMap {
 
 /** `GET rounds/{id}/playback/`: the Round's Playback snapshots per player, plus the map. */
 export interface RoundPlayback {
-  /** 1800. */
+  /** 1800, or when the game ended for an Imported round. */
   duration_ticks: number;
   /** 8. */
   not_targetable_ticks: number;
@@ -319,6 +344,8 @@ export interface RoundPlayback {
   /** In `PlayerRoundState.id` order, as `RoundTimeline.players`. */
   players: PlaybackPlayer[];
   map: PlaybackMap | null;
+  /** IMPORT-03: why an Imported round has no `map`, `null` when it has one; absent otherwise. */
+  map_notice?: string | null;
 }
 
 /** One **Missiled event** row of the Missile log (`MissileRow`; roles only, no player names). */
@@ -378,6 +405,13 @@ export interface RoundInput {
   team_red: number;
   team_blue: number;
   arena_map?: number | null;
+}
+
+/** `POST /api/rounds/import/`: the Round an uploaded game log is, new or already imported. */
+export interface RoundImportResult {
+  round_id: number;
+  /** Absolute, for a sender outside the app; the app itself goes to `/rounds/<id>/playback`. */
+  playback_url: string;
 }
 
 /** `GameRoundFilterSet` plus `ordering` (`date_played`, `round_number`, `id`; `-` descends). */

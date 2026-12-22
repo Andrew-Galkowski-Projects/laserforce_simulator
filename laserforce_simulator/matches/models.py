@@ -1,3 +1,4 @@
+import gzip
 import math
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -8,6 +9,7 @@ from matches.sim_helpers.time_constants import (
     SURVIVED_SENTINEL,
     TICK_SECONDS,
 )
+from matches.tdf_parser import TdfGame, parse_tdf
 
 # The participant floor every shipped bracket format needs — the engine raises
 # "A tournament requires at least 4 participants." below it (``bracket.py``
@@ -825,6 +827,11 @@ class GameEvent(models.Model):
         ("board_flip", "Board Flip"),
         ("base_run", "Base Run"),
         ("medic_reset", "Medic Reset"),
+        # IMPORT-01: only an Imported round has these.
+        ("team_hit", "Team Hit"),
+        ("base_hit", "Base Hit"),
+        ("missile_miss", "Missile Missed"),
+        ("penalty", "Penalty"),
     ]
 
     game_round = models.ForeignKey(
@@ -906,6 +913,32 @@ class GameEvent(models.Model):
             "base_capture": "🚩",
         }
         return icons.get(self.event_type, "•")
+
+
+class ActualGameLog(models.Model):
+    """IMPORT-01: the original ``.tdf`` file of an Imported round (ADR-0051)."""
+
+    game_round = models.OneToOneField(
+        GameRound, related_name="actual_game_log", on_delete=models.CASCADE
+    )
+    content = models.BinaryField(help_text="The file's bytes, gzipped")
+    sha256 = models.CharField(max_length=64, db_index=True)
+    filename = models.CharField(max_length=255, blank=True, default="")
+    #: The ``fps_sm5`` map played on (record 101); blank for a real log.
+    map_key = models.CharField(max_length=100, blank=True, default="")
+    duration_ticks = models.IntegerField()
+    #: False for an older log, which records no lives or shots during play.
+    has_counters = models.BooleanField()
+    #: The log's entity id -> Player id, for reading its positions.
+    entity_players = models.JSONField(default=dict)
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f"Log of Round {self.game_round_id}"
+
+    def read_game(self) -> TdfGame:
+        """The game parsed again from the kept file, positions included."""
+        return parse_tdf(gzip.decompress(bytes(self.content)))
 
 
 # ====================================================================

@@ -113,7 +113,7 @@ export class Playback {
       ),
   );
 
-  /** The Round's length in ticks (1800), 0 before the load. */
+  /** The Round's length in ticks (1800, less for a game cut short), 0 before the load. */
   protected readonly duration = computed(() => this.load.record()?.playback.duration_ticks ?? 0);
 
   /** `mm:ss / mm:ss`: the cursor and the Round's length. */

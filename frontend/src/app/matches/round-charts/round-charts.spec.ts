@@ -152,6 +152,22 @@ describe('Round charts (/rounds/:id/charts)', () => {
       ).toEqual(titles);
     });
 
+    it('leaves out Shots and Lives when a real log did not record them', async () => {
+      const unknown = { lives: null, shots: null };
+      await open(
+        timeline(),
+        roundPlayback({
+          duration_ticks: 1231,
+          players: [playbackPlayer(101, [playbackSnapshot(unknown)])],
+        }),
+      );
+      expect([...page().querySelectorAll('.rc-card h2')].map((h) => text(h))).toEqual([
+        'Points over time',
+        'SP over time',
+      ]);
+      expect(charts().map((c) => c.maxSec())).toEqual([615.5, 615.5]);
+    });
+
     it('fixes only the SP chart at 0 to 99 (its cap line)', async () => {
       await open();
       expect(charts().map((c) => c.yMax())).toEqual([undefined, undefined, undefined, 99]);

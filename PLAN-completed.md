@@ -8443,6 +8443,183 @@ Calibration re-baseline, NON-deterministic by design** (fresh `random.Random()`
 outside the SIM-07/08 seed chain). `_rr_phase_complete`, `_is_finished`, and
 `next_season` carry-forward are UNCHANGED.
 
+### IMPORT-01 · [DONE] Real-game `.tdf` log parser + import tool
+
+Spec: #630
+
+**[DONE] Shipped (2026-12-20).** Stores a real or fps_sm5 .tdf game log as a Round (PR closes #630).
+Feature doc: docs/agents/matches/tdf-import.md. Found on the way: a player Eliminated after tick
+1800 shows as survived; the end records count missile hits differently for 44 of 617 real
+player-games (they may count Base missiles, unconfirmed); real logs do not record a dropped missile
+lock.
+
+Parse real Laserforce SM5 game logs (the `.tdf` files in `Screenshots_and_video_examples/sample_games/`)
+and import them as `GameRound`s, so the app can store and review *actual* games alongside simulated ones.
+The `.tdf` format is a **UTF-16, tab-separated, sectioned** export: `;0/info`, `;1/mission` (type, desc,
+start, duration), `;2/team` (index, desc, colour), `;3/entity-start` (player/target id, role/battlesuit,
+team, member id), and `;4/event` (time, type code, free-form payload) records. Write a pure parser
+(`.tdf` bytes → structured rounds + events, no Django/ORM, no I/O) and an import tool (management command
+and/or upload view) that maps parsed entities to `Player`/`Team` rows and parsed `;4/event` rows to
+`GameEvent` rows, persisting a `GameRound` linked to an **`actual_game_log`** record.
+
+**Provenance contract (locked at RV-03 planning):** a `GameRound` not paired with an `actual_game_log`
+is `is_simulated = True` (the RV-03 watermark default); an imported round links to its `actual_game_log`
+and is stored with `is_simulated = False` (no watermark). RV-03 adds the `is_simulated` flag now;
+IMPORT-01 adds the `actual_game_log` link and is the first writer of `is_simulated = False`.
+
+**Open design questions (resolve in this task's own grill):** the `actual_game_log` model shape (store
+raw `.tdf` bytes vs. parsed JSON vs. both); how `;4/event` type codes map onto the simulator's
+`GameEvent.event_type` vocabulary (tag / down / resupply / nuke / base-capture — the mapping is the risky
+part and likely lossy); how parsed entities reconcile to existing `Player`/`Team` rows (match by member
+id? create-on-import?); whether real-game ticks/timestamps (the `;4` `time` field is in different units)
+need conversion to the TIME-01 tick model. **Scope:** new persistence (the `actual_game_log` model +
+`is_simulated = False` writes) and a migration. **Acceptance:** both sample `.tdf` files parse without
+error into a reviewable `GameRound` whose scoreboards/event log render in the existing round views, and the
+imported round shows **no** "[Simulated]" watermark on its RV-03 export.
+
+**Grill decisions (owner, 2026-12-20; every recommendation accepted).** The first user is the owner's
+game `fps_sm5`; its format reference is that repo's `docs/reference/tdf_format.md`.
+
+1. The venv's Python is blocked on the dev machine, so this task runs Python in Docker.
+2. `ActualGameLog`, one-to-one with its Round and deleted with it, stores the original file
+   compressed. Records `100` (positions) and `101` (arena) stay in that file and are read through the
+   parser; the map key also has its own column (ADR-0051).
+3. Players: a real `#...` id is stable, so it matches on a new `Player` field; `fps_sm5` ids are not,
+   so those match on callsign. Only among the Account's imported Players; missing ones are created. A
+   changed callsign renames nobody.
+4. Teams: one imported Team per name per Account, flagged as imported. A new Player joins the Team
+   they first appear on. The Side comes from the team's colour: Red / Fire is red, the other is blue.
+5. The command requires `--user <email>`, and that Account owns the rows. The same file twice in one
+   Account is refused, naming the existing Round.
+6. One file is one standalone Round, dated from the file's start. Playback ends when the game did.
+7. New event types: Base hit, Team hit, Missile miss, Penalty. `0205` and `0206` on an enemy are both
+   `tag`, `0B03` is a base capture; achievements and unknown records are skipped.
+8. "A launched missile always hits" is a rule of the Simulator only.
+9. SP is counted from the events (+1 per Tag, +2 per missile hit, +5 per Base capture, less the
+   special's cost): the one derived value. Measured: never short in 972 real activations.
+10. A log without records `11` to `13` shows "-" for lives and shots in Playback; its scoreboard has
+    the real end values.
+11. A nuke cancel sits at the Commander's first Down after the activation when no detonation follows;
+    a nuke still arming at the end is not a cancel. An Elimination sits at the hit that took the last
+    life, credited to its actor.
+12. Any SM5 game with two teams of at least one player imports, whatever the sizes. Anything else is
+    refused and nothing is saved.
+13. Imported Rounds stay out of the role benchmarks.
+14. For a log without records `11` to `13`, the event charts and the PDF leave the lives and shots
+    charts out; points and SP stay.
+15. A player who leaves with lives left (end code `01`) is not Eliminated, and their team is not
+    eliminated.
+16. Seams: `parse_tdf(data) -> TdfGame`, `import_tdf(data, *, user, filename="") -> GameRound`,
+    `ActualGameLog.read_game()`, `manage.py import_tdf`, and the existing Playback endpoint with
+    nullable lives / shots and the game's real length.
+
+### IMPORT-02 · [DONE] Load `fps_sm5` maps as Arena maps
+
+Spec: #629
+
+**[DONE] Shipped (2026-12-20).** Shipped as planned, with `loveland` loaded too. The loader
+(`core/fps_maps.py`) refuses an export with any missing or inconsistent field and leaves the loaded
+map as it was. Review added three rules: Map keys are lower case, every `zone_config` field must be
+present, and the command adds the default maps first, because the map list seeds them only while
+there are no maps. IMPORT-03 builds on `ArenaMap.map_key` / `world_grid`, `arena_map_for_key` and
+`world_to_map`.
+
+`fps_sm5`'s `scripts/map_export.py <key>` writes `<key>.png` and `<key>_lfsim.json`: the `ArenaMap`
+fields, a `zone_config` body, and a `world` block (`x0`, `z0`, `cell_m`, `cell_px`, `cols`, `rows`)
+that places world metres on the grid. Load a pair into the app as an `ArenaMap` with its confirmed
+zone config, bases and spawns, and store the map key and `world` numbers, so a TDF's `101` record can
+find its map. Loading the same key again updates that map. The conversion is described in
+`fps_sm5`'s `docs/match_file.md`, "LF Sim's grid". Known maps: `greybox`, `san_marcos_test`,
+`fun_warehouse`.
+
+**Depends on:** nothing. **Scope:** a migration in `core`, a loader service and a management command.
+Sight lines are not needed to watch a replay. **Acceptance:** all three maps load, open in the map
+editor with the right image, bases and spawns, and a known world point lands in the documented cell.
+
+**Settled in the grill (owner, 2026-12-20):**
+
+1. The exported pairs are committed under `data/maps/fps_sm5/`. `load_fps_map <key>` reads that
+   folder; `--from <dir>` loads a fresh export. Nothing loads on its own.
+2. A map with a **Map key** shows its exported image unchanged where other maps show the black and
+   white processed image, which would turn low walls solid and erase one-cell pieces.
+3. Loading a key again updates the same row: name, image, zones, bases, spawns and **World grid** are
+   replaced, map editor changes included. Rounds stay attached, and the command prints how many use
+   the map. When the grid or a base changed, the sight lines, base sight lines, cell ranking and
+   strong spots are deleted.
+4. `ArenaMap.map_key` (unique) and `ArenaMap.world_grid` (the `world` block), both nullable. Maps
+   stay shared by every Account.
+5. A world point off the grid returns its computed pixel and cell, unclamped.
+6. The simulation map pickers stay as they are (Deferred Items).
+7. `loveland` is loaded too when it exports cleanly.
+8. The conversion rounds to a millionth of a cell before taking the floor, so a point on a cell line
+   is always in the cell after it (`san_marcos_test`, z 0: row 93, where the raw formula gives 92).
+
+### IMPORT-03 · [DONE] Playback of an imported Round's recorded positions
+
+Spec: #633
+
+**[DONE] Shipped (2026-12-21).** Shipped as planned. The playback payload of an Imported round gives
+each map player a `track` (runs of recorded points in image pixels) and says why when there is no
+map (`map_notice`). Checked on a complete `fps_sm5` bot game (10:50, ended by an elimination) on San
+Marcos: every point is within 1 px of the match file, and all but 5 of 12,150 are on floor, those 5
+being 1 or 2 px over a wall's edge. Feature notes:
+`docs/agents/matches/round-views-and-analytics.md`, Imported rounds on the Playback map.
+
+Draw an imported Round on the Playback map from its `100` position records
+(`ActualGameLog.read_game()` gives `.positions` and `.arena`): find the Arena map with
+`arena_map_for_key`, place each point with `world_to_map`, and serve the track through
+`GET /api/rounds/<id>/playback/`. The map today animates cell-to-cell routes from `movement` events,
+so the grill decides between turning the track into cells and a continuous-position payload; the
+track also carries a heading. Tag lines, gauges, missiles and Down dimming work as they do for a
+Simulated round. A Round with no `100` records, or whose map is not loaded, still plays without a map
+and says why.
+
+**Depends on:** IMPORT-01, IMPORT-02 (both done). **Acceptance:** a full `fps_sm5` game plays on its
+map with markers inside walkable floor, checked in the browser at several times against the source
+file; a Simulated round's Playback is unchanged.
+
+**Grill decisions (owner, 2026-12-21; every recommendation accepted):**
+
+1. Markers go through the exact recorded spots, in straight lines between samples; not snapped to
+   Cells. About 400 KB for a 15-minute game, sent once with the Playback payload.
+2. A small pointer outside the gauge arcs shows the recorded heading. Imported rounds only.
+3. The Arena map is looked up by **Map key** each time Playback opens, so a map loaded after the
+   import appears. Without one the panel says why: no positions, no map named, or map not loaded.
+4. Where samples are missing, or a player moves over 10 m in half a second, the marker waits and then
+   jumps, and the trail draws nothing across.
+5. An Eliminated player stays dimmed at the last spot. A player with no positions has no marker.
+6. The Movement heatmap and the other map screens stay as they are for Imported rounds.
+7. Seam: the existing Playback endpoint. One ticket.
+
+### IMPORT-04 · [DONE] Upload a `.tdf` in the app
+
+**[DONE] Shipped (2026-12-21).** `POST /api/rounds/import/` and the `/rounds/import` page over
+`import_tdf` (`docs/agents/matches/tdf-import.md`). It answers with the Round's id and Playback URL:
+201 for a new Round, 200 for a log the Account already imported. Beyond the plan: every number in a
+log must fit in 32 bits, because review found two huge scores that made the upload a 500; and three
+loops over every pair of rows became linear, because a log at the agreed limits took 27 seconds and
+gunicorn stops a request at 30.
+
+An Angular screen and an `/api/` upload endpoint over `import_tdf`: choose a `.tdf`, see clear errors
+for a bad file, land on the new Round's Playback. The Round belongs to the uploading Account. The file
+is untrusted input: size limit, malformed rows, wrong encoding.
+
+**Depends on:** IMPORT-01 (done); IMPORT-03 for the map view. **Acceptance:** upload to Playback in
+the browser; another Account gets 404 for that Round.
+
+Spec: #634
+
+**Settled in the grill (2026-12-21):**
+
+1. The main sender will be the `fps_sm5` host, after each game: the app stores the log and answers
+   with a URL to watch it. IMPORT-04 builds the endpoint and a small page over it.
+2. A page of its own at `/rounds/import`, opened from Match History; one file at a time.
+3. A log the Account already imported opens the existing Round, as if the upload had worked.
+4. Limits: 10 MB, 15,000 records besides positions, 50 players, 1 hour. `fps_sm5` games are 15
+   minutes and 12 players today, perhaps 18 when it gets three-team SM5.
+5. Today's sign-in; the Round belongs to whoever uploads. The page is in the Desktop App too.
+6. A map that is not loaded is Playback's to say (IMPORT-03).
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

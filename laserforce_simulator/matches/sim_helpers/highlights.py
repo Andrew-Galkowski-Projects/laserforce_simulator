@@ -13,6 +13,8 @@ and docs/adr/0012-nuke-cancelled-event.md.
 
 from __future__ import annotations
 
+from bisect import bisect_left
+from itertools import accumulate
 from typing import Optional
 
 # The "largest 30-second point swing" window: 30 s = 60 ticks (1 tick = 0.5 s).
@@ -209,9 +211,12 @@ def _largest_scoring_burst(
         team_events = sorted(
             ((t, p) for t, c, p in point_events if c == color), key=lambda x: x[0]
         )
-        for anchor_tick, _ in team_events:
+        ticks = [t for t, _ in team_events]
+        running = list(accumulate((p for _, p in team_events), initial=0))
+        for anchor_tick in ticks:
             window_end = anchor_tick + SCORING_BURST_WINDOW_TICKS
-            gross = sum(p for t, p in team_events if anchor_tick <= t < window_end)
+            first, beyond = (bisect_left(ticks, t) for t in (anchor_tick, window_end))
+            gross = running[beyond] - running[first]
             if best is None or gross > best[0]:
                 best = (gross, anchor_tick, color)
 

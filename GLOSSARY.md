@@ -18,12 +18,16 @@ A **Round** played on its own, outside any **Match** — a sandbox-only one-off 
 _Avoid_: "standalone round", "detailed round"
 
 **Simulated round**:
-A **Round** produced by the **Simulator**, carrying `GameRound.is_simulated = True` — the provenance distinction that drives the "[Simulated]" watermark on the **Round report** (RV-03). The `is_simulated` `BooleanField(default=True)` is added by RV-03; the simulator paths inherit the default and never set it explicitly, so today *every* persisted Round is a Simulated round (there is no real-game import path yet). The eventual source of truth for provenance is the **Actual game log** pairing: a Round not linked to an `actual_game_log` is simulated (`is_simulated = True`); an imported real-game Round links to its `actual_game_log` and is stored `is_simulated = False` (no watermark). That import path — the `.tdf` parser and the `actual_game_log` link — is **IMPORT-01** (PLAN.md), the first writer of `is_simulated = False`.
+A **Round** produced by the **Simulator**, carrying `GameRound.is_simulated = True` — the provenance distinction that drives the "[Simulated]" watermark on the **Round report** (RV-03). A Round paired with an **Actual game log** is an **Imported round** instead.
 _Avoid_: inferring simulated-vs-real from `rng_seed` presence (a null seed means "predates SIM-07", not "real game") — provenance is the explicit `is_simulated` flag.
 
 **Actual game log**:
-A real Laserforce SM5 game export (a `.tdf` file — UTF-16, tab-separated, sectioned) imported and stored so a **Round** can represent an *actual* game rather than a **Simulated round**. A Round paired with an Actual game log is `is_simulated = False`; the parser and import tool are **IMPORT-01** (PLAN.md, not yet built). Sample logs live in `Screenshots_and_video_examples/sample_games/`.
+The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`. It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).
+
+**Imported round**:
+A **Round** read from an **Actual game log** (`is_simulated = False`). It is always standalone, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
+_Avoid_: calling it a real round (an `fps_sm5` game is imported too); replaying one from an **RNG seed** (it has none).
 
 **Round report**:
 The single-**Round** PDF export at `GET /api/rounds/<id>/report/` (RV-03) — round summary, scoreboards, per-player table, and resource summary, generated server-side with ReportLab. A **Simulated round** is stamped with a "[Simulated]" watermark; charts are deliberately *not* in the first cut (deferred — see PLAN.md).
@@ -169,6 +173,10 @@ A **Shot** that connects with a target (reduces **Shields**).
 A **Hit** that lands on a valid enemy and scores — the canonical scoring event.
 _Avoid_: using "tag" for any **Hit**, or for the act of firing (that is a **Shot**); reading an LFstats "shots hit" as a Tag count (it also counts **Resupplies** and **Base** zaps, so a Medic's 62 shots hit are about 9 Tags)
 
+**Team hit**:
+A **Hit** on a teammate in an **Imported round**. It is not a **Tag**: it counts in nobody's tag or miss total.
+_Avoid_: calling it **Friendly fire** (that is a **Missile** on a teammate)
+
 **Times tagged**:
 How many enemy **Tags** have landed on a player. A **Missile** hit is not one.
 _Avoid_: "times hit" for a count that includes Missiles
@@ -261,7 +269,11 @@ _Avoid_: reading a Locking event as a fired missile (it was before MECH-21, unde
 
 **Missiled event**:
 The `GameEvent` row written when a **Lock** launches its **Missile** (`event_type="missiled"`). A launched missile always lands on the locked target, so every Missiled event is a hit; the missile is spent here. The missile log counts **locks** (Locking events), **missiles** (Missiled events) and their **conversion** (missiles / locks).
-_Avoid_: a missed missile (there is none since MECH-21: a target that gets away breaks the Lock, which is a **Lock cancelled event**).
+_Avoid_: a missed missile in a **Simulated round** (there is none since MECH-21: a target that gets away breaks the Lock, which is a **Lock cancelled event**).
+
+**Missile miss**:
+A **Missile** in an **Imported round** that was launched and spent but hit nothing. The **Simulator** never produces one.
+_Avoid_: counting it among the missile log's missiles (those are the hits).
 
 **Lock cancelled event**:
 The `GameEvent` row written when a **Lock** ends without a launch (`event_type="lock_cancelled"`), at the tick it ends, with one reason: **sight** (the locker lost the target), **dodge** (the target's **Dodge** succeeded), **shot** (the locker fired an ordinary **Shot** instead), **retarget** (the locker started a new Lock on someone else), **down** (either player was **Down**ed) or **out** (either player was eliminated). No missile is spent.
@@ -317,11 +329,26 @@ _Avoid_: using "zone" for a **Cell**, for **Zone size**, or for an arbitrary map
 **Zone size**:
 The pixel granularity at which an **Arena map** is divided into **Cells**; map configs are keyed by it. Not a **Zone**.
 
+**Map key**:
+The short text that names an `fps_sm5` map (`greybox`), stored on the **Arena map** loaded from it. An imported game carries the same key, which is how it finds its map. Unique; an uploaded map has none.
+_Avoid_: using it for an Arena map's name or id
+
+**World grid**:
+Where an **Arena map**'s **Cells** sit in the `fps_sm5` world: the world position of the grid's top-left corner in metres, the size of a Cell in metres and in pixels, and the number of rows and columns. It turns a recorded world position into a pixel and a Cell.
+_Avoid_: confusing it with **Map scale** (feet per square, which every map has)
+
+**Position track**:
+Where one player of an **Imported round** stood and which way they faced, recorded every **Tick** by `fps_sm5`. Playback draws it on the **Arena map**. It has a gap wherever the player was out of the arena. A real Laserforce log has none.
+_Avoid_: calling it a route or a **Movement trail** (those are the **Cells** a simulated player walked)
+
 **3-zone fallback**:
 The map-less behaviour where the arena is just red/neutral/blue **Zones** with no **Cells** or **Sight lines**; used when a round has no **Arena map**.
 
 **Base**:
 A scoring objective on a raised platform — each team's home base plus up to four neutral bases — that can be **Captured**.
+
+**Base hit**:
+A **Shot** on a **Base** in an **Imported round** that has not yet captured it; it costs a **Shot** and scores nothing.
 
 **Base capture**:
 Interacting with a **Base** in range to score it (also called base destruction for enemy/neutral bases).
@@ -505,7 +532,7 @@ The chronological record of every event in one **Round**, movement included: who
 _Avoid_: "kill feed" (a dropped subset of the event log; "kill" is an avoid-word); reading "timeline" as anything but the list on the Event log screen.
 
 **Event group**:
-One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base capture, Movement. Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
+One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base, Movement. Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:

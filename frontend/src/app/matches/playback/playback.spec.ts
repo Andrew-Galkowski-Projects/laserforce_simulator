@@ -122,6 +122,19 @@ describe('Playback (/rounds/:id/playback)', () => {
       expect(feed.cursor()).toBe(0);
     });
 
+    it("gives the map an Imported round's reason for having none, and a Simulated round's none", async () => {
+      const notice = (): string | null =>
+        (
+          harness.fixture.debugElement.query(By.directive(PlaybackMap))
+            .componentInstance as PlaybackMap
+        ).notice();
+      await open();
+      expect(notice()).toBeNull();
+      TestBed.resetTestingModule();
+      await open(timeline(), roundPlayback({ map: null, map_notice: 'No map: not loaded.' }));
+      expect(notice()).toBe('No map: not loaded.');
+    });
+
     it('lays out the controls, the two boards side by side, the map, then the feed', async () => {
       await open();
       const order = [

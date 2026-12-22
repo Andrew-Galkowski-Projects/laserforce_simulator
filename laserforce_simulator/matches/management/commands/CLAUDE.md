@@ -172,6 +172,19 @@ Writes `round`, `playback` (`round_playback`: snapshots, map routes, role limits
 
 ---
 
+## import_tdf.py
+
+Stores a real game's `.tdf` file as an Imported round (IMPORT-01, `docs/agents/matches/tdf-import.md`).
+
+```bash
+python manage.py import_tdf <file.tdf> --user <email>
+```
+
+That Account owns the Round, its Teams and its Players. A file that is not an SM5 game with two teams,
+or that the Account already imported, is a `CommandError` and saves nothing.
+
+---
+
 ## seed_demo.py
 
 A demo Account that owns one simulated map Round, for showing the self-hosted site (CAL-04 retro).

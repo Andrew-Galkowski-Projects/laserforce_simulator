@@ -195,7 +195,9 @@ src/
                           fuseProgress, lapColour, anySpecialRunning for the special bar and
                           its rAF loop), playback-missiles.ts (RV-08, pure: lockSpans
                           finds each missile Lock and how it ended, lockOverlaysAt the
-                          building locks and hit / dodge / lost marks at a cursor);
+                          building locks and hit / dodge / lost marks at a cursor),
+                          playback-tracks.ts (IMPORT-03, pure: an Imported round's recorded
+                          track; playback-routes.ts playerPath hides track or route));
                           from `rounds/:id/playback/` + the
                           timeline),
                           /rounds/:id/charts (round-charts/: ANG-06g, event-charts.ts
@@ -203,7 +205,8 @@ src/
                           the chart itself is shared/line-chart.ts), /rounds/:id/missile-log
                           (missile-log/: ANG-06-10), /rounds/:id/heatmap (round-heatmap/:
                           ANG-06-10, heatmap-filter.ts filteredOccupancy + the map canvas),
-                          /rounds/compare
+                          /rounds/import (round-import/: IMPORT-04, upload a .tdf, then its
+                          Playback), /rounds/compare
                           (compare-rounds/: ANG-06-9, the stat-delta table + points chart);
                           shared/: clock.ts (tickClock: ticks as m:ss, or mm:ss with pad),
                           role-label.ts (roleLabel: CMD/HVY/...; Missile log, Compare Rounds),

@@ -181,7 +181,9 @@ def _chart_section(chart_series: dict) -> list:
     from . import pdf_charts  # lazy: see the module note above
 
     flowables: list = [PageBreak()]
-    for index, chart in enumerate(pdf_charts.CHARTS):
+    # An older Actual game log has no lives or shots, so no such series.
+    charts = [c for c in pdf_charts.CHARTS if c.key in chart_series]
+    for index, chart in enumerate(charts):
         if index and index % _CHARTS_PER_PAGE == 0:
             flowables.append(PageBreak())
         elif index:

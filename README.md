@@ -13,13 +13,14 @@ A Django API with an Angular front end that simulates competitive [Laserforce](h
 - **Follow rule** — An enemy who follows a Downed or Resupplied player 10 ft along their trail (6 ft either side, never through walls) cannot tag that player until 2 s after they are back on. Moving through the area and tagging anyone else stays legal. `score_averages` reports the resupply death % per role and Medic survival time
 - **Downed option** — At every Down a player either stays hidden on the spot (likelier on a hidden cell and for slow players), shuffles a step to a cell no enemy they remember can see, or walks a 10 ft trail out and back to bait a follower into the Follow rule. A resupplied player sometimes makes a trail too
 - **Map scale** — Each map stores its real-world scale (`ArenaMap.feet_per_pixel`; Syracuse's 20 px squares are 1 ft), so every distance and player speed (5–10 ft/s) is set in feet and holds on any grid size
+- **`fps_sm5` maps** — `python laserforce_simulator/manage.py load_fps_map greybox` adds an arena from the `fps_sm5` game, with its walls, bases and spawns (also `san_marcos_test`, `fun_warehouse` and `loveland`; `--from <folder>` loads a fresh export). Running it again updates the same map and keeps its rounds
 - **Varied positioning and routes** — Players pick where to stand from a scored draw of the best nearby cells for their role, so teammates spread out instead of stacking, with the positioning stat setting how close to the best cell they choose; each player also takes their own near-shortest route
 - **Game event log** — Every tag, miss, missile, resupply, and base capture is recorded with tick timestamps and points (the JSON API returns raw ticks; the UI divides by 2 for seconds)
 - **Highlights tab** — A "Highlights" tab on the event timeline auto-flags the key moments of a round: nuke detonations and cancellations, the first elimination, a team wipe, base captures, the biggest 30-second scoring burst, and medic reset chains
 - **Round report PDF** — Export any round as a downloadable PDF (round summary, both scoreboards, a per-player stat table, and a per-team resource summary), generated server-side with ReportLab. Simulator-generated rounds are stamped with a diagonal "[Simulated]" watermark
 - **MVP scoring** — Role-specific formulas weighted toward each role's primary contribution
 - **Game replay** — Step through match events chronologically with per-player stat tracking; each persisted round also stores the RNG seed it was simulated with, so the exact game can be re-run (faithful while its rosters, map config, and side orientation are unchanged)
-- **Round playback map** — On the event-log screen, replay the round on the arena map: player markers and fading movement trails animate along each player's true walked path (smoothed into flowing curves) over the processed map image, with the live scoreboard directly below and a play-synced event feed beside it — all driven by one play/pause/scrub clock. Rounds played without a map fall back to the scoreboard + feed
+- **Round playback map** — On the event-log screen, replay the round on the arena map: player markers and fading movement trails animate along each player's true walked path (smoothed into flowing curves) over the processed map image, with the live scoreboard directly below and a play-synced event feed beside it — all driven by one play/pause/scrub clock. A Round imported from an `fps_sm5` game log follows the recorded positions and shows the way each player faces. Rounds played without a map fall back to the scoreboard + feed
 - **Batch simulation** — Run N games between two teams and view aggregate win % / scores. The two teams alternate which physical side (red/blue) they play across the run, so neither team's aggregate is biased by any map-side advantage; per-team stats are reported by team position regardless of side played, with a separate map-side-advantage panel showing the raw red-side vs blue-side signal
 - **Sandbox tournaments** — Build a standalone single-elimination, double-elimination, round-robin, round-robin → double-elimination, or Swiss tournament from a seeded bracket: pick existing teams and/or generate new ones, reorder the seeding (default is overall-rating order), choose a series length per round depth (best-of-1, best-of-3, or best-of-5 per matchup), lock the bracket (arbitrary 4+ teams, with byes for the top seeds), then play it match-by-match while each matchup runs until one team clinches the series and winners auto-advance up a visual bracket tree to a crowned champion. Double elimination adds a losers bracket (a first loss drops a team into it rather than eliminating them) and a grand final with bracket reset (the winners-bracket champion must be beaten twice). Round robin instead has every team play every other team twice (one game per leg, best-of-1) and crowns the standings leader once all games are played, with a live standings table and an N×N results crosstable. Round robin → double elimination runs a round-robin seeding stage whose final standings seed a double-elimination finals stage. Swiss pairs an even field by seed fold in round one then by current standings each later round (never repeating an opponent unless forced), runs an auto-calculated ⌈log₂(N)⌉ rounds (admin-overridable), and crowns the standings leader broken by Buchholz. A **player-pool draw** is a separate team-assembly mode (orthogonal to the bracket format): instead of enrolling pre-set teams you register a pool of individual players — selected, generated, or CSV-imported — and the system runs a deterministic tier-balanced draw (six skill tiers, one player per tier per team) into balanced teams that then play the bracket in any of the five formats (played as round-robin → double-elimination, the default when you pick it, it is labelled a **Random Draw**), with each player's role re-assigned every round (either independently per team, or by a shared per-tier mapping so equal-tier players play the same role on both sides)
 - **Season awards** — Each Season's Awards screen crowns the regular-season Most Points, Best Accuracy, K/D by role, Best Medic, Most Efficient Nuke, and Season MVP, plus a bracket-only Finals MVP; the Season MVP and Finals MVP also appear on the League History table and each player's profile (all recomputed on render — no stored awards)
@@ -240,6 +241,14 @@ python laserforce_simulator/manage.py claim_unmanaged --user you@example.com
 python laserforce_simulator/manage.py changepassword you@example.com
 ```
 
+## Importing a Real Game
+
+A Laserforce `.tdf` game log (from an arena, or from `fps_sm5`) can be stored as a Round and viewed on the scoreboard, Event log, Charts and Playback screens. In the app, open **Matches**, choose **Import Game Log** and pick the file. From the command line:
+
+```bash
+python laserforce_simulator/manage.py import_tdf path/to/game.tdf --user you@example.com
+```
+
 ## Running Tests
 
 ```bash
@@ -321,6 +330,7 @@ The SPA's screens (served at `/` by Django in the Docker image, or at http://loc
 | `/leagues/<id>/new-team` | New Team picker shown after a firing — choose from the five worst-performing eligible teams |
 | `/matches` | Match History, New Match (`/matches/new`) and Batch Simulate (`/matches/batch`) |
 | `/rounds/new` | Create a standalone game round |
+| `/rounds/import` | Upload a real game's `.tdf` log and watch it in Playback |
 | `/rounds/<id>` | Per-player round stats, with its Event log, Playback, Charts, Missile log and Heatmap screens |
 | `/teams/<id>/history` | Team match history |
 | `/tournaments` | Sandbox tournament list; `/tournaments/new` creates a single-elim, double-elim, round-robin, RR → double-elim, or Swiss tournament (preset teams or a player-pool draw; a player-pool draw played as RR → double-elim is a "Random Draw") |
@@ -347,6 +357,7 @@ Django serves the rest:
 | `/api/matches/` | Match list (`?team=`, `?season=`, `?match_type=`, `?date_played_after=` / `_before=`) / POST to create and simulate a 2-round match |
 | `/api/matches/<id>/` | Match detail with round ID list |
 | `/api/rounds/` | Round list / POST to create and simulate a standalone round |
+| `/api/rounds/import/` | POST (multipart `tdf_file`) to import a real game's `.tdf` log; returns the Round id and its Playback URL |
 | `/api/rounds/<id>/` | Round detail with player states |
 | `/api/rounds/<id>/events/` | Paginated event log for a round (`?event_type=`, `?actor=`, `?target=`, `?timestamp_min=` / `_max=`) |
 | `/api/rounds/<id>/playback/` | Per-player Playback snapshots (state at every tick that changed it) plus the map routes |

@@ -7,6 +7,7 @@ from django_filters.utils import translate_validation
 from rest_framework import serializers, status, views
 from rest_framework.decorators import action
 from rest_framework.exceptions import APIException, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.serializers import Serializer
@@ -23,7 +24,12 @@ from matches import round_comparison
 from matches.api_forms import CompareRoundsParamsForm
 from matches.api_refs import round_ref
 from matches.filters import GameEventFilterSet, GameRoundFilterSet, MatchFilterSet
-from matches.forms import MatchSetupForm, SaveBatchGamesForm, SingleRoundSetupForm
+from matches.forms import (
+    MatchSetupForm,
+    SaveBatchGamesForm,
+    SingleRoundSetupForm,
+    TdfUploadForm,
+)
 from matches.job_status import build_batch_status_response, build_save_status_response
 from matches.models import GameRound, Match, PlayerRoundState
 from matches.playback import round_playback
@@ -49,6 +55,7 @@ from matches.services import (
 from matches.sim_helpers.pdf_report import build_round_report
 from matches.simulation import BatchSimulator
 from matches.tasks import save_games_task, simulate_batch_task
+from matches.tdf_import import DuplicateLogError, TdfImportError, import_tdf
 
 
 class SimulateBatchRequestSerializer(serializers.Serializer):
@@ -176,6 +183,45 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
         game_round = self.get_queryset().get(pk=game_round.pk)
         return Response(
             self.get_serializer(game_round).data, status=status.HTTP_201_CREATED
+        )
+
+    @action(
+        detail=False,
+        methods=["post"],
+        url_path="import",
+        url_name="import",
+        parser_classes=[MultiPartParser, FormParser],
+    )
+    def import_log(self, request: Request) -> Response:
+        """IMPORT-04: store an uploaded ``.tdf``; 201 with where to watch it.
+
+        A log this Account already imported is 200 with the Round it is, so a
+        sender can retry.
+        """
+        form = TdfUploadForm(data=request.data, files=request.FILES)
+        validate_form_or_raise(form)
+        uploaded = form.cleaned_data["tdf_file"]
+        status_code = status.HTTP_201_CREATED
+        try:
+            game_round = import_tdf(
+                uploaded.read(), user=request.user, filename=uploaded.name
+            )
+        except DuplicateLogError as exc:
+            game_round = exc.game_round
+            status_code = status.HTTP_200_OK
+        except TdfImportError as exc:
+            raise EnvelopeValidationError(
+                [{"code": "invalid", "message": str(exc), "field": "tdf_file"}]
+            )
+        return Response(
+            {
+                "round_id": game_round.pk,
+                # The SPA's route, on the origin this request came to.
+                "playback_url": request.build_absolute_uri(
+                    f"/rounds/{game_round.pk}/playback"
+                ),
+            },
+            status=status_code,
         )
 
     @action(detail=True, methods=["get"], url_path="events", url_name="events")

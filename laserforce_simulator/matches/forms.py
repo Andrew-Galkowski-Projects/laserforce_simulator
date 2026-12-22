@@ -2,6 +2,7 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.db.models import QuerySet
 from django.utils import timezone
 from accounts.permissions import owned_queryset
@@ -145,6 +146,24 @@ class SingleRoundSetupForm(forms.Form):
         self.fields["team_red"].queryset = valid_teams
         self.fields["team_blue"].queryset = valid_teams
         self.fields["arena_map"].queryset = _maps_with_confirmed_config()
+
+
+class TdfUploadForm(forms.Form):
+    """IMPORT-04: one ``.tdf`` game log. ``import_tdf`` checks what is in it."""
+
+    #: A full 15-minute ``fps_sm5`` game with positions is about 3 MB.
+    MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+    tdf_file = forms.FileField(label="Game log")
+
+    def clean_tdf_file(self) -> UploadedFile:
+        uploaded: UploadedFile = self.cleaned_data["tdf_file"]
+        if (uploaded.size or 0) > self.MAX_UPLOAD_BYTES:
+            limit = self.MAX_UPLOAD_BYTES // (1024 * 1024)
+            raise forms.ValidationError(
+                f"This file is too large; the limit is {limit} MB.", code="too_large"
+            )
+        return uploaded
 
 
 class CreateLeagueForm(forms.Form):

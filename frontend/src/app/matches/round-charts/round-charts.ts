@@ -21,7 +21,6 @@ import { sideTag } from '../shared/side-tag';
 import { readToken, resolveColor } from '../../shared/read-token';
 import { playerColors } from './chart-colors';
 import {
-  CHART_KEYS,
   CHART_ROLES,
   ChartFilters,
   ChartKey,
@@ -60,7 +59,8 @@ type SetFilter = 'sides' | 'roles' | 'players' | 'overlays';
 
 /**
  * `/rounds/:id/charts`: a Round's four event charts (ANG-06g): Shots, Lives, Points and SP
- * over time, one stepped line per player, built from the Round's Playback snapshots, with
+ * over time (Points and SP only when an Actual game log has no lives or shots), one stepped line
+ * per player, built from the Round's Playback snapshots, with
  * Chart overlays from its timeline. One filter bar drives all four.
  */
 @Component({
@@ -155,7 +155,7 @@ export class RoundCharts {
     const visible = visiblePlayers(charts.players, filters);
     const colors = this.colors();
     const sideColors = this.palette().sides;
-    return CHART_KEYS.map((key) => {
+    return charts.keys.map((key) => {
       const meta = CHART_META[key];
       const datasets: LineSeries[] = charts.players
         .filter((p) => visible.has(p.id))

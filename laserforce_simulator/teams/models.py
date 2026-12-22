@@ -98,6 +98,10 @@ class Team(models.Model):
     # TournamentPlayerEntry (avoids a teams -> matches dependency inversion).
     is_draw_team = models.BooleanField(default=False)
 
+    # IMPORT-01 — marks a Team made by importing an Actual game log. Only
+    # Players on such Teams are matched when another log is imported.
+    is_imported = models.BooleanField(default=False)
+
     # FIN-04 — manager-editable injury-resolution policy. AI teams stay
     # "auto_sub" (the default).
     INJURY_POLICY_CHOICES = (
@@ -282,6 +286,10 @@ class Player(models.Model):
     total_games = models.IntegerField(default=0)
     home_site = models.CharField(max_length=100, blank=True, default="")
     height = models.CharField(max_length=20, blank=True, default="")
+
+    # IMPORT-01 — the id a Laserforce system gives this person in every log
+    # (``#...``); blank for a Player no real log named.
+    laserforce_id = models.CharField(max_length=50, blank=True, default="")
 
     # LG-05 — projected peak overall_rating; set at league_create baseline and
     # each next_season rollover. None for players outside any league flow.

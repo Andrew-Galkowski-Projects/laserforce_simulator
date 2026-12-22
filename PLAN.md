@@ -416,6 +416,9 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 (2026-11-08). The two map tasks go first because every later behaviour task is judged on that
 map; the order of the three behaviour tasks is the owner's to change.
 
+**Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 to IMPORT-04 have
+shipped; the owner's follow-ups (share link, account linking, host upload) are listed after IMPORT-04.
+
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
@@ -425,7 +428,7 @@ Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-08, MECH-11..MECH-15, MOVE-05, SIM-13, SIM-14,
   CAL-01 (MECH-09, MOVE-10 and MECH-18 are scheduled above).
-- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03, IMPORT-01.
+- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -443,6 +446,9 @@ The following were explicitly scoped out and should not be implemented until re-
 - **Per-stat-per-role weight tuning** (STAT-02 follow-up) — granular multipliers per stat per role;
   deferred until baseline simulation data exists to inform the values
 - **Google/OAuth social login** (UX-01) — deferred from Phase 6; email/password only for now
+- **Map pickers offer maps with no sight lines** (IMPORT-02 decision 6): `simulation_ready` and
+  `_maps_with_confirmed_config` check the confirmed config and both bases only, so a loaded `fps_sm5`
+  map is offered and simulating on it stops with "no sight lines computed". Same for any such map
 - **DESK-05 · Sign the Desktop build with Azure Trusted Signing** (deferred by the owner,
   2026-11-02: not paying for Azure Trusted Signing for now). Split from DESK-04 (decision 2). Sign
   the `.exe` in CI with Azure Trusted Signing so SmartScreen reputation builds on the publisher, not
@@ -994,31 +1000,26 @@ read-only/derived — no model change, no migration, no simulator change. **Acce
 PDF contains the player's stat line, timeline, and graphs for the one round; an absent
 (round, player) pairing 404s; the watermark appears for simulated rounds.
 
-### IMPORT-01 · Real-game `.tdf` log parser + import tool
+IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-completed.md`.
 
-Parse real Laserforce SM5 game logs (the `.tdf` files in `Screenshots_and_video_examples/sample_games/`)
-and import them as `GameRound`s, so the app can store and review *actual* games alongside simulated ones.
-The `.tdf` format is a **UTF-16, tab-separated, sectioned** export: `;0/info`, `;1/mission` (type, desc,
-start, duration), `;2/team` (index, desc, colour), `;3/entity-start` (player/target id, role/battlesuit,
-team, member id), and `;4/event` (time, type code, free-form payload) records. Write a pure parser
-(`.tdf` bytes → structured rounds + events, no Django/ORM, no I/O) and an import tool (management command
-and/or upload view) that maps parsed entities to `Player`/`Team` rows and parsed `;4/event` rows to
-`GameEvent` rows, persisting a `GameRound` linked to an **`actual_game_log`** record.
+IMPORT-02 (Load `fps_sm5` maps as Arena maps) is **[DONE]**; see `PLAN-completed.md`.
 
-**Provenance contract (locked at RV-03 planning):** a `GameRound` not paired with an `actual_game_log`
-is `is_simulated = True` (the RV-03 watermark default); an imported round links to its `actual_game_log`
-and is stored with `is_simulated = False` (no watermark). RV-03 adds the `is_simulated` flag now;
-IMPORT-01 adds the `actual_game_log` link and is the first writer of `is_simulated = False`.
+IMPORT-03 (Playback of an imported Round's recorded positions) is **[DONE]**; see `PLAN-completed.md`.
 
-**Open design questions (resolve in this task's own grill):** the `actual_game_log` model shape (store
-raw `.tdf` bytes vs. parsed JSON vs. both); how `;4/event` type codes map onto the simulator's
-`GameEvent.event_type` vocabulary (tag / down / resupply / nuke / base-capture — the mapping is the risky
-part and likely lossy); how parsed entities reconcile to existing `Player`/`Team` rows (match by member
-id? create-on-import?); whether real-game ticks/timestamps (the `;4` `time` field is in different units)
-need conversion to the TIME-01 tick model. **Scope:** new persistence (the `actual_game_log` model +
-`is_simulated = False` writes) and a migration. **Acceptance:** both sample `.tdf` files parse without
-error into a reviewable `GameRound` whose scoreboards/event log render in the existing round views, and the
-imported round shows **no** "[Simulated]" watermark on its RV-03 export.
+IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
+
+**Follow-ups to IMPORT-04 the owner asked for, each its own task and grill:**
+
+- **Share link:** anyone with the link watches that one game, without signing in. The Round itself
+  stays 404 for other Accounts. After IMPORT-03, which owns the Playback screen now.
+- **Account linking:** link an Account to Discord, Steam or Google (lifts the UX-01 deferral). Needs
+  the owner's app registrations.
+- **Host upload and per-player history:** the `fps_sm5` host sends its own log, and each linked player
+  sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
+  FPS-091) and changes who may see a Round.
+
+**Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
+`match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

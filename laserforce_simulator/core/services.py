@@ -253,7 +253,15 @@ def delete_map(arena_map: ArenaMap) -> None:
 
 
 def processed_image_path(arena_map: ArenaMap) -> Path:
-    """``MEDIA_ROOT/maps/processed_<pk>.png``, built on first request."""
+    """``MEDIA_ROOT/maps/processed_<pk>.png``, built on first request.
+
+    IMPORT-02: a map with a Map key returns its original image. An ``fps_sm5``
+    export is already a clean drawing of the Cells, and the processing would
+    turn its low walls solid black and erase one-Cell pieces.
+    """
+    if arena_map.map_key:
+        return Path(_get_image_local_path(arena_map.image))
+
     processed_path = settings.MEDIA_ROOT / "maps" / f"processed_{arena_map.pk}.png"
 
     if not processed_path.exists():
