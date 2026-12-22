@@ -461,6 +461,8 @@ class _Builder:
             meta["friendly_fire"] = not self._are_enemies(row.actor, row.target)
         if row.event_type in ("base_hit", "base_capture"):
             meta["base_id"] = _BASE_IDS[self._base_side(row)]
+        if row.code == _BASE_AWARD:
+            meta["awarded"] = True
         if row.code in ("0204", "0303"):
             meta["shots_remaining"] = now.shots
         others = self._others(row)
