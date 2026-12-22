@@ -1038,6 +1038,30 @@ rough edges, most visible first:
   bot's name ("Blue Ammo 11" becomes "Red Ammo 11" after the side swap), so only humans line up and
   each bot shows "—" on one side. The fix likely belongs in `fps_sm5`'s bot naming; decide which
   side owns it.
+
+  Spec: #640
+
+  **Grill (owner, 2026-12-22).** Facts: since FPS-120 `fps_sm5` writes a bot by its bare callsign
+  ("Hawk"), the same in both rounds; "Blue Ammo 11" is the scorecard name of a slot with no callsign
+  (`<colour> <role> <player id>`). The entity id `#P<n>` is the same in both rounds of one match but not
+  across matches, so laserforce matches every `fps_sm5` player by callsign (`ids_are_stable` is false
+  for centre `0-0`). Decisions:
+  1. Both sides own a part. `fps_sm5` writes a player id in its `.tdf`; laserforce reads it at import.
+  2. The id goes in the `3` entity-start row's `memberId` column (empty in `fps_sm5` logs today).
+  3. It names one person across matches. The owner's plan is that exporting and viewing replays needs
+     an `fps_sm5` account, so a human's id is their account id. A bot has a fixed id per bot name; an
+     unnamed slot has none.
+  4. laserforce: an `fps_sm5` player with a memberId is matched to a Player by it, stored in
+     `Player.laserforce_id` as `fps_sm5:<memberId>`; without one, by callsign as today. Real Laserforce
+     logs are unchanged (matched by entity id; their memberId is not read).
+  5. An `fps_sm5` log in which two players share a memberId is refused: "Two players in this log share
+     a member id."
+  6. A memberId longer than 42 characters (50 with the prefix) is refused: "A member id is longer than
+     42 characters." No migration.
+  7. Only the exact `fps_sm5` form `<Red|Blue> <Role> <n>` counts as colour-named; `fps_sm5` stops
+     writing the colour there (its task, below). laserforce does not rename.
+  8. Rounds imported before this are left as they are; re-upload to match (ADR-0004).
+  9. Out: any change to Compare Rounds itself, the API, the models, a migration.
 - **IMPORT-09 · Scoring Burst counts the elimination bonus.** The event-log highlight "Scoring Burst
   10:38 Red 12,312 pts in 30s" includes the +10,000 elimination bonus. Leave the bonus out of the
   burst, or label it.
@@ -1049,6 +1073,19 @@ rough edges, most visible first:
 
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
 `match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
+
+**Later, in the `fps_sm5` repo: a player id in the `.tdf` (from IMPORT-08, owner 2026-12-22).**
+laserforce matches `fps_sm5` players across rounds and games by callsign, so a slot named by its colour
+("Blue Ammo 11" in round 1, "Red Ammo 11" in round 2) becomes two players, and Compare Rounds shows
+"—" on one side. laserforce (IMPORT-08) now reads the `3` entity-start row's `memberId` column. For
+`fps_sm5`:
+- Write `memberId` for every player whose identity lasts across matches: a human's account id, and a
+  fixed id per bot name. At most 42 characters, and no two players of one log share one (laserforce
+  refuses such a file).
+- **Owner's plan: exporting and viewing replays needs an `fps_sm5` account.** Carry this note into
+  every related `fps_sm5` ticket (FPS-081, FPS-091 and the export task).
+- Name a slot with no callsign without its colour ("Ammo 11", not "Blue Ammo 11"), so its name reads
+  the same in both rounds of a match.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 
