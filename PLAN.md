@@ -1027,6 +1027,19 @@ rough edges, most visible first:
 - **IMPORT-05 · Heatmap for imported rounds.** The Movement heatmap says "No map — heatmap
   unavailable." for an imported Round, though Playback draws its arena map and tracks. IMPORT-03 left
   this screen alone on purpose; build the heatmap from the recorded positions on the arena map.
+  Spec: #636 (one ticket). Grill (owner, 2026-12-22):
+  1. Each recorded position sample (one a tick, after IMPORT-03's clean-up) counts as one tick in
+     the World-grid Cell it falls in, the same Cells Playback draws on. Gaps and jumps add nothing.
+  2. With no usable map, the heatmap shows Playback's own `map_notice` text in place of "No map —
+     heatmap unavailable.". Simulated Rounds keep that text.
+  3. The occupancy is computed from the kept file on each request, like Playback's tracks
+     (ADR-0051): no column, no migration, no backfill.
+  4. Out of scope: the map editor's multi-round heatmap (`/api/maps/<id>/heatmap/`). Imports join it
+     later as IMPORT-12.
+- **IMPORT-12 · Imported rounds in the map editor's heatmap.** Later, its own feature (owner,
+  2026-12-22). The editor's multi-round heatmap sums the stored `cell_occupancy_json` only, so
+  imported Rounds on that map are left out. Decide whether it reads each kept `.tdf` or stores the
+  occupancy at import.
 - **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
   shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
   "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden

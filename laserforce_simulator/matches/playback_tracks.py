@@ -77,6 +77,26 @@ def _placed(run: Run, world_grid: Mapping[str, float]) -> list[list[int]]:
     return placed
 
 
+def track_occupancy(
+    tracks: Mapping[int, list[list[list[int]]]], zone_size: int
+) -> dict[str, dict[str, int]]:
+    """IMPORT-05: each player's **Cell occupancy** from their track (spec #636).
+
+    Every sample is one tick in the Cell its pixel falls in; a gap or a jump
+    adds nothing. Shaped like ``GameRound.cell_occupancy_json``: player id ->
+    ``"r,c"`` -> ticks, with no entry for a player who has no samples.
+    """
+    occupancy: dict[str, dict[str, int]] = {}
+    for pid, runs in tracks.items():
+        cells: dict[str, int] = defaultdict(int)
+        for run in runs:
+            for _t, x_px, y_px, _yaw in run:
+                cells[f"{y_px // zone_size},{x_px // zone_size}"] += 1
+        if cells:
+            occupancy[str(pid)] = dict(cells)
+    return occupancy
+
+
 def _loaded_map(arena: TdfArena) -> ArenaMap | None:
     """The game's map, when it is loaded and has its World grid."""
     arena_map = arena_map_for_key(arena.map_key)

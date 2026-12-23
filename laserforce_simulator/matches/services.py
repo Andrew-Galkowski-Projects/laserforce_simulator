@@ -28,8 +28,9 @@ from . import (
     round_comparison,
     round_summary,
 )
-from .models import GameEvent, GameRound, Match, PlayerRoundState
+from .models import ActualGameLog, GameEvent, GameRound, Match, PlayerRoundState
 from .playback import log_facts
+from .playback_tracks import track_map, track_occupancy
 from .sim_helpers.round_series import build_round_series
 from .simulation import BatchSimulator
 
@@ -832,12 +833,23 @@ def build_missile_log(game_round: GameRound) -> dict:
 def build_heatmap(game_round: GameRound) -> dict:
     """RES-04: the per-round heatmap payload (``arena_map`` is a model instance).
 
-    Lazily upgrades the round to ``full`` fidelity first (GEN-01).
+    Lazily upgrades the round to ``full`` fidelity first (GEN-01). An Imported
+    round's occupancy comes from its recorded tracks, and ``map_notice`` says
+    why it has no map (IMPORT-05); it is ``None`` for every other round.
     """
     BatchSimulator().ensure_fidelity(game_round, "full")
 
-    has_map = game_round.arena_map_id is not None
-    arena_map = game_round.arena_map if has_map else None
+    if log_facts(game_round).is_imported:
+        map_keys = _imported_heatmap(game_round)
+    else:
+        has_map = game_round.arena_map_id is not None
+        map_keys = {
+            "cell_occupancy_json": game_round.cell_occupancy_json or {},
+            "has_map": has_map,
+            "arena_map": game_round.arena_map if has_map else None,
+            "zone_size": game_round.zone_size,
+            "map_notice": None,
+        }
 
     # Roster: red first then blue, each ordered by (role, name).
     player_states = list(game_round.player_states.select_related("player").all())
@@ -856,12 +868,27 @@ def build_heatmap(game_round: GameRound) -> dict:
         for state in sorted(player_states, key=_sort_key)
     ]
 
+    return {"player_roster": player_roster, **map_keys}
+
+
+def _imported_heatmap(game_round: GameRound) -> dict:
+    """An Imported round's map keys, from its tracks on the arena map
+    (IMPORT-05, spec #636), or Playback's notice when there is no map."""
+    found = track_map(ActualGameLog.objects.get(game_round=game_round))
+    if isinstance(found, str):
+        return {
+            "cell_occupancy_json": {},
+            "has_map": False,
+            "arena_map": None,
+            "zone_size": game_round.zone_size,
+            "map_notice": found,
+        }
     return {
-        "cell_occupancy_json": game_round.cell_occupancy_json or {},
-        "player_roster": player_roster,
-        "has_map": has_map,
-        "arena_map": arena_map,
-        "zone_size": game_round.zone_size,
+        "cell_occupancy_json": track_occupancy(found.tracks, found.zone_size),
+        "has_map": True,
+        "arena_map": found.arena_map,
+        "zone_size": found.zone_size,
+        "map_notice": None,
     }
 
 

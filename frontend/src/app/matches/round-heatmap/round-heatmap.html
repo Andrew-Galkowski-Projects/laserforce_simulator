@@ -19,7 +19,7 @@
     <p class="rh-error" role="alert">{{ message }}</p>
   } @else if (heatmap(); as h) {
     @if (!h.has_map) {
-      <p class="rh-notice">No map — heatmap unavailable.</p>
+      <p class="rh-notice">{{ h.map_notice ?? 'No map — heatmap unavailable.' }}</p>
     } @else {
       <section class="rh-picker" aria-label="Heatmap filters">
         <mat-form-field class="rh-picker__wide">
