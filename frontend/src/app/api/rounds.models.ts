@@ -427,7 +427,26 @@ export interface RoundListParams extends ListParams {
   arena_map?: number;
   /** true: only Single Rounds (no Match); false: only a Match's Rounds. */
   single_round?: boolean;
+  /** IMPORT-07. true: only Imported rounds; false: none of them. */
+  imported?: boolean;
   ordering?: string;
+}
+
+/** IMPORT-07: one round of an `ImportedGame`. */
+export interface ImportedGameRound extends GameRoundListItem {
+  /** The `n` of an `fps_sm5` log's `round <n>`; null for a real arena log. */
+  round_in_game: number | null;
+}
+
+/** IMPORT-07, `GET /api/imported-games/`: one **Imported game** and its rounds. */
+export interface ImportedGame {
+  key: string;
+  /** Blank when the log names no map (a real arena log). */
+  map_name: string;
+  /** ISO 8601 datetime of its first round. */
+  started_at: string;
+  /** In round order. */
+  rounds: ImportedGameRound[];
 }
 
 /**

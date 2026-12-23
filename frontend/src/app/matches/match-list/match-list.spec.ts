@@ -9,13 +9,14 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
 import { Match } from '../../api/matches.models';
-import { GameRoundListItem } from '../../api/rounds.models';
+import { GameRoundListItem, ImportedGame } from '../../api/rounds.models';
 import { signIn } from '../../api/testing/auth-fixtures';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
-import { matchRow, pageEnvelope, roundRow } from '../testing/match-fixtures';
+import { importedGame, matchRow, pageEnvelope, roundRow } from '../testing/match-fixtures';
 import { releaseTeamsLoads } from '../../teams/testing/teams-loads';
 import { releaseMatchesLoads } from '../testing/matches-loads';
+import { spacedText } from '../../shared/testing/spaced-text';
 
 const BASE = environment.apiBaseUrl;
 
@@ -54,14 +55,21 @@ describe('Match History (/matches)', () => {
     return http.expectOne((req) => req.url === `${BASE}/rounds/`);
   }
 
+  function gamesRequest(): TestRequest {
+    return http.expectOne((req) => req.url === `${BASE}/imported-games/`);
+  }
+
   async function open(
     matches: Match[],
     rounds: GameRoundListItem[],
     matchPages = 1,
     roundPages = 1,
+    games: ImportedGame[] = [],
+    gamePages = 1,
   ): Promise<void> {
     await harness.navigateByUrl('/matches');
     matchesRequest().flush(pageEnvelope(matches, 1, matchPages, count(matches, matchPages)));
+    gamesRequest().flush(pageEnvelope(games, 1, gamePages, count(games, gamePages)));
     roundsRequest().flush(pageEnvelope(rounds, 1, roundPages, count(rounds, roundPages)));
     await harness.fixture.whenStable();
   }
@@ -71,31 +79,38 @@ describe('Match History (/matches)', () => {
     return pages > 1 ? (pages - 1) * 20 + 1 : items.length;
   }
 
-  it('asks for the first 20 Matches and the first 20 Single Rounds, server-ordered', async () => {
+  it('asks for the first 20 Matches, Imported games and Single Rounds (not imported), server-ordered', async () => {
     await harness.navigateByUrl('/matches');
     const matches = matchesRequest();
     expect(matches.request.method).toBe('GET');
     expect(matches.request.params.keys().sort()).toEqual(['page_size']);
     expect(matches.request.params.get('page_size')).toBe('20');
+    const games = gamesRequest();
+    expect(games.request.method).toBe('GET');
+    expect(games.request.params.keys().sort()).toEqual(['page_size']);
+    expect(games.request.params.get('page_size')).toBe('20');
     const rounds = roundsRequest();
     expect(rounds.request.method).toBe('GET');
-    expect(rounds.request.params.keys().sort()).toEqual(['page_size', 'single_round']);
+    expect(rounds.request.params.keys().sort()).toEqual(['imported', 'page_size', 'single_round']);
     expect(rounds.request.params.get('page_size')).toBe('20');
     expect(rounds.request.params.get('single_round')).toBe('true');
+    expect(rounds.request.params.get('imported')).toBe('false');
     matches.flush(pageEnvelope([]));
+    games.flush(pageEnvelope([]));
     rounds.flush(pageEnvelope([]));
     await harness.fixture.whenStable();
   });
 
-  const section = (name: 'matches' | 'rounds'): HTMLElement | null =>
+  type SectionName = 'matches' | 'games' | 'rounds';
+  const section = (name: SectionName): HTMLElement | null =>
     page().querySelector<HTMLElement>(`[data-section="${name}"]`);
-  const rows = (name: 'matches' | 'rounds'): HTMLElement[] => [
+  const rows = (name: SectionName): HTMLElement[] => [
     ...(section(name)?.querySelectorAll<HTMLElement>('[role="row"]:not(.mat-mdc-header-row)') ??
       []),
   ];
   const cells = (row: HTMLElement | undefined): string[] =>
     [...(row?.querySelectorAll('[role="cell"]') ?? [])].map((c) => text(c));
-  const headers = (name: 'matches' | 'rounds'): string[] =>
+  const headers = (name: SectionName): string[] =>
     [...(section(name)?.querySelectorAll('[role="columnheader"]') ?? [])].map((c) => text(c));
 
   it('shows each Match as Red vs Blue, Winner, Score, Rounds and Date played', async () => {
@@ -305,10 +320,10 @@ describe('Match History (/matches)', () => {
     releaseTeamsLoads();
   });
 
-  const paginator = (name: 'matches' | 'rounds'): HTMLElement | null =>
+  const paginator = (name: SectionName): HTMLElement | null =>
     section(name)?.querySelector<HTMLElement>('mat-paginator') ?? null;
 
-  async function next(name: 'matches' | 'rounds'): Promise<void> {
+  async function next(name: SectionName): Promise<void> {
     paginator(name)?.querySelector<HTMLButtonElement>('button[aria-label="Next page"]')?.click();
     await harness.fixture.whenStable();
   }
@@ -359,11 +374,101 @@ describe('Match History (/matches)', () => {
     ]);
   });
 
+  describe('Imported Games (IMPORT-07)', () => {
+    const spacedCells = (row: HTMLElement | undefined): string[] =>
+      [...(row?.querySelectorAll('[role="cell"]') ?? [])].map((c) => spacedText(c));
+
+    it('sits between Matches and Single Rounds: Game (map + Imported), Rounds, Date', async () => {
+      await open([matchRow()], [roundRow()], 1, 1, [
+        importedGame({ map_name: 'Greybox', started_at: PLAYED }, [
+          {
+            id: 21,
+            round_in_game: 1,
+            red_points: 12312,
+            blue_points: 9800,
+            winner_name: 'Red Team',
+          },
+          {
+            id: 22,
+            round_in_game: 2,
+            red_points: 500,
+            blue_points: 500,
+            winner: null,
+            winner_name: null,
+          },
+        ]),
+      ]);
+      const order = [...page().querySelectorAll('[data-section]')].map((s) =>
+        s.getAttribute('data-section'),
+      );
+      expect(order).toEqual(['matches', 'games', 'rounds']);
+      expect(text(section('games')?.querySelector('h2'))).toBe('Imported Games');
+      expect(headers('games')).toEqual(['Game', 'Rounds', 'Date']);
+      const [game, roundsCell, date] = spacedCells(rows('games')[0]);
+      expect(game).toBe('Greybox Imported');
+      expect(roundsCell).toBe('R1 12312 - 9800 Red Team R2 500 - 500 Tie');
+      expect(date).toBe('Oct 5, 2026 14:30');
+      expect(rowLinks(rows('games')[0])).toEqual([
+        ['Round 1: 12312 - 9800, Red Team', '/rounds/21'],
+        ['Round 2: 500 - 500, Tie', '/rounds/22'],
+      ]);
+    });
+
+    it('shows a dash for no map and "Round" for a log with no round number', async () => {
+      await open([], [], 1, 1, [
+        importedGame({ map_name: '' }, [{ id: 30, round_in_game: null, winner_name: 'Fire' }]),
+      ]);
+      const [game, roundsCell] = spacedCells(rows('games')[0]);
+      expect(game).toBe('— Imported');
+      expect(roundsCell).toMatch(/^Round 4200 - 3100 Fire$/);
+      expect(rowLinks(rows('games')[0])[0][1]).toBe('/rounds/30');
+    });
+
+    it('opens a round from its link', async () => {
+      await open([], [], 1, 1, [importedGame()]);
+      rows('games')[0].querySelectorAll<HTMLAnchorElement>('a')[1].click();
+      await harness.fixture.whenStable();
+      expect(routerUrl()).toBe('/rounds/22');
+      releaseMatchesLoads();
+    });
+
+    it('is hidden while there are none', async () => {
+      await open([matchRow()], [roundRow()]);
+      expect(section('games')).toBeNull();
+      expect(section('matches')).not.toBeNull();
+      expect(section('rounds')).not.toBeNull();
+    });
+
+    it('counts toward having played: no empty state with only Imported games', async () => {
+      await open([], [], 1, 1, [importedGame()]);
+      expect(page().querySelector('.match-list__empty')).toBeNull();
+      expect(rows('games')).toHaveLength(1);
+      expect(text(section('matches'))).toContain('No matches played yet.');
+    });
+
+    it('pages alone: Next fetches page 2 of Imported games only', async () => {
+      await open([matchRow({ id: 7 })], [roundRow({ id: 9 })], 1, 1, [importedGame()], 2);
+      expect(paginator('games')).not.toBeNull();
+
+      await next('games');
+      const req = gamesRequest();
+      expect(req.request.params.get('page')).toBe('2');
+      expect(req.request.params.get('page_size')).toBe('20');
+      http.expectNone((r) => r.url === `${BASE}/matches/` || r.url === `${BASE}/rounds/`);
+      req.flush(pageEnvelope([importedGame({ map_name: 'San Marcos' }, [{ id: 40 }])], 2, 2, 21));
+      await harness.fixture.whenStable();
+
+      expect(spacedCells(rows('games')[0])[0]).toBe('San Marcos Imported');
+      expect(rows('rounds')).toHaveLength(1);
+    });
+  });
+
   it('shows nothing empty while the lists are still loading', async () => {
     await harness.navigateByUrl('/matches');
     expect(text(page())).not.toContain('played yet');
     matchesRequest().flush(pageEnvelope([]));
     roundsRequest().flush(pageEnvelope([]));
+    gamesRequest().flush(pageEnvelope([]));
     await harness.fixture.whenStable();
   });
 });

@@ -26,8 +26,12 @@ The recording of a game that was really played, kept unchanged as the `.tdf` fil
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).
 
 **Imported round**:
-A **Round** read from an **Actual game log** (`is_simulated = False`). It is always standalone, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
+A **Round** read from an **Actual game log** (`is_simulated = False`). It is never part of a **Match** but always part of one **Imported game**, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
 _Avoid_: calling it a real round (an `fps_sm5` game is imported too); replaying one from an **RNG seed** (it has none).
+
+**Imported game**:
+One played game read from one or more **Actual game logs**: the consecutive rounds of one `fps_sm5` match, or the single round of a real arena log. The import groups them (`ActualGameLog.game_key`); Match History lists one row per Imported game.
+_Avoid_: calling it a **Match** (it has no Match row, winner or rounds won).
 
 **Imported Team**:
 A **Team** made by importing an **Actual game log** (`Team.is_imported`). It holds the players of every log that named that side, so a player is matched again in the next import. It is left off the Teams and Players lists and every Team or Player picker except head-to-head (IMPORT-06), and stays reachable from its **Imported rounds**. It is never a valid **Roster**, and it is never simulated.

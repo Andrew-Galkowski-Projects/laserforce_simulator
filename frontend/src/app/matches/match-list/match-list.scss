@@ -118,6 +118,73 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
+
+  // IMPORT-07: an Imported game's row has a link per round, so it has no row link.
+  .history-row--game {
+    cursor: default;
+
+    // Each round link draws its own focus ring.
+    &:focus-within {
+      outline: none;
+    }
+  }
+
+  .mat-column-game {
+    flex: 0 0 16rem;
+    min-width: 0;
+  }
+
+  .mat-column-gameRounds {
+    flex: 1 1 24rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+}
+
+.history-game {
+  gap: 0.5rem;
+}
+
+// One line; a very long map name ends in an ellipsis, its full name in the title.
+.history-game__map {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-game__tag {
+  flex: none;
+  padding: 0 0.4rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  color: var(--lf-text-muted);
+  font-size: 0.75rem;
+}
+
+.history-game__round {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    background: color-mix(in srgb, var(--lf-accent) 8%, transparent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lf-accent);
+    outline-offset: 1px;
+  }
+}
+
+.history-game__label {
+  font-weight: 700;
 }
 
 .history-row__link {

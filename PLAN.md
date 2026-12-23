@@ -1055,6 +1055,30 @@ rough edges, most visible first:
 - **IMPORT-07 · Tell imports apart in Match History.** Every import reads "Red Team vs Blue Team",
   with no map name and no imported label, and the two rounds of one `fps_sm5` match show as two
   separate Single Rounds. Show the map and an imported tag, and group the rounds of one match.
+  Spec: #641 (one ticket).
+  **Grill (owner, 2026-12-23), all accepted as recommended:**
+  1. A new **Imported Games** section on Match History, between Matches and Single Rounds: one row
+     per **Imported game** with its map, an `Imported` tag, a link per round (its score and winner)
+     and the date. Imported rounds leave Single Rounds. The server pages by game. The section is
+     hidden while the Account has none. No `Match` row: colour-named Teams make a Match winner
+     meaningless (and IMPORT-06 owns Teams).
+  2. Two logs are one game when: the same Account imported both, both are `fps_sm5` logs (centre
+     `0-0`), their mission lines say `round n` and `round n+1`, their map names match, and round n+1
+     starts 0 to 5 minutes after round n's recorded end (10 s slack for whole-second start times).
+     Upload order does not matter; a round that joins two games merges them. A game never holds two
+     rounds with the same number. A match id written by `fps_sm5` is a later `fps_sm5` task.
+  3. A real arena log is a game of one round, map `—`, still tagged `Imported`; its mission name is
+     never shown as a map.
+  4. Storage (departure, 2026-12-23): instead of an `ImportedGame` model with `manager`, which would
+     be a sixth Ownership root against ADR-0038's five, each `ActualGameLog` gains `game_key` (shared
+     by the rounds of one game), `map_name` and `round_in_game` (the mission line's `n`, or null).
+     Ownership stays on the `GameRound`. One data migration fills them for logs already imported by
+     reading the kept file again.
+  5. Single Rounds and Matches keep their columns; only the new section shows a map.
+  6. Out: `fps_sm5` changes, Teams and players (IMPORT-06), Compare Rounds (IMPORT-08), merging or
+     splitting games by hand, a game detail page, Team match history and head-to-head, the engine.
+  7. GLOSSARY gains **Imported game**; **Imported round** becomes "never part of a Match; part of one
+     Imported game".
 - **IMPORT-08 · Match bots across rounds in Compare Rounds.** `fps_sm5` puts the team colour in a
   bot's name ("Blue Ammo 11" becomes "Red Ammo 11" after the side swap), so only humans line up and
   each bot shows "—" on one side. The fix likely belongs in `fps_sm5`'s bot naming; decide which
