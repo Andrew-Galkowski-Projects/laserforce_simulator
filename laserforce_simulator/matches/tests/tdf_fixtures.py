@@ -28,6 +28,9 @@ class TdfBuilder:
             for code, name in ROLE_NAMES.items()
         ]
     )
+    #: Entity id -> the memberId its ``3`` row ends with (IMPORT-08); a player
+    #: not in it has no memberId column.
+    members: dict[str, str] = field(default_factory=dict)
     rows: list[tuple[object, ...]] = field(default_factory=list)
     tail: list[tuple[object, ...]] = field(default_factory=list)
     ends: dict[str, tuple[int, str, int]] = field(default_factory=dict)
@@ -69,6 +72,7 @@ class TdfBuilder:
             (4, 0, "0100", "* Mission Start *"),
             *(
                 (3, 0, pid, "player", name, team, 0, code, "Suit")
+                + ((self.members[pid],) if pid in self.members else ())
                 for pid, name, team, code in self.players
             ),
             (3, 0, "@R", "standard-target", "Red Base", 0, 0, 0, "Target"),

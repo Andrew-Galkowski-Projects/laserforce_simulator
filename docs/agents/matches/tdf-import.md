@@ -32,7 +32,11 @@ stored file again: this is how to reach positions and the arena. Match an entity
 `entity_players`, never by name.
 
 **Players and Teams.** A real `#...` id is stable, so it matches on `Player.laserforce_id`; an
-`fps_sm5` id is not, so those match on callsign. Only Players on the Account's own imported Teams
+`fps_sm5` id is not. An `fps_sm5` player with a memberId (the `3` row's tenth column,
+`TdfEntity.member_id`) matches on `laserforce_id == "fps_sm5:<memberId>"`, the same in every log and
+both rounds of a match (IMPORT-08, spec #640); one without matches on callsign, and never takes a
+Player that has a `laserforce_id`. `parse_tdf` refuses an `fps_sm5` log in which two players share a
+memberId or one is longer than 42 characters; a real log's memberId is not read. Only Players on the Account's own imported Teams
 (`Team.is_imported`) are candidates, and missing ones are created on the Team they first appear on.
 IMPORT-06: `GET /api/teams/` and `GET /api/players/` leave Imported Teams and their players out unless
 `?include_imported=true` (sent only by the two head-to-head pickers), so they stay off the Teams page,
