@@ -1,11 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiClient, DownloadedFile, Page } from './api-client';
+import { ApiClient, DownloadedFile, ListParams, Page } from './api-client';
 import {
   GameEvent,
   GameEventListParams,
   GameRound,
   GameRoundListItem,
+  ImportedGame,
   RoundImportResult,
   RoundInput,
   RoundHeatmap,
@@ -25,6 +26,11 @@ export class RoundsService {
 
   list(params?: RoundListParams): Observable<Page<GameRoundListItem>> {
     return this.api.list<GameRoundListItem>('rounds/', params);
+  }
+
+  /** IMPORT-07: the Account's Imported games, newest first, paged by game. */
+  importedGames(params?: ListParams): Observable<Page<ImportedGame>> {
+    return this.api.list<ImportedGame>('imported-games/', params);
   }
 
   get(id: number): Observable<GameRound> {

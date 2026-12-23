@@ -17,6 +17,8 @@ ROLE_NAMES = {1: "Commander", 2: "Heavy", 3: "Scout", 4: "Ammo", 5: "Medic"}
 class TdfBuilder:
     centre: str = "4-43"
     mission_type: str = "5"
+    #: Record 1's desc; ``fps_sm5`` writes ``Space Marines 5 (fps_sm5, <map>, round <n>)``.
+    mission: str = "Space Marines 5"
     colours: tuple[str, str] = ("Fire", "Ice")
     team_names: tuple[str, str] = ("Fire Team", "Ice Team")
     start: str = "20260405193000"
@@ -63,7 +65,7 @@ class TdfBuilder:
         lines: list[tuple[object, ...]] = [
             (";0/info", "file-version", "program-version", "centre"),
             (0, "2.7", "9.9.99", self.centre),
-            (1, self.mission_type, "Space Marines 5", self.start, 900_000, 0),
+            (1, self.mission_type, self.mission, self.start, 900_000, 0),
             (2, 0, self.team_names[0], 11, self.colours[0], "#FF5000"),
             (2, 1, self.team_names[1], 13, self.colours[1], "#0060FF"),
             (4, 0, "0100", "* Mission Start *"),

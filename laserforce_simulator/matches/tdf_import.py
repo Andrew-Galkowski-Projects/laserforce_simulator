@@ -17,6 +17,7 @@ from django.db import DataError, transaction
 from accounts.models import User
 from teams.models import Player, Team
 
+from .imported_games import join_game, log_identity
 from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
 from .sim_helpers.highlights import build_highlights
 from .sim_helpers.role_constants import ROLE_STATS
@@ -81,8 +82,11 @@ def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
         (GameEvent(game_round=game_round, **row) for row in record.rows),
         batch_size=_BATCH,
     )
-    ActualGameLog.objects.create(
+    identity = log_identity(game)
+    log = ActualGameLog.objects.create(
         game_round=game_round,
+        map_name=identity.map_name,
+        round_in_game=identity.round_in_game,
         content=gzip.compress(data),
         sha256=digest,
         filename=filename[-255:],
@@ -91,6 +95,7 @@ def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
         has_counters=game.has_counters,
         entity_players={entity: ref.id for entity, ref in refs.items()},
     )
+    join_game(log)
     return game_round
 
 

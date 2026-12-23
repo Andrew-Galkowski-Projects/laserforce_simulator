@@ -1,6 +1,11 @@
 // Matches spec fixtures. Imported only by *.spec.ts files.
 import { Match } from '../../api/matches.models';
-import { GameRound, GameRoundListItem } from '../../api/rounds.models';
+import {
+  GameRound,
+  GameRoundListItem,
+  ImportedGame,
+  ImportedGameRound,
+} from '../../api/rounds.models';
 import { emptyScoreboard } from './scoreboard-fixtures';
 
 /** A completed friendly Match, Alpha (red) beating Bravo (blue) 7500 - 6600, 1 - 1 in rounds. */
@@ -61,6 +66,27 @@ export function roundRow(overrides: Partial<GameRoundListItem> = {}): GameRoundL
     team_red_name: 'Alpha',
     team_blue_name: 'Bravo',
     winner_name: 'Alpha',
+    ...overrides,
+  };
+}
+
+/** IMPORT-07: an Imported game of `rounds` (by default an `fps_sm5` match of two). */
+export function importedGame(
+  overrides: Partial<ImportedGame> = {},
+  rounds: Partial<ImportedGameRound>[] = [
+    { id: 21, round_in_game: 1 },
+    { id: 22, round_in_game: 2 },
+  ],
+): ImportedGame {
+  return {
+    key: 'a'.repeat(32),
+    map_name: 'Greybox',
+    started_at: '2026-10-05T14:30:00Z',
+    rounds: rounds.map((r) => ({
+      ...roundRow({ team_red_name: 'Red Team', team_blue_name: 'Blue Team' }),
+      round_in_game: null,
+      ...r,
+    })),
     ...overrides,
   };
 }
