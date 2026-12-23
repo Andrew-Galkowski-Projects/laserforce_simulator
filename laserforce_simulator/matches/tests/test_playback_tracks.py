@@ -7,6 +7,7 @@ Everything goes through ``GET /api/rounds/<id>/playback/``, over logs built by
 from __future__ import annotations
 
 import math
+from unittest.mock import patch
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -91,6 +92,8 @@ class TestMap:
         game_round = import_tdf(fps_game().data(), user=user)
         data = playback(user, game_round)
         assert data["map_notice"] is None
+        untracked = data["map"].pop("untracked")
+        assert len(untracked) == 9
         assert data["map"] == {
             "zone_size": 50,
             "arena_map": {"id": arena_map.pk, "name": "Greybox arena"},
@@ -237,6 +240,51 @@ class TestTrack:
         assert list(runs) == ["#B1"]
 
 
+class TestUntracked:
+    """IMPORT-10: ``map.untracked`` lists the players the map draws no marker for."""
+
+    @pytest.fixture(autouse=True)
+    def _map(self) -> None:
+        load_map()
+
+    @staticmethod
+    def untracked(user: User, *records: tuple) -> list[str]:
+        """The entities of a log with ``records`` that ``map.untracked`` names."""
+        game_round = import_with(user, ARENA, *records)
+        by_player = {
+            pid: entity
+            for entity, pid in game_round.actual_game_log.entity_players.items()
+        }
+        return [
+            by_player[pid] for pid in playback(user, game_round)["map"]["untracked"]
+        ]
+
+    def test_players_with_no_positions_are_listed_in_map_order(
+        self, user: User
+    ) -> None:
+        listed = self.untracked(user, at(0, 0, 0), at(0, 1, 1, who="#B3"))
+        assert listed == ["#R2", "#R3", "#R4", "#R5", "#B1", "#B2", "#B4", "#B5"]
+
+    def test_none_when_every_player_has_positions(self, user: User) -> None:
+        players = [pid for pid, *_ in fps_game().players]
+        assert self.untracked(user, *(at(0, 0, 0, who=pid) for pid in players)) == []
+
+    def test_a_player_whose_every_position_is_dropped_is_listed(
+        self, user: User
+    ) -> None:
+        records = [at(0, 0, 0, who=pid) for pid, *_ in fps_game().players]
+        with_nan = [r for r in records if r[2] != "#B5"]
+        log = import_with(user, ARENA, *with_nan)
+        # The parser refuses NaN since IMPORT-04: put the dropped sample in the
+        # kept log's parse instead.
+        game = log.actual_game_log.read_game()
+        game.positions.append(_sample(0, x=math.nan, who="#B5"))
+        with patch.object(ActualGameLog, "read_game", return_value=game):
+            data = playback(user, log)
+        by_player = {p: e for e, p in log.actual_game_log.entity_players.items()}
+        assert [by_player[p] for p in data["map"]["untracked"]] == ["#B5"]
+
+
 class TestOtherRounds:
     """Simulated, or neither simulated nor imported: a route, no new key."""
 
@@ -266,6 +314,7 @@ class TestOtherRounds:
         game_round = self.round_with_a_commander(user, "PtOn", simulated=simulated)
         data = playback(user, game_round)
         assert "map_notice" not in data
+        assert "untracked" not in data["map"]
         [player] = data["map"]["players"]
         assert (player["spawn"], player["moves"]) == ([2, 1], [])
         assert "track" not in player

@@ -51,6 +51,35 @@ describe('PlaybackScoreboard', () => {
   const rowOf = (name: string): HTMLElement =>
     rows().find((r) => text(r.querySelector('.sb-name__text')) === name)!;
 
+  describe('NO MAP tag (IMPORT-10)', () => {
+    const LABEL = 'No recorded positions: not shown on the map';
+    const tag = (name: string): HTMLElement | null => rowOf(name).querySelector('.sb-nomap');
+    const snaps = { 101: [playbackSnapshot()], 102: [playbackSnapshot()] };
+
+    it('tags only the players in `untracked`, labelled for hover and screen readers', async () => {
+      await render(snaps, 0, [ACE, CLEO]);
+      fixture.componentRef.setInput('untracked', new Set([102]));
+      await fixture.whenStable();
+      expect(text(tag('Cleo'))).toBe('NO MAP');
+      expect(tag('Cleo')?.getAttribute('title')).toBe(LABEL);
+      expect(tag('Cleo')?.getAttribute('aria-label')).toBe(LABEL);
+      expect(tag('Ace')).toBeNull();
+    });
+
+    it('comes after OUT on an eliminated row', async () => {
+      await render({ 101: [playbackSnapshot({ lives: 0, eliminated: true })] }, 0, [ACE]);
+      fixture.componentRef.setInput('untracked', new Set([101]));
+      await fixture.whenStable();
+      const badges = [...rowOf('Ace').querySelectorAll('.sb-out, .sb-nomap')].map(text);
+      expect(badges).toEqual(['OUT', 'NO MAP']);
+    });
+
+    it('tags nobody by default', async () => {
+      await render(snaps, 0, [ACE, CLEO]);
+      expect(host().querySelector('.sb-nomap')).toBeNull();
+    });
+  });
+
   it('shows a dash for lives and shots a real log did not record', async () => {
     await render({ 101: [playbackSnapshot({ lives: null, shots: null })] }, 0, [ACE]);
     expect(cells(rowOf('Ace')).slice(6, 8)).toEqual(['—', '—']);

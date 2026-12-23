@@ -1107,6 +1107,22 @@ rough edges, most visible first:
 - **IMPORT-11 · Bigger markers at tablet width.** At 768 px the Playback map fits but its markers are
   small. Minor.
 
+  **IMPORT-10 and IMPORT-11 grill (owner, 2026-12-22), one feature.** Spec: #638 (one ticket). No
+  ownership, model, migration or engine change.
+  1. The note is a scoreboard tag, not a sentence: a muted grey `NO MAP` pill after the name, styled
+     like `OUT`, labelled "No recorded positions: not shown on the map" (title and screen reader). It
+     shows whether the map panel is open or closed.
+  2. The API sends `map.untracked`, the ids of the Imported round's players with no usable recorded
+     position, in an Imported round's `map` only. The page names nobody: the tag goes on those rows.
+  3. Tags show only when the map is drawn (`map` not null). With no map, the `No map: ...` notice is
+     the explanation and no player is tagged.
+  4. Markers get a minimum size on screen: when CSS scales the image down far enough that a marker
+     would draw below that size, it draws at that size. The minimum sits below what 1280 px draws, so
+     desktop is unchanged: 14 CSS px (measured at 1280: fun_warehouse 14.8, Syracuse 15.7, San
+     Marcos-test 16.0; at 768 San Marcos-test draws 7.5).
+  5. That applies to every Playback map, Imported and simulated.
+  6. Out: the heatmap (IMPORT-05), phone widths, a sentence on the map panel.
+
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
 `match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
 
