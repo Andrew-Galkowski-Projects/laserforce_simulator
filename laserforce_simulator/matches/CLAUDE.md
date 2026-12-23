@@ -42,6 +42,7 @@ derives ownership from its parent (see `accounts-ownership.md`).
 The API views are thin; the logic lives in these modules. Patch a name in the module that defines it.
 
 - `matches/services.py` (ANG-01b) — sandbox Match/Round creation, batch-team resolution, round / head-to-head analytics builders.
+- `matches/imported_game_services.py` (IMPORT-07) — `imported_game_keys` (the paged games) + `imported_games` (frozen `ImportedGame`s with their Rounds), behind `/api/imported-games/`.
 - `matches/team_match_history.py` (ANG-06-9) — `build_team_match_history` (a frozen `TeamMatchHistory`, owned games only) + `team_match_history_payload`, behind `/api/teams/<id>/history/`.
 - `matches/league_services.py` (ANG-01d-1) — League create / next-season rollover / reassign / teardown, League + Season read builders (dashboard, history, standings, schedule, awards, owner evaluation), Conference replace.
 - `matches/league_play_services.py` (ANG-01d-2) — the League play loop and single active play run, behind the `/api/seasons/` play endpoints.

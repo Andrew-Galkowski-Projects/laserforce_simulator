@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import gzip
+from collections.abc import Callable
 from importlib import import_module
 
 import pytest
-from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.db import connection
+from django.db.migrations.executor import MigrationExecutor
 
 from accounts.models import User
 from matches.imported_games import LogIdentity, log_identity
 from matches.models import ActualGameLog, GameRound
 from matches.tdf_import import import_tdf
-from matches.tdf_parser import parse_tdf
+from matches.tdf_parser import TdfGame, parse_tdf
 
 from .tdf_fixtures import TdfBuilder, fps_game
 
@@ -53,41 +55,51 @@ def key(game_round: GameRound) -> str:
 
 # -- log_identity (D2) --------------------------------------------------------
 
-
-def test_the_arena_record_names_the_map() -> None:
-    assert log_identity(parse_tdf(fps_game().data())) == LogIdentity("Greybox", None)
+Identity = Callable[[TdfGame], tuple[str, int | None]]
 
 
-def test_an_fps_mission_line_gives_the_map_and_round() -> None:
+@pytest.fixture(params=["live", "migration 0070"])
+def identity(request: pytest.FixtureRequest) -> Identity:
+    """``log_identity``, and migration 0070's frozen copy of it."""
+    if request.param == "live":
+        return log_identity
+    return import_module("matches.migrations.0070_imported_games")._identity
+
+
+def test_the_arena_record_names_the_map(identity: Identity) -> None:
+    assert identity(parse_tdf(fps_game().data())) == LogIdentity("Greybox", None)
+
+
+def test_an_fps_mission_line_gives_the_map_and_round(identity: Identity) -> None:
     game = parse_tdf(fps_round(2, START, map_name="San Marcos").data())
-    assert log_identity(game) == LogIdentity("San Marcos", 2)
+    assert identity(game) == LogIdentity("San Marcos", 2)
 
 
-def test_a_debug_round_still_gives_its_number() -> None:
+def test_a_debug_round_still_gives_its_number(identity: Identity) -> None:
     builder = fps_round(1, START)
     builder.mission += " [debug]"
-    assert log_identity(parse_tdf(builder.data())) == LogIdentity("Greybox", 1)
+    assert identity(parse_tdf(builder.data())) == LogIdentity("Greybox", 1)
 
 
-def test_an_arena_record_wins_over_the_mission_line() -> None:
+def test_an_arena_record_wins_over_the_mission_line(identity: Identity) -> None:
     builder = fps_round(1, START, map_name="Old Name")
     builder.tail = [(101, "greybox", "Greybox", -20.0, -15.0, 40.0, 30.0)]
-    assert log_identity(parse_tdf(builder.data())) == LogIdentity("Greybox", 1)
+    assert identity(parse_tdf(builder.data())) == LogIdentity("Greybox", 1)
 
 
-def test_a_real_log_has_no_map_and_no_round() -> None:
+def test_a_real_log_has_no_map_and_no_round(identity: Identity) -> None:
     game = parse_tdf(TdfBuilder(mission="Space Marines 5 (SM5-15)").data())
-    assert log_identity(game) == LogIdentity("", None)
+    assert identity(game) == LogIdentity("", None)
 
 
-def test_a_real_log_never_reads_an_fps_mission_line() -> None:
+def test_a_real_log_never_reads_an_fps_mission_line(identity: Identity) -> None:
     builder = TdfBuilder(mission="Space Marines 5 (fps_sm5, Greybox, round 1)")
-    assert log_identity(parse_tdf(builder.data())) == LogIdentity("", None)
+    assert identity(parse_tdf(builder.data())) == LogIdentity("", None)
 
 
-def test_an_fps_mission_line_without_a_round_gives_neither() -> None:
+def test_an_fps_mission_line_without_a_round_gives_neither(identity: Identity) -> None:
     builder = TdfBuilder(centre="0-0", mission="Space Marines 5 (fps_sm5, Greybox)")
-    assert log_identity(parse_tdf(builder.data())) == LogIdentity("", None)
+    assert identity(parse_tdf(builder.data())) == LogIdentity("", None)
 
 
 # -- import_tdf stores them ---------------------------------------------------
@@ -177,14 +189,59 @@ def test_a_game_never_holds_two_rounds_with_one_number(user: User) -> None:
     assert key(first) == key(second) != key(third)
 
 
+def run_backfill() -> None:
+    """Migration 0070's backfill on its own historical models."""
+    state = MigrationExecutor(connection).loader.project_state(
+        ("matches", "0070_imported_games")
+    )
+    import_module("matches.migrations.0070_imported_games").backfill(state.apps, None)
+
+
+def groups() -> set[frozenset[int]]:
+    """The Rounds of each game, as sets of Round ids."""
+    by_key: dict[str, set[int]] = {}
+    for log in ActualGameLog.objects.all():
+        by_key.setdefault(log.game_key, set()).add(log.game_round_id)
+    return {frozenset(ids) for ids in by_key.values()}
+
+
+def test_the_migration_groups_logs_as_the_import_does(user: User, other: User) -> None:
+    # Uploaded in start order, the case the backfill's own rule covers.
+    builders = [
+        (fps_round(1, START), user),
+        (fps_round(1, "20260405193005", map_name="San Marcos"), user),
+        (fps_round(1, "20260405193010"), other),
+        (fps_round(2, "20260405193050"), user),  # the slack's edge: joins
+        (fps_round(2, "20260405193130", map_name="San Marcos"), user),
+        # Starts 11 s before Greybox round 2's 19:31:50 end: too early, alone.
+        (fps_round(3, "20260405193139"), user),
+        (fps_round(2, "20260405193200"), other),
+        (fps_round(1, "20260405193210", map_name=""), user),  # no map: alone
+        (TdfBuilder(start="20260405193300"), user),
+        (fps_round(2, "20260405193320", map_name=""), user),
+        # Round 2 ended 19:31:50: round 3 starts past its window, a game of its own.
+        (fps_round(3, "20260405193651"), user),
+        (fps_round(4, "20260405193800"), user),
+        (fps_round(4, "20260405193830"), user),  # a second round 4: alone
+    ]
+    for builder, owner in builders:
+        imported(builder, owner)
+    expected = groups()
+    assert len(expected) == 9
+    ActualGameLog.objects.update(game_key="", map_name="", round_in_game=None)
+
+    run_backfill()
+
+    assert groups() == expected
+
+
 def test_the_migration_fills_logs_imported_before(user: User) -> None:
-    backfill = import_module("matches.migrations.0070_imported_games").backfill
     first = imported(fps_round(1, START), user)
     second = imported(fps_round(2, "20260405193200"), user)
     real = imported(TdfBuilder(start="20260405193200"), user)
     ActualGameLog.objects.update(game_key="", map_name="", round_in_game=None)
 
-    backfill(apps, None)
+    run_backfill()
 
     logs = {log.game_round_id: log for log in ActualGameLog.objects.all()}
     one, two, alone = logs[first.pk], logs[second.pk], logs[real.pk]
@@ -196,16 +253,26 @@ def test_the_migration_fills_logs_imported_before(user: User) -> None:
 
 
 def test_the_migration_skips_a_file_the_parser_now_refuses(user: User) -> None:
-    backfill = import_module("matches.migrations.0070_imported_games").backfill
     game_round = imported(fps_round(1, START), user)
     ActualGameLog.objects.update(
         game_key="", map_name="", content=gzip.compress(b"not a log")
     )
 
-    backfill(apps, None)
+    run_backfill()
 
     log = ActualGameLog.objects.get(game_round=game_round)
     assert (log.map_name, len(log.game_key)) == ("", 32)
+
+
+def test_the_earliest_fitting_round_before_wins(user: User) -> None:
+    first = imported(fps_round(1, START), user)
+    late = fps_round(1, "20260405193030")
+    late.end_ms = 30_000  # also ends 19:31:00
+    imported(late, user)
+
+    second = imported(fps_round(2, "20260405193130"), user)
+
+    assert key(second) == key(first)
 
 
 def test_a_round_between_two_games_merges_them(user: User) -> None:

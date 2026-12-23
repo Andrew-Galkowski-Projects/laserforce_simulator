@@ -66,6 +66,26 @@ class GameRoundListSerializer(_TeamNamesMixin, serializers.ModelSerializer):
         fields = _GAME_ROUND_FIELDS + _TEAM_NAME_FIELDS
 
 
+class ImportedGameRoundSerializer(GameRoundListSerializer):
+    """IMPORT-07: a list Round plus its round of the Imported game."""
+
+    round_in_game = serializers.IntegerField(
+        source="actual_game_log.round_in_game", allow_null=True, read_only=True
+    )
+
+    class Meta(GameRoundListSerializer.Meta):
+        fields = GameRoundListSerializer.Meta.fields + ["round_in_game"]
+
+
+class ImportedGameSerializer(serializers.Serializer):
+    """IMPORT-07: one ``imported_game_services.ImportedGame``."""
+
+    key = serializers.CharField(read_only=True)
+    map_name = serializers.CharField(read_only=True)
+    started_at = serializers.DateTimeField(read_only=True)
+    rounds = ImportedGameRoundSerializer(many=True, read_only=True)
+
+
 class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
     """Full round detail including all player states."""
 

@@ -71,6 +71,16 @@ def test_games_are_newest_first(api: APIClient, user: User) -> None:
     assert [g["rounds"][0]["id"] for g in games] == [newer.pk, older.pk]
 
 
+def test_games_starting_together_come_in_key_order(api: APIClient, user: User) -> None:
+    for end_ms in (60_000, 61_000, 62_000):  # three files, one start
+        data = TdfBuilder(start="20260405193000", end_ms=end_ms).data()
+        import_tdf(data, user=user)
+
+    keys = [g["key"] for g in api.get(URL).json()["data"]]
+
+    assert keys == sorted(keys)
+
+
 def test_a_real_log_has_a_blank_map_and_no_round(api: APIClient, user: User) -> None:
     import_tdf(real_log("20260405193000"), user=user)
 

@@ -16,14 +16,19 @@ import { ResultChip } from '../shared/result-chip';
 /** Rows per page in each section; a paginator appears only when there are more. */
 const PAGE_SIZE = 20;
 
+/** `Round` with no number, else `prefix` and the number: `R1`, `Round 1`. */
+function roundNumber(round: ImportedGameRound, prefix: string): string {
+  return round.round_in_game === null ? 'Round' : `${prefix}${round.round_in_game}`;
+}
+
 /** An Imported game's round as its link shows it: `R1`, or `Round` with no number. */
 export function importedRoundLabel(round: ImportedGameRound): string {
-  return round.round_in_game === null ? 'Round' : `R${round.round_in_game}`;
+  return roundNumber(round, 'R');
 }
 
 /** The round link's accessible name: `Round 1: 12312 - 9800, Red Team`. */
 export function importedRoundName(round: ImportedGameRound): string {
-  const which = round.round_in_game === null ? 'Round' : `Round ${round.round_in_game}`;
+  const which = roundNumber(round, 'Round ');
   return `${which}: ${round.red_points} - ${round.blue_points}, ${roundResult(round).label}`;
 }
 

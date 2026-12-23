@@ -2,7 +2,8 @@
 
 ``log_identity`` reads a log's map and round number; ``join_game`` gives a stored
 log its ``game_key``, shared by the rounds of one ``fps_sm5`` match. ``import_tdf``
-calls it inside its transaction, and migration ``0070`` for logs imported before.
+calls it inside its transaction; migration ``0070`` has its own frozen copy of the
+rule for logs imported before.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime, timedelta
-from typing import Any, NamedTuple
+from typing import NamedTuple
 
 from .models import ActualGameLog
 from .sim_helpers.time_constants import TICK_SECONDS
@@ -47,24 +48,26 @@ def log_identity(game: TdfGame) -> LogIdentity:
     return LogIdentity(map_name[:_MAP_LENGTH], int(found["round"]))
 
 
-def join_game(log: ActualGameLog, *, model: Any = ActualGameLog) -> None:
+def join_game(log: ActualGameLog) -> None:
     """Set ``log.game_key``: a neighbouring round's game, or a new one.
 
     A neighbour is a log of the same Account and map whose round is one before
     or after this one, starting (or ended) within the join window. A game never
     holds two rounds of one number. When this round links two games, the later
-    one's logs move into the earlier one. ``model`` is the migration's
-    historical ``ActualGameLog``; logs with no key yet are not neighbours.
+    one's logs move into the earlier one: a game's rounds are consecutive numbers,
+    so the games below and above this round never share one. Logs with no key yet
+    are not neighbours. Migration ``0070`` keeps its own copy of this rule: change
+    both together.
     """
-    before, after = _neighbours(log, model)
+    before, after = _neighbours(log)
     key = before or after or uuid.uuid4().hex
-    if before and after and before != after and _can_merge(model, before, after):
-        model.objects.filter(game_key=after).update(game_key=before)
+    if before and after and before != after:
+        ActualGameLog.objects.filter(game_key=after).update(game_key=before)
     log.game_key = key
     log.save(update_fields=["game_key"])
 
 
-def _span(log: Any) -> tuple[datetime, datetime]:
+def _span(log: ActualGameLog) -> tuple[datetime, datetime]:
     start = log.game_round.date_played
     return start, start + timedelta(seconds=log.duration_ticks * TICK_SECONDS)
 
@@ -74,14 +77,14 @@ def _follows(end: datetime, start: datetime) -> bool:
     return end - START_SLACK <= start <= end + JOIN_WINDOW
 
 
-def _neighbours(log: Any, model: Any) -> tuple[str | None, str | None]:
+def _neighbours(log: ActualGameLog) -> tuple[str | None, str | None]:
     """The game keys of the fitting round before and round after, if any."""
     n = log.round_in_game
     if n is None or not log.map_name:
         return None, None
     start, end = _span(log)
     candidates = (
-        model.objects.filter(
+        ActualGameLog.objects.filter(
             game_round__manager_id=log.game_round.manager_id,
             game_round__match__isnull=True,
             map_name=log.map_name,
@@ -92,34 +95,21 @@ def _neighbours(log: Any, model: Any) -> tuple[str | None, str | None]:
         .select_related("game_round")
         .order_by("game_round__date_played", "pk")
     )
-    before = after = None
+    found: dict[bool, str] = {}  # is the round before -> its game key
     for other in candidates:
-        other_start, other_end = _span(other)
-        if other.round_in_game == n - 1:
-            fits = before is None and _follows(other_end, start)
-        else:
-            fits = after is None and _follows(end, other_start)
-        if not fits or _holds_round(model, other.game_key, n, log.pk):
+        is_before = other.round_in_game == n - 1
+        if is_before in found:
             continue
-        if other.round_in_game == n - 1:
-            before = other.game_key
-        else:
-            after = other.game_key
-    return before, after
+        other_start, other_end = _span(other)
+        fits = _follows(other_end, start) if is_before else _follows(end, other_start)
+        if fits and not _holds_round(other.game_key, n, log.pk):
+            found[is_before] = other.game_key
+    return found.get(True), found.get(False)
 
 
-def _holds_round(model: Any, key: str, n: int, exclude_pk: int) -> bool:
+def _holds_round(key: str, n: int, exclude_pk: int) -> bool:
     return (
-        model.objects.filter(game_key=key, round_in_game=n)
+        ActualGameLog.objects.filter(game_key=key, round_in_game=n)
         .exclude(pk=exclude_pk)
         .exists()
     )
-
-
-def _can_merge(model: Any, first: str, second: str) -> bool:
-    """True when the two games share no round number."""
-    rounds = model.objects.filter(game_key__in=(first, second)).values_list(
-        "round_in_game", flat=True
-    )
-    numbered = [n for n in rounds if n is not None]
-    return len(numbered) == len(set(numbered))

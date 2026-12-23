@@ -96,13 +96,20 @@ each `GameRound` (ADR-0038 keeps five Ownership roots). `matches/imported_games.
 - `join_game(log)` (inside `import_tdf`'s transaction) sets `game_key`. The log joins a neighbour: a
   log of the same Account and map, round `n - 1` or `n + 1`, where the later round starts from 10 s
   before (`START_SLACK`) to 5 minutes after (`JOIN_WINDOW`) the earlier one's end (`date_played` plus
-  `duration_ticks`). A game never holds two rounds of one number; a round that links two games
-  merges them. Upload order does not matter. Otherwise the log gets a new `uuid4().hex`.
-- Migration `0070_imported_games` fills the three fields for logs imported before.
+  `duration_ticks`). A game never holds two rounds of one number, and of two fitting neighbours on
+  one side the earliest wins. A round that links two games merges them (a game's rounds are
+  consecutive numbers, so the two never share one). Upload order does not matter. Otherwise the log
+  gets a new `uuid4().hex`.
+- Migration `0070_imported_games` fills the three fields for logs imported before, with its own
+  frozen copy of `log_identity` and the join rule (only `parse_tdf` is shared). It keys logs in start
+  order, so only the round before can join. A change to the live rule leaves the migration alone;
+  `test_the_migration_groups_logs_as_the_import_does` pins that both group a start-ordered upload alike.
 
-`GET /api/imported-games/` (`matches/imported_game_api_views.py`, `ImportedGameViewSet`) lists the
-Account's games newest first, paged by game: `{key, map_name, started_at, rounds: [<round list
-fields> + round_in_game]}`. `GET /api/rounds/?imported=false` drops Imported rounds (an unknown value
+`GET /api/imported-games/` (`ImportedGameViewSet` in `matches/imported_game_api_views.py`, over
+`matches/imported_game_services.py`: `imported_game_keys` pages the games, `imported_games` builds
+`ImportedGame` dataclasses, `ImportedGameSerializer` writes them) lists the Account's games newest
+first by first round, then key, paged by game: `{key, map_name, started_at, rounds: [<round list
+fields> + round_in_game]}`, the rounds in round order. It takes no filters or `?ordering=`. `GET /api/rounds/?imported=false` drops Imported rounds (an unknown value
 is ignored, like `single_round`). Match History (`frontend/src/app/matches/match-list/`) shows them in
 an **Imported Games** section between Matches and Single Rounds, hidden while there are none, and
 asks Single Rounds for `imported=false`.
