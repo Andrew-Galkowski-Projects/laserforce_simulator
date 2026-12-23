@@ -937,8 +937,10 @@ def award_bases(
 
     EventLog candidate: emits via ``ctx.events.base_capture`` with
     awarded-style descriptions ("X awarded neutral base" / "X awarded
-    opposing base") and minimal metadata (base_id only).
+    opposing base") and minimal metadata: ``base_id`` and ``awarded: True``,
+    the mark the Scoring burst label reads (IMPORT-09).
     """
+    awarded = {"awarded": True}
     if player.final_lives <= 0:
         return
     if not player.neutral_base_destroyed:
@@ -949,6 +951,7 @@ def award_bases(
             second,
             base_id=15,
             description=f"{player.name} awarded neutral base",
+            metadata_extras=awarded,
         )
     if not player.opposing_base_destroyed:
         player.counters.points_scored += 1001
@@ -959,6 +962,7 @@ def award_bases(
             second,
             base_id=opp_base_id,
             description=f"{player.name} awarded opposing base",
+            metadata_extras=awarded,
         )
 
 

@@ -1070,9 +1070,24 @@ rough edges, most visible first:
      writing the colour there (its task, below). laserforce does not rename.
   8. Rounds imported before this are left as they are; re-upload to match (ADR-0004).
   9. Out: any change to Compare Rounds itself, the API, the models, a migration.
-- **IMPORT-09 · Scoring Burst counts the elimination bonus.** The event-log highlight "Scoring Burst
-  10:38 Red 12,312 pts in 30s" includes the +10,000 elimination bonus. Leave the bonus out of the
-  burst, or label it.
+- **IMPORT-09 · Scoring Burst counts the base awards at a wipe.** The event-log highlight "Scoring
+  Burst 10:38 Red 12,312 pts in 30s" was read as including the +10,000 elimination bonus.
+  Spec: #639 (one ticket).
+
+  Grill (2026-12-22). The probe on the San Marcos bot game settled the cause: the 10,000 bonus is on
+  the Match and never on an event; the extra 12,012 are 12 **Base awards** (6 red survivors x
+  neutral + opposing, 1,001 each) at 10:45, just after the wipe. Simulated Rounds do the same
+  (`award_bases` at the wipe tick), so any early wipe can put the burst there. Owner's rulings:
+  1. Keep the awards in the burst (window choice and `points` unchanged, gross) and label them:
+     `Red scoring burst: 12,312 pts in 30s (12,012 from base awards)`. The note appears only when
+     the window holds awards. Thousands separators in the burst label.
+  2. An award is marked by event metadata `"awarded": true`, written by the sim's `award_bases` and
+     by the import's `0B03` rows; the builder reads that, never the description.
+  3. No backfill: stored Rounds keep their old `highlights_json` (ADR-0004). An Imported Round is
+     refreshed by deleting it and uploading it again.
+  4. No new key on the Highlight record, no API shape change, no frontend change.
+  5. GLOSSARY gets **Base award**; **Scoring burst** says awards count and are labelled.
+  Out of scope: the 10,000 bonus in an Imported Round's points; commas in other labels.
 - **IMPORT-10 · Say why a player has no marker.** Older logs record positions for only some players
   (2 of 12 in the 2026-11-23 greybox logs), so the map shows 2 markers while the scoreboard lists 12,
   and nothing explains the gap. Add a Playback note naming the players with no recorded positions.

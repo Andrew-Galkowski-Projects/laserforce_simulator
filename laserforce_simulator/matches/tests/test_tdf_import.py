@@ -76,6 +76,18 @@ class TestImport:
         kinds = [h["kind"] for h in game_round.highlights_json]
         assert "nuke_detonation" in kinds and "first_elimination" in kinds
 
+    def test_a_burst_with_base_awards_says_so(self, user: User) -> None:
+        # IMPORT-09: the wipe's Base awards (0B03) are named in the burst label.
+        b = fps_game()
+        b.event(45_000, "0B03", "#R2", "@B").add((5, 45_000, "#R2", 0, 1001, 1101))
+        b.event(45_000, "0B03", "#R2", "@N").add((5, 45_000, "#R2", 0, 1001, 2102))
+        game_round = import_tdf(b.data(), user=user)
+        (burst,) = [
+            h for h in game_round.highlights_json if h["kind"] == "scoring_burst"
+        ]
+        assert burst["team"] == "red"
+        assert burst["label"].endswith("(2,002 from base awards)")
+
     def test_the_last_snapshots_are_the_logs_own_end_values(self, user: User) -> None:
         game_round = import_tdf(fps_game().data(), user=user)
         log = game_round.actual_game_log

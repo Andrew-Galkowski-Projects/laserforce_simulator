@@ -641,7 +641,7 @@ class EventLog:
         extras (``shots_remaining``, ``points_scored``, ``base_type``:
         ``"red"`` / ``"blue"`` / ``"neutral_1"`` .. ``"neutral_4"``, the base
         hit, omitted for a neutral capture with no map); the awarded sites
-        pass nothing.
+        pass ``{"awarded": True}``, the Base award mark (IMPORT-09).
         ``base_id`` is always in metadata.
         """
         if not self._persist:

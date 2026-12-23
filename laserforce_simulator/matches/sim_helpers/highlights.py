@@ -80,8 +80,9 @@ def build_highlights(
     highlights: list[dict] = []
 
     first_elim_tick = None  # smallest elimination tick seen so far
-    # point-bearing events as (tick, team, points) — basis for the scoring burst.
-    point_events: list[tuple[int, str, int]] = []
+    # point-bearing events as (tick, team, points, award points) — basis for
+    # the scoring burst; award points are a Base award's (IMPORT-09), else 0.
+    point_events: list[tuple[int, str, int, int]] = []
 
     for ev in events:
         etype = ev.get("event_type")
@@ -93,7 +94,8 @@ def build_highlights(
         a_team = team(actor_id)
 
         if pts > 0 and a_team is not None:
-            point_events.append((tick, a_team, pts))
+            awarded = etype == "base_capture" and meta.get("awarded") is True
+            point_events.append((tick, a_team, pts, pts if awarded else 0))
 
         if etype == "special" and "targets" in meta and pts == 500:
             a = name(actor_id)
@@ -176,15 +178,18 @@ def build_highlights(
     # --- scoring_burst: largest single-team gross points in any 60-tick -----
     burst = _largest_scoring_burst(point_events)
     if burst is not None:
-        burst_team, start_tick, gross = burst
+        burst_team, start_tick, gross, award_points = burst
         color = "Red" if burst_team == "red" else "Blue"
+        label = f"{color} scoring burst: {gross:,} pts in 30s"
+        if award_points > 0:
+            label += f" ({award_points:,} from base awards)"
         highlights.append(
             _record(
                 "scoring_burst",
                 start_tick,
                 team=burst_team,
                 points=gross,
-                label=f"{color} scoring burst: {gross} pts in 30s",
+                label=label,
             )
         )
 
@@ -193,11 +198,13 @@ def build_highlights(
 
 
 def _largest_scoring_burst(
-    point_events: list[tuple[int, str, int]],
-) -> Optional[tuple[str, int, int]]:
-    """Return ``(team, start_tick, gross_points)`` for the largest 60-tick
-    forward window ``[t, t+60)`` of single-team gross points, or ``None`` when
-    there are no point-bearing events.
+    point_events: list[tuple[int, str, int, int]],
+) -> Optional[tuple[str, int, int, int]]:
+    """Return ``(team, start_tick, gross_points, award_points)`` for the
+    largest 60-tick forward window ``[t, t+60)`` of single-team gross points,
+    or ``None`` when there are no point-bearing events. ``award_points`` is
+    the part of ``gross_points`` that came from Base awards; it does not
+    affect which window wins.
 
     Deterministic tie-break: teams iterated red-then-blue, anchors in ascending
     tick order, best replaced only on a strictly-greater sum — so the earliest
@@ -206,21 +213,23 @@ def _largest_scoring_burst(
     if not point_events:
         return None
 
-    best = None  # (gross, start_tick, team)
+    best = None  # (gross, start_tick, team, award_points)
     for color in ("red", "blue"):
         team_events = sorted(
-            ((t, p) for t, c, p in point_events if c == color), key=lambda x: x[0]
+            ((t, p, a) for t, c, p, a in point_events if c == color),
+            key=lambda x: x[0],
         )
-        ticks = [t for t, _ in team_events]
-        running = list(accumulate((p for _, p in team_events), initial=0))
+        ticks = [t for t, _, _ in team_events]
+        running = list(accumulate((p for _, p, _ in team_events), initial=0))
+        awards = list(accumulate((a for _, _, a in team_events), initial=0))
         for anchor_tick in ticks:
             window_end = anchor_tick + SCORING_BURST_WINDOW_TICKS
             first, beyond = (bisect_left(ticks, t) for t in (anchor_tick, window_end))
             gross = running[beyond] - running[first]
             if best is None or gross > best[0]:
-                best = (gross, anchor_tick, color)
+                best = (gross, anchor_tick, color, awards[beyond] - awards[first])
 
     if best is None:
         return None
-    gross, start_tick, color = best
-    return (color, start_tick, gross)
+    gross, start_tick, color, award_points = best
+    return (color, start_tick, gross, award_points)
