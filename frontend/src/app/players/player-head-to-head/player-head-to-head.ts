@@ -115,7 +115,7 @@ export class PlayerHeadToHead {
     const destroyRef = inject(DestroyRef);
     const players = inject(PlayersService);
     const analytics = inject(AnalyticsService);
-    listAll((page) => players.list({ ...page }))
+    listAll((page) => players.list({ ...page, include_imported: true }))
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe({
         next: (all) => this.players.set(all.map((p) => ({ id: p.id, label: playerLabel(p) }))),

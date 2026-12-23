@@ -220,6 +220,8 @@ describe('Team head-to-head (/teams/head-to-head)', () => {
       const first = teamsRequest();
       expect(first.request.params.get('ordering')).toBe('name');
       expect(first.request.params.get('page_size')).toBe('100');
+      // IMPORT-06: the Teams list hides Imported Teams; head-to-head asks for them.
+      expect(first.request.params.get('include_imported')).toBe('true');
       first.flush({
         data: [team(1, 'Comets')],
         meta: { page: 1, page_size: 100, count: 2, total_pages: 2 },

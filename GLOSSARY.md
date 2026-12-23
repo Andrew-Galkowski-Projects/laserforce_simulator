@@ -29,6 +29,10 @@ _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Sim
 A **Round** read from an **Actual game log** (`is_simulated = False`). It is always standalone, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
 _Avoid_: calling it a real round (an `fps_sm5` game is imported too); replaying one from an **RNG seed** (it has none).
 
+**Imported Team**:
+A **Team** made by importing an **Actual game log** (`Team.is_imported`). It holds the players of every log that named that side, so a player is matched again in the next import. It is left off the Teams and Players lists and every Team or Player picker except head-to-head (IMPORT-06), and stays reachable from its **Imported rounds**. It is never a valid **Roster**, and it is never simulated.
+_Avoid_: listing it with the sandbox Teams, or reading its "Incomplete" roster as a broken Team.
+
 **Round report**:
 The single-**Round** PDF export at `GET /api/rounds/<id>/report/` (RV-03) — round summary, scoreboards, per-player table, and resource summary, generated server-side with ReportLab. A **Simulated round** is stamped with a "[Simulated]" watermark; charts are deliberately *not* in the first cut (deferred — see PLAN.md).
 
