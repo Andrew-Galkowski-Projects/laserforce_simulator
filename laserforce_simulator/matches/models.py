@@ -832,6 +832,8 @@ class GameEvent(models.Model):
         ("board_flip", "Board Flip"),
         ("base_run", "Base Run"),
         ("medic_reset", "Medic Reset"),
+        # MECH-15: one per player at tick 0 (spawn Cell, starting resources).
+        ("game_start", "Game Start"),
         # IMPORT-01: only an Imported round has these.
         ("team_hit", "Team Hit"),
         ("base_hit", "Base Hit"),
@@ -916,6 +918,7 @@ class GameEvent(models.Model):
             "elimination": "💀",
             "team_elimination": "☠️",
             "base_capture": "🚩",
+            "game_start": "🏁",
         }
         return icons.get(self.event_type, "•")
 

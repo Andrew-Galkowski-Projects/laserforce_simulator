@@ -100,7 +100,7 @@ def _kind_extras(kind: str, chain_depth: int) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# EventLog — 15 per-event-type verbs
+# EventLog — 16 per-event-type verbs
 # ---------------------------------------------------------------------------
 
 
@@ -108,7 +108,7 @@ class EventLog:
     """Null-object-pattern event recorder.
 
     Single source of truth for the ``GameEvent``-dict shape. Every
-    emit site in the simulation path goes through one of the 14
+    emit site in the simulation path goes through one of the 16
     verbs below; the dict shape and metadata schemas are constructed
     internally so no caller sees the 7-key literal.
 
@@ -178,6 +178,39 @@ class EventLog:
         return f"EventLog({kind}, n={len(self._entries)})"
 
     # ------------------------------------------------------------------ #
+    # Opening verb (1): game_start
+    # ------------------------------------------------------------------ #
+
+    def game_start(self, player) -> None:
+        """Emit ``event_type='game_start'`` at tick 0 (MECH-15): where *player*
+        starts and with what. points_awarded=0.
+
+        Metadata = actor block + ``actor_missiles`` + ``cell_row`` /
+        ``cell_col``, both None on a map-less round.
+        """
+        if not self._persist:
+            return
+        desc = f"{player.name} starts"
+        if player.cell_row is not None:
+            desc += f" at cell ({player.cell_row}, {player.cell_col})"
+        self._entries.append(
+            {
+                "event_type": "game_start",
+                "actor_id": player.player_id,
+                "target_id": None,
+                "timestamp": 0,
+                "points_awarded": 0,
+                "description": desc,
+                "metadata": _build_meta(
+                    player,
+                    actor_missiles=player.final_missiles,
+                    cell_row=player.cell_row,
+                    cell_col=player.cell_col,
+                ),
+            }
+        )
+
+    # ------------------------------------------------------------------ #
     # Shot resolution verbs (3): tag / miss / elimination
     # ------------------------------------------------------------------ #
 
@@ -226,8 +259,11 @@ class EventLog:
         *,
         kind: str = "initial",
         chain_depth: int = 0,
+        early: bool = False,
     ) -> None:
         """Emit ``event_type='miss'``. points_awarded=0.
+
+        MECH-08: ``early`` marks an Early shot (``early=True`` in the metadata).
 
         MECH-23 removed the ``reason`` parameter: its only value was
         ``"hiding"`` (the 50% hide-miss roll), and that roll is gone.
@@ -235,7 +271,10 @@ class EventLog:
         if not self._persist:
             return
         extras = _kind_extras(kind, chain_depth)
-        if kind == "follow_up":
+        if early:
+            extras["early"] = True
+            desc = f"{attacker.name} fires too early at {defender.name}"
+        elif kind == "follow_up":
             desc = f"{attacker.name} follow-up miss on {defender.name}"
         elif kind == "reaction":
             desc = f"{attacker.name} reaction miss on {defender.name}"

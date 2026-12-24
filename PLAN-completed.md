@@ -10173,6 +10173,21 @@ flexibility to `_SIMULATION_STATS` and the `PlayerRoundState` forwarding propert
 importer writes flexibility = 50 for everyone; `times_hit_by_missile` per game is the candidate
 source.
 
+### SM5-08 · [DONE] Sprint vs jog
+
+**[DONE] Shipped (2026-12-24).** Each committed goal gets a Pace: a sprint is full speed and misses
+its sightings on half its ticks, a jog is 60% speed with full awareness. Open questions settled:
+game_awareness picks (a jog when a threat is known, else a sprint); stamina does not limit it, which
+is left to MECH-11. Urgent moves always sprint. pace.PACE turns it off. Over 48 Test games, with
+MECH-08 and MOVE-05, mean points went Scout 2731 to 3105, Heavy 5839 to 6419, Commander 8592 to
+8486; Heavy Shots fired went 63 to 72 against a real 53.
+
+**Prio: Low.** No pace choice exists: cells per tick come only from speed
+(`sim_helpers/pathfinding.py`). Add one per goal: a sprint moves full speed with a lower chance
+of a memory update; a jog moves about 60% speed with full awareness. decision_making or
+game_awareness picks the pace. **Open questions:** which stat picks; whether stamina limits
+sprinting (MECH-11 also spends stamina).
+
 ---
 
 ---
@@ -10754,6 +10769,66 @@ below 0 and equals starting missiles minus locks. **Changes seeded outcomes**, b
 holder may lock again sooner, so it folds into the `CAL-01` re-baseline. ANG-06f's `round_playback`
 mirrors the double spend so its final-state invariant holds. When this lands, drop the extra −1 per
 `missiled` hit there too.
+
+### MECH-08 · [DONE] Reset-timing miss penalty
+
+**[DONE] Shipped (2026-12-24).** A player waiting on a Downed enemy in sight can fire an Early shot
+in the last 2 ticks before the enemy is Taggable. The Shot is spent and always misses. Open question
+settled: game_awareness drives it (50% a tick at 0, falling to 0 at 100).
+engagement.EARLY_SHOT_TICKS = 0 turns it off.
+
+Players currently have no notion of *when* a downed enemy will turn back on, so they cannot mistime a
+shot. Add behaviour where a player attempting to tag a reset target can fire **too early** — before
+the target reactivates — and waste the shot. The miss should fall out of imperfect timing rather than
+the existing hit-chance roll.
+
+**Open question:** which stats drive the timing estimate? Candidates already on the model —
+`game_awareness` (already gates the MECH-02 reset filter), `nuke_awareness`/reaction-style stats, and
+possibly a new dedicated stat. Resolve which stat(s) feed the early-fire probability before wiring.
+
+### MECH-15 · [DONE] Persisted start-of-game (tick-0) state event
+
+**[DONE] Shipped (2026-12-24).** One game_start event per player at tick 0 (not one event for the
+whole round, because GameEvent.actor is required) with the spawn Cell, lives, shots, SP and
+missiles. Playback reads the spawn Cell from it, and the Event log files it under Movement.
+
+**Prio: Medium (found 2026-06-25).** The event log has no authoritative opening
+frame — it begins at the first action, so the replay/playback surfaces cannot show
+where players actually started or their initial resources. Add a **persisted tick-0
+`GameEvent`** (a new `event_type`, e.g. `game_start`, added to `EVENT_TYPES` via
+migration — the RV-02 `0027 AlterField` precedent) recording, for every player, their
+**spawn cell** and **initial resources** (lives / shots / special / missiles). Emitted
+via the `EventLog` / `flush_to_db` path so it lands on every save path. Gives
+round-playback and the LG-01i live-watch an authoritative opening state instead of
+reconstructing it. **Locked (grilled 2026-06-25):** persisted event, **not** a
+playback-only derivation. Pairs with the replay system but is logged for *all* rounds.
+
+MECH-16 (Missile spent twice on a hit) is **[DONE]**; see `PLAN-completed.md`.
+
+### MOVE-05 · [DONE] Enforce cell occupancy (no two players end a tick on the same cell)
+
+**[DONE] Shipped (2026-12-24).** An Advance never ends on another living player's Cell, of either
+team. Open questions settled: walking through is allowed; a blocked player stops short, else steps
+up to 2 Cells past and owes the squares, else waits; players move in the tick's shuffled order, so
+the first one there keeps the Cell. A player beside an occupied goal counts as arrived. Shared spawn
+Cells are spread at the start.
+
+**Prio: Medium (found 2026-06-25).** Players sometimes **end a tick on the same cell
+as another player**, which should be impossible. Enforce single-occupancy at the
+**destination** cell in the movement path (`BatchSimulator._move_player_in_memory` /
+`astar_advance_cached`, `sim_helpers/pathfinding.py`): a player may not finish an
+Advance on a cell already occupied by another player — claim/skip the occupied target
+and resolve to the nearest free cell along the committed route. **Open questions for
+its own grill:** hard block vs allow transient mid-Advance pass-through but forbid
+end-of-tick co-occupancy; whether occupancy is enemy-only or also same-team; tie-break
+when two players target the same free cell the same tick. Consumes/perturbs movement
+resolution → folds into the `CAL-01` re-baseline.
+
+MOVE-08 (Downed players move off) is **[DONE]**; see `PLAN-completed.md`.
+
+MOVE-06 (Goal-location noise to reduce balling-up) is **[DONE]**; see `PLAN-completed.md`.
+
+MOVE-07 (Varied pathing + action-choice sweep) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 

@@ -35,7 +35,6 @@ const DEFAULT_BODY = {
   league_name: 'Metro League',
   manager_team_name: '',
   difficulty: 'medium',
-  season_name: 'Season 1',
   start_date: '2026-10-28',
   num_teams: 4,
   number_of_conferences: 0,
@@ -218,12 +217,7 @@ describe('Advanced League create (/leagues/new/advanced)', () => {
       ]);
       const teamName = input('manager_team_name');
       expect([teamName.required, teamName.maxLength, teamName.value]).toEqual([false, 100, '']);
-      const seasonName = input('season_name');
-      expect([seasonName.required, seasonName.maxLength, seasonName.value]).toEqual([
-        true,
-        100,
-        'Season 1',
-      ]);
+      expect(await hasField('Season name')).toBe(false);
       const startDate = input('start_date');
       expect([startDate.type, startDate.required, startDate.value]).toEqual([
         'date',
@@ -373,7 +367,6 @@ describe('Advanced League create (/leagues/new/advanced)', () => {
       await open();
       await type('league_name', 'Metro League');
       await type('manager_team_name', 'My Team');
-      await type('season_name', 'Spring');
       await type('start_date', '2026-11-02');
       await choose('Number of teams', '8');
       await choose('Conferences', '2');
@@ -399,7 +392,6 @@ describe('Advanced League create (/leagues/new/advanced)', () => {
         league_name: 'Metro League',
         manager_team_name: 'My Team',
         difficulty: 'hard',
-        season_name: 'Spring',
         start_date: '2026-11-02',
         num_teams: 8,
         number_of_conferences: 2,
@@ -599,13 +591,9 @@ describe('Advanced League create (/leagues/new/advanced)', () => {
       await open();
       await type('mean', '101');
       await type('std_dev', '0');
-      await type('season_name', '');
       await submit();
       http.expectNone((req) => req.method === 'POST');
       expect(await (await field('League name')).getTextErrors()).toEqual([
-        'This field is required.',
-      ]);
-      expect(await (await field('Season name')).getTextErrors()).toEqual([
         'This field is required.',
       ]);
       expect(await (await field('Stat mean')).getTextErrors()).toEqual([

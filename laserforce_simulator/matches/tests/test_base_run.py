@@ -1721,9 +1721,11 @@ class TestReturnDraw:
         assert _resupplies(ctx) == [] and not lead.return_draw
 
 
-#: A Syracuse seed with a pair run whose draw lands (MECH-26b; 7 since
-#: MECH-26c's streak draw moved the stream).
-PAIR_SEED = 7
+#: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with nuke
+#: and streak runs (MECH-26c). Any change to the engine's draws can move them; last
+#: moved by MECH-08 / MOVE-05 / SM5-08 (seeds 1-24 scanned).
+PAIR_SEED = 2
+STREAK_SEED = 14
 
 
 def _syracuse_round(seed: int) -> list[dict]:
@@ -1737,9 +1739,9 @@ class TestSyracuseRounds:
     """Whole rounds on the fixture map: the dispatch hook, ``record_down``
     and the Advance are wired, and a seeded round replays its runs."""
 
-    @pytest.mark.parametrize("seed", [3, 6])
+    @pytest.mark.parametrize("seed", [STREAK_SEED, 18])
     def test_every_nuke_run_starts_as_its_commander_fires(self, seed: int) -> None:
-        """Seeds 3 and 6 have a streak run as well (MECH-26c)."""
+        """Both seeds have a streak run as well (MECH-26c)."""
         log = _syracuse_round(seed)
         fired = {
             e["timestamp"]
@@ -1766,16 +1768,16 @@ class TestSyracuseRounds:
             assert "".join(p[0] for p in phases).replace("se", "") in ("", "s")
 
     def test_a_tag_streak_starts_a_run_in_a_whole_round(self) -> None:
-        """MECH-26c: the flip start's ``streak_roll`` is wired; Syracuse seed 6
+        """MECH-26c: the flip start's ``streak_roll`` is wired; STREAK_SEED
         has a streak run, and its Medic starts no flip in that tick."""
-        log = _syracuse_round(6)
+        log = _syracuse_round(STREAK_SEED)
         streaks = [
             e
             for e in log
             if e["event_type"] == "base_run"
             and e["metadata"] == e["metadata"] | {"phase": "start", "trigger": "streak"}
         ]
-        assert streaks, "no streak run in Syracuse seed 6"
+        assert streaks, f"no streak run in Syracuse seed {STREAK_SEED}"
         for row in streaks:
             assert not any(
                 e["event_type"] == "board_flip"
@@ -1818,5 +1820,5 @@ class TestSyracuseRounds:
         from matches.tests.test_dodge import _syracuse_ctx
 
         ctx = _syracuse_ctx()
-        seeds = sorted({3, 6, PAIR_SEED})  # PAIR_SEED: a landed pair draw
+        seeds = sorted({6, STREAK_SEED, PAIR_SEED})  # PAIR_SEED: a landed pair draw
         assert run_probe(ctx, seeds, workers=1) == run_probe(ctx, seeds, workers=2)

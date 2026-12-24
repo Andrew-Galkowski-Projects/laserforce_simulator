@@ -193,6 +193,24 @@ def _maybe_schedule_followup(
         )
 
 
+def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool:
+    """MECH-08: fire at a Downed *defender* before it is Taggable: the Shot is
+    spent, starts the cooldown and always misses. Returns whether it was fired
+    (False when *attacker* was Downed, or *defender* put out, earlier in the
+    tick). The defender's pack is dark, so it neither reacts nor is followed up."""
+    if not attacker.is_active_at(tick) or defender.final_lives <= 0:
+        return False
+    if attacker.final_shots <= 0 and attacker.role != "ammo":
+        return False
+    cancel_missile_lock(ctx, attacker, tick, "shot")
+    if attacker.role != "ammo":
+        attacker.final_shots -= 1
+    attacker.last_shot_time = tick
+    attacker.counters.shots_missed += 1
+    ctx.events.miss(attacker, defender, tick, early=True)
+    return True
+
+
 # ---------------------------------------------------------------------------
 # Public resolver — the 10-phase wide Shot
 # ---------------------------------------------------------------------------

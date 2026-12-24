@@ -80,7 +80,6 @@ def action(pk: int, path: str) -> str:
 def advanced_body(**overrides) -> dict:
     body = {
         "league_name": "Advanced League",
-        "season_name": "Season 1",
         "start_date": "2026-01-01",
         "num_teams": 4,
         "mean": 50,
@@ -704,7 +703,6 @@ class TestLeagueCreate(TempMediaMixin, LeagueApiTestCase):
         self.assertTrue(
             {
                 "league_name",
-                "season_name",
                 "start_date",
                 "num_teams",
                 "mean",

@@ -40,10 +40,11 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import nuke_arming
+from ..sim_helpers import nuke_arming, pace
 from ..sim_helpers.mechanics import cooldown_ticks
 from ..sim_helpers.modes import update_mode
 from ..sim_helpers.pathfinding import (
+    MAX_STEP_PAST,
     astar_advance_cached,
     squares_this_tick,
     choose_goal_cell,
@@ -62,9 +63,10 @@ from ..sim_helpers.shot import (
     SHOT_KIND_INITIAL,
     SHOT_KIND_OVERWATCH,
     SHOT_KIND_REACTION,
+    resolve_early_shot,
     resolve_shot,
 )
-from ..sim_helpers.spawn_assigner import assign_spawn_cells
+from ..sim_helpers.spawn_assigner import assign_spawn_cells, spread_shared_cells
 from ..sim_helpers.time_constants import SURVIVED_SENTINEL, TICKS_PER_ROUND
 
 from . import persistence
@@ -183,6 +185,24 @@ def _chunk_size_for(n: int) -> int:
     partial-aggregate snapshot.
     """
     return max(1, min(25, n // 50))
+
+
+def _settle_beside_goal(
+    player, goal_cell: tuple[int, int], occupied: set[tuple[int, int]]
+) -> None:
+    """MOVE-05: a player who cannot get closer because someone stands on their Goal
+    cell has arrived. The commitment moves to the Cell they are on, so
+    ``choose_goal_cell`` treats the goal as reached instead of waiting for it."""
+    committed = player._committed_goal
+    route = player._path_cache[1] if player._path_cache else []
+    if (
+        committed is not None
+        and committed[0] == goal_cell
+        and goal_cell in occupied
+        and 0 < len(route) <= 1 + MAX_STEP_PAST
+    ):
+        player._committed_goal = ((player.cell_row, player.cell_col), *committed[1:])
+        player._path_cache = None
 
 
 class BatchSimulator:
@@ -1227,6 +1247,13 @@ class BatchSimulator:
             movement_ctx=movement_ctx,
         )
 
+        # MOVE-05: nobody starts on another player's Cell; then MECH-15's opening
+        # events record where everyone starts. Neither draws RNG.
+        if movement_ctx is not None:
+            spread_shared_cells(red_players + blue_players, movement_ctx["adj"])
+        for p in red_players + blue_players:
+            ctx.events.game_start(p)
+
         # TIME-01: fully tick-native loop. `tick` is the integer tick index in
         # [0, self.ROUND_TICKS). All internal comparisons, scheduling, uptime
         # accumulation, and timestamps are in ticks. shot_cooldown() still
@@ -1334,7 +1361,7 @@ class BatchSimulator:
             if movement_ctx is not None:
                 sight_data = movement_ctx.sight_data or {}
                 for actor in all_alive:
-                    if actor.cell_row is None:
+                    if actor.cell_row is None or pace.misses_sightings(actor, second):
                         continue
                     actor_key = f"{actor.cell_row},{actor.cell_col}"
                     visible_cells = sight_data.get(actor_key, frozenset())
@@ -1455,6 +1482,9 @@ class BatchSimulator:
                         # The enemy team hears the activation through the MECH-04
                         # reaction flags next tick; it is not told where the
                         # Commander is (CAL #558, 2026-11-07).
+                elif ptype == "early_shot":
+                    # MECH-08: no Hit roll, so it needs no place in the tag pass.
+                    resolve_early_shot(actor, plan["target"], second, ctx)
                 elif ptype == "tag":
                     tag_attempts.append(
                         {
@@ -1696,7 +1726,8 @@ class BatchSimulator:
             goal_cell = self._hide_goal(player, all_alive, second, movement_ctx)
             if goal_cell is None:
                 return
-            multiplier = 1
+            multiplier = 1.0
+            player.is_jogging = False
         else:
             goal_cell = choose_goal_cell(
                 player,
@@ -1709,7 +1740,12 @@ class BatchSimulator:
             )
             # only_move = one single 2× step; all other (non-stationary)
             # actions Advance the normal speed-scaled distance while they act.
-            multiplier = 2 if chosen == "only_move" else 1
+            multiplier = 2.0 if chosen == "only_move" else 1.0
+            # SM5-08: a jog covers less ground and keeps full awareness.
+            if goal_cell is not None:
+                pace.choose_pace(player, goal_cell, second)
+            if player.is_jogging:
+                multiplier *= pace.JOG_SPEED
         start = (player.cell_row, player.cell_col)
         self._move_player_in_memory(
             player, second, goal_cell, movement_ctx, multiplier, all_alive
@@ -1718,6 +1754,8 @@ class BatchSimulator:
         # Trails. Only when the cell changed: otherwise _last_step_cells may
         # be a previous tick's.
         if (player.cell_row, player.cell_col) != start:
+            if not hiding and not player.is_jogging:
+                player._sprinted_at = second
             record_step(
                 player,
                 [start, *player._last_step_cells],
@@ -1738,7 +1776,7 @@ class BatchSimulator:
         second,
         goal_cell,
         movement_ctx,
-        multiplier: int = 1,
+        multiplier: float = 1,
         all_alive: list | None = None,
     ):
         if goal_cell is None or player.cell_row is None:
@@ -1760,10 +1798,26 @@ class BatchSimulator:
         # only_move multiplier consumes 2×steps cells from the SAME committed
         # route — it is not a recompute trigger. BatchSimulator-only; RBS keeps
         # astar_advance. Consumes no RNG (serial == parallel still holds).
+        # MOVE-05: an Advance never ends on a Cell another living player is on.
+        occupied = {
+            (p.cell_row, p.cell_col)
+            for p in all_alive or []
+            if p is not player and p.final_lives > 0 and p.cell_row is not None
+        }
         next_cell = astar_advance_cached(
-            player, current, goal_cell, adj, steps, all_alive=all_alive, tick=second
+            player,
+            current,
+            goal_cell,
+            adj,
+            steps,
+            all_alive=all_alive,
+            tick=second,
+            occupied=occupied,
         )
+        # Squares walked past the reach, to get by someone, are owed.
+        player.move_carry -= max(0, len(player._last_step_cells) - steps)
         if next_cell == current:
+            _settle_beside_goal(player, goal_cell, occupied)
             # MOVE-01: record a move only when the cell actually changed. The
             # cache (if any) is preserved so the next tick re-steps the same
             # committed route rather than recomputing.

@@ -198,6 +198,26 @@ def astar_advance(
     return path[min(steps, len(path)) - 1]
 
 
+#: MOVE-05: how many Cells past its reach a blocked player may walk to get by the
+#: players standing in its way; ``BatchSimulator`` charges them to later ticks.
+MAX_STEP_PAST: int = 2
+
+
+def _free_take(
+    route: list[tuple[int, int]], take: int, occupied: set[tuple[int, int]]
+) -> int:
+    """MOVE-05: how many Cells of *route* to walk so the Advance ends on a free
+    one: *take*, else the farthest free Cell short of it, else the first free one
+    up to ``MAX_STEP_PAST`` beyond it, else 0 (stay). Walking through is allowed."""
+    for n in range(take, 0, -1):
+        if route[n - 1] not in occupied:
+            return n
+    for n in range(take + 1, min(take + MAX_STEP_PAST, len(route)) + 1):
+        if route[n - 1] not in occupied:
+            return n
+    return 0
+
+
 def astar_advance_cached(
     player: Any,
     current: tuple[int, int],
@@ -207,6 +227,7 @@ def astar_advance_cached(
     elevation_data: dict | None = None,
     all_alive: list | None = None,
     tick: float = 0.0,
+    occupied: set[tuple[int, int]] | None = None,
 ) -> tuple[int, int]:
     """Re-step a goal-keyed cached A* route instead of recomputing per tick.
 
@@ -245,6 +266,9 @@ def astar_advance_cached(
     ``all_alive`` at ``tick``, and only a recompute reads them: a Trail is not a
     recompute trigger, so a committed route keeps going. With no ``all_alive`` the
     route ignores Trails.
+
+    MOVE-05: the walk never ends on a Cell in ``occupied`` (``_free_take``). A
+    player with no free Cell to reach stays put and keeps its route.
 
     Consumes **no RNG** — re-stepping a committed route is fully reproducible,
     so the SIM-07/SIM-08 serial == parallel contract still holds (the round is
@@ -315,6 +339,11 @@ def astar_advance_cached(
     # (no overshoot — `remaining` ends at goal, so capping at its length is
     # the same early-stop semantics as astar_advance).
     take = min(steps, len(remaining))
+    if occupied:
+        take = _free_take(remaining, take, occupied)
+        if take == 0:
+            player._path_cache = (goal, remaining, current)
+            return current
     reached = remaining[take - 1]
     # MOVE-03: the cells popped this call ARE the cells walked this tick
     # (``remaining`` excludes ``current`` and ends at ``goal``, so the slice is
@@ -346,13 +375,15 @@ def feet_per_second(player) -> float:
     return MAX_PLAYER_FEET_PER_SECOND * (0.5 + 0.5 * speed / 100.0)
 
 
-def squares_this_tick(player, movement_ctx, multiplier: int = 1) -> int:
+def squares_this_tick(player, movement_ctx, multiplier: float = 1) -> int:
     """MOVE-08: whole squares ``player`` advances this tick on this map.
 
     ``feet_per_second x TICK_SECONDS / feet_per_square x multiplier`` plus the
     fraction carried from earlier ticks (``PlayerState.move_carry``); the
     whole part moves and the rest carries, so a 1.5 squares-a-second player
     moves 0, 1, 1, 1 over four ticks. ``only_move`` passes ``multiplier=2``.
+    MOVE-05: a player who stepped past others owes those squares, so the carry
+    can be negative; it stands until the debt is walked off.
     """
     reach = (
         feet_per_second(player)
@@ -361,7 +392,7 @@ def squares_this_tick(player, movement_ctx, multiplier: int = 1) -> int:
         * multiplier
         + player.move_carry
     )
-    steps = int(reach)
+    steps = max(0, int(reach))
     player.move_carry = reach - steps
     return steps
 

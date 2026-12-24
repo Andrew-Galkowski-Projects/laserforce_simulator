@@ -1020,7 +1020,7 @@ The full slice (endpoints, codes, packages) is the **ANG-01f tournaments API** s
 ## LG-02x-3 pool play and past events
 
 Lets a Tournament run the way real Nationals and Internationals did. It changes three facts in the
-sections above; where they differ, this section is right. Migration: `0071_tournament_pool_play`.
+sections above; where they differ, this section is right. Migration: `0072_tournament_pool_play`.
 
 - **`Tournament.rr_legs`** (1 / 2 / 3, default 2): how many round robins the field plays in
   `round_robin` and `round_robin_double_elim`. `lock_and_build` builds them from

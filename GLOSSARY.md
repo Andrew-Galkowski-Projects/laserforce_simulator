@@ -249,6 +249,9 @@ _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* 
 **Miss**:
 A fired **Shot** that does not connect.
 
+**Early shot**:
+A **Shot** a waiting player fires at a **Down**ed enemy just before the enemy is **Taggable** again. It is spent and always **Miss**es; the better the player's game awareness, the rarer it is.
+
 **Nuke**:
 The Commander **Special** that, after a **Fuse window**, eliminates lives across the enemy team unless cancelled.
 
@@ -309,7 +312,7 @@ A player not in the **Respawn cooldown**. Only an Active player can fire a **Sho
 _Avoid_: "alive" (a Downed player still has **Lives** and keeps moving)
 
 **Taggable**:
-A player outside the **Not-targetable window**: Active, or in the **Reset window**. A Shot at a player who is not Taggable is not a Shot at all: nothing is fired and no **Miss** is counted.
+A player outside the **Not-targetable window**: Active, or in the **Reset window**. A Shot at a player who is not Taggable is not a Shot at all: nothing is fired and no **Miss** is counted. The one exception is an **Early shot**.
 
 **Not-targetable window**:
 The 0–3 s immediately after a **Down** when the player cannot be **Tagged**.
@@ -378,7 +381,10 @@ A movement/sight obstruction: **high wall** (blocks both), **low wall** (blocks 
 A per-cell height value; higher attackers can shoot over **high walls** and are harder to **Hit** from below.
 
 **Spawn cell**:
-A precomputed **Cell** near a team's **Base** where its players start the round.
+A precomputed **Cell** near a team's **Base** where its players start the round. No two players start on the same one.
+
+**Pace**:
+How a player moves to its **Goal cell**: a *sprint* is full speed but may miss what it passes, a *jog* is about 60% speed with full awareness.
 
 **Strong spot**:
 A precomputed high-LOS defensive **Cell** that **Heavies** position toward.
@@ -540,7 +546,7 @@ The chronological record of every event in one **Round**, movement included: who
 _Avoid_: "kill feed" (a dropped subset of the event log; "kill" is an avoid-word); reading "timeline" as anything but the list on the Event log screen.
 
 **Event group**:
-One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base, Movement. Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
+One of the nine named sets of event types that the **Event log** filters and colours by: Tag, Elimination, Miss, Special, Missile, Locking, Resupply, Base, Movement (which holds the opening **Spawn cell** rows). Every event type belongs to exactly one group. For example, Resupply covers ammo and lives resupplies, combo resupplies and Medic resets, and Elimination covers a **team Elimination** too.
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:

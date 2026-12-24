@@ -413,8 +413,10 @@ class TestOverwatchThroughIntermediateCell:
         # Apply the mover's multi-cell Advance (consumes the seeded cache).
         self.sim._advance_player(mover, [holder, mover], 20, self.ctx, "")
         # Endpoint sanity: it really moved past the visible cell to a hidden end.
-        assert (mover.cell_row, mover.cell_col) == (0, 3), (
-            f"mover should have traversed the full corridor, "
+        # MOVE-05: the holder stands on (0, 3), so the Advance ends beside it, on
+        # (0, 2), which it cannot see either.
+        assert (mover.cell_row, mover.cell_col) == (0, 2), (
+            f"mover should have walked up to the holder, "
             f"at {(mover.cell_row, mover.cell_col)}"
         )
         attempts = self.sim._collect_overwatch_attempts([holder, mover], 20, self.ctx)

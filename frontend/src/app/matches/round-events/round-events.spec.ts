@@ -360,7 +360,7 @@ describe('Event log (/rounds/:id/events)', () => {
       expect(descriptions()).toEqual(['Ace moved 2', 'Ace tagged Bolt', 'Ace moved 6']);
     });
 
-    /** One event of every one of the 19 timeline types, described by its type. */
+    /** One event of every one of the 20 timeline types, described by its type. */
     const ALL_TYPES: TimelineEventType[] = [
       'tag',
       'team_hit',
@@ -381,6 +381,7 @@ describe('Event log (/rounds/:id/events)', () => {
       'base_capture',
       'base_hit',
       'movement',
+      'game_start',
     ];
     const everyType = () =>
       timeline({
@@ -389,7 +390,7 @@ describe('Event log (/rounds/:id/events)', () => {
         ),
       });
 
-    it('puts each of the 19 types in its one Event group, nine groups in order', async () => {
+    it('puts each of the 20 types in its one Event group, nine groups in order', async () => {
       await open(everyType());
       await toggle('Movement');
       expect(
@@ -426,6 +427,7 @@ describe('Event log (/rounds/:id/events)', () => {
         'Base:base_capture',
         'Base:base_hit',
         'Movement:movement',
+        'Movement:game_start',
       ]);
     });
 
@@ -542,7 +544,9 @@ describe('Event log (/rounds/:id/events)', () => {
     ])('unchecking %s hides exactly %j', async (label, types) => {
       await open(everyType());
       await toggle(label);
-      const shown = ALL_TYPES.filter((t) => t !== 'movement' && !types.includes(t));
+      const shown = ALL_TYPES.filter(
+        (t) => t !== 'movement' && t !== 'game_start' && !types.includes(t),
+      );
       expect(descriptions()).toEqual(shown);
     });
   });

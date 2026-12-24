@@ -6,6 +6,8 @@ one-sided: a tagged player learned nothing from the Hit, so it stood blind while
 the attacker alone knew where its enemy was. The switch below gives the defender
 the same sighting a real player gets from the flash and the direction of the shot.
 
+It also holds MECH-08's Early shot constants.
+
 Pure Python, no imports. Read at call time (``engagement.DEFENDER_LEARNS_ATTACKER``,
 never ``from ... import``), so a probe or a test can flip it with ``monkeypatch``
 or ``patch.object``. Off, the engine is exactly as it was.
@@ -23,3 +25,17 @@ from __future__ import annotations
 #: times tagged Commander 28.7 -> 31.3. Off, only the attacker learns the
 #: defender's cell.
 DEFENDER_LEARNS_ATTACKER: bool = True
+
+#: MECH-08: a player waiting on a Downed enemy in sight may fire before the enemy is
+#: Taggable again (an **Early shot**): the Shot is spent and always misses. It can
+#: happen only in the last ``EARLY_SHOT_TICKS`` of the Not-targetable window, on a
+#: tag roll with nobody Taggable to shoot. 0 turns it off, with no RNG drawn.
+EARLY_SHOT_TICKS: int = 2
+#: The chance of an Early shot a tick at game_awareness 0; it falls in a straight
+#: line to 0 at 100 (``early_shot_chance``).
+EARLY_SHOT_MAX: float = 0.5
+
+
+def early_shot_chance(game_awareness: float) -> float:
+    """MECH-08: the chance a tick that a waiting player misjudges the timing."""
+    return EARLY_SHOT_MAX * max(0.0, 1.0 - game_awareness / 100.0)

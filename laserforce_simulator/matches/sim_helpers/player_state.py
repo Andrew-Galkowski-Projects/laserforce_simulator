@@ -252,7 +252,15 @@ class PlayerState:
     resupply_rolled_at: Optional[float] = None
     # MOVE-08: the fraction of a square carried to the next tick's Advance
     # (``pathfinding.squares_this_tick``).
+    # MOVE-05: negative while they owe squares walked past a blocked Cell.
     move_carry: float = 0.0
+    # SM5-08 Pace (transient — not persisted to DB), managed by ``pace``: jogging
+    # to the current goal, the goal the pace was rolled for, the earliest tick of
+    # the next roll, and the last tick this player moved at a sprint.
+    is_jogging: bool = False
+    _pace_goal: Optional[tuple[int, int]] = None
+    _pace_until: int = 0
+    _sprinted_at: int = -99
 
     # MOVE-07: this player's fixed route-noise seed for the round (drawn at
     # round start; ``pathfinding.route_noise``), None = plain shortest routes.

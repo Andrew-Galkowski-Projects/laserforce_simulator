@@ -97,7 +97,6 @@ describe('LeaguesService', () => {
   it('creates an Advanced League with POST leagues/ and the Form fields as given', async () => {
     const body = {
       league_name: 'Metro',
-      season_name: 'Season 1',
       start_date: '2026-11-01',
       num_teams: 8 as const,
       mean: 50,
