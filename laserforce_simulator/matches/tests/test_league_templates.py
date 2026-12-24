@@ -51,7 +51,6 @@ def _template_body(key: str, *, league_name: str, difficulty: str = "medium") ->
 def _advanced_body(**overrides) -> dict:
     body = {
         "league_name": "Adv League",
-        "season_name": "Season 1",
         "start_date": "2026-06-01",
         "num_teams": 4,
         "schedule_format": "single_round_robin",

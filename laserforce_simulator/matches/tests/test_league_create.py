@@ -30,7 +30,6 @@ from matches.tests.conftest import make_team_with_slots
 def _valid_payload(**overrides) -> dict:
     payload = {
         "league_name": "Spring 2026",
-        "season_name": "Season 1",
         "start_date": "2026-06-01",
         "num_teams": "4",
         "schedule_format": "single_round_robin",

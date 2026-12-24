@@ -58,33 +58,15 @@
       }
     </mat-form-field>
 
-    <div class="create__row">
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Season name</mat-label>
-        <input
-          matInput
-          name="season_name"
-          formControlName="season_name"
-          maxlength="100"
-          autocomplete="off"
-          required
-        />
-        @if (form.controls.season_name.hasError('required')) {
-          <mat-error>{{ requiredMessage }}</mat-error>
-        } @else if (form.controls.season_name.getError('server'); as message) {
-          <mat-error>{{ message }}</mat-error>
-        }
-      </mat-form-field>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Start date</mat-label>
-        <input matInput type="date" name="start_date" formControlName="start_date" required />
-        @if (form.controls.start_date.hasError('required')) {
-          <mat-error>{{ requiredMessage }}</mat-error>
-        } @else if (form.controls.start_date.getError('server'); as message) {
-          <mat-error>{{ message }}</mat-error>
-        }
-      </mat-form-field>
-    </div>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Start date</mat-label>
+      <input matInput type="date" name="start_date" formControlName="start_date" required />
+      @if (form.controls.start_date.hasError('required')) {
+        <mat-error>{{ requiredMessage }}</mat-error>
+      } @else if (form.controls.start_date.getError('server'); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
 
     <div class="create__row">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">

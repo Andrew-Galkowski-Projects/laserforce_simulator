@@ -2632,7 +2632,9 @@ class TestMove01AlwaysOnAdvance:
         player.last_chosen_action = "tag_player"
         step = cells_to_move(50, grid)
 
-        BatchSimulator()._advance_player(player, [player], 0, ctx, "")
+        # SM5-08: the distance at a sprint; a jog has its own test.
+        with patch("matches.sim_helpers.pace.PACE", False):
+            BatchSimulator()._advance_player(player, [player], 0, ctx, "")
 
         assert (player.cell_row, player.cell_col) == (0, step)
 

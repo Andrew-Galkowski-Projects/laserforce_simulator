@@ -159,6 +159,8 @@ export type GameEventType =
   | 'team_elimination'
   | 'nuke_cancelled'
   | 'medic_reset'
+  // MECH-15: one per player at tick 0.
+  | 'game_start'
   // IMPORT-01: only an Imported round has these four.
   | 'team_hit'
   | 'base_hit'
@@ -181,7 +183,7 @@ export interface GameEvent {
 }
 
 /**
- * Every `event_type` a Round's log holds: the 16 `GameEvent.EVENT_TYPES` keys
+ * Every `event_type` a Round's log holds: the 17 `GameEvent.EVENT_TYPES` keys
  * plus the three emitted but unlisted ones. The `timeline/` vocabulary.
  */
 export type TimelineEventType = GameEventType | 'movement' | 'base_capture' | 'combo_resupply';

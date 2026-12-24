@@ -64,15 +64,23 @@ def build_playback_map(game_round: GameRound) -> dict | None:
     # TRUE route persisted in metadata["route"] (newly-simulated rounds); fall
     # back to a fresh A* reconstruction for older rounds that predate it.
     moves_by_player: dict[int, list] = defaultdict(list)
+    # MECH-15: the logged spawn Cell; rounds older than that event have none.
+    start_cells: dict[int, list[int]] = {}
     # (tick, event id) order; the per-player lists below keep it as-is.
     move_events = (
-        game_round.events.filter(event_type="movement").order_by("timestamp", "id")
+        game_round.events.filter(event_type__in=("movement", "game_start")).order_by(
+            "timestamp", "id"
+        )
         # GameEvent reads game_round_id on load; deferring it costs one query
         # per movement event.
-        .only("game_round_id", "actor_id", "timestamp", "metadata")
+        .only("game_round_id", "actor_id", "event_type", "timestamp", "metadata")
     )
     for ev in move_events:
         m = ev.metadata or {}
+        if ev.event_type == "game_start":
+            if m.get("cell_row") is not None:
+                start_cells[ev.actor_id] = [m["cell_row"], m["cell_col"]]
+            continue
         try:
             start = (m["start_row"], m["start_col"])
             end = (m["end_row"], m["end_col"])
@@ -93,7 +101,9 @@ def build_playback_map(game_round: GameRound) -> dict | None:
     players = []
     for ps in states:
         moves = moves_by_player.get(ps.player_id, [])
-        if moves:
+        if ps.player_id in start_cells:
+            spawn = start_cells[ps.player_id]
+        elif moves:
             spawn = list(moves[0][1])
         elif ps.cell_row is not None and ps.cell_col is not None:
             spawn = [ps.cell_row, ps.cell_col]

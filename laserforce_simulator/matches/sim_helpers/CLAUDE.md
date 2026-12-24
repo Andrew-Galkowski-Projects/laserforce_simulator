@@ -7,7 +7,7 @@ Helper modules for `BatchSimulator`, the sole engine. Mostly pure Python, Django
 This file is the **index**. Read the section a pointer names before touching that module.
 Paths are relative to the repo root.
 
-- GameEvent dict shape, the 15 event verbs, null-object log — `docs/agents/matches/sim-helpers.md#event_logpy`
+- GameEvent dict shape, the 16 event verbs, null-object log — `docs/agents/matches/sim-helpers.md#event_logpy`
 - `RoundContext`, the per-round mutable bundle — `docs/agents/matches/sim-helpers.md#round_contextpy`
 - life loss, `record_down`, medic-reset chain, nuke cancellation — `docs/agents/matches/sim-helpers.md#downpy`
 - Follow rule: Trails, Chases, `may_tag` (MECH-10) — `docs/agents/matches/sim-helpers.md#follow_rulepy`
@@ -17,10 +17,11 @@ Paths are relative to the repo root.
 - the Base run by the supports: the nuke and Tag-streak triggers (`start_on_nuke_fire`, `streak_roll`), `run_order`, staging, legs, the stay or return, the pair and its Resupply draws (`tick_draws`), the endings (`end_base_run`) (MECH-26) — `docs/agents/matches/sim-helpers.md#base_runpy`
 - scored positioning-goal draw, held goals, the tunable formula (MOVE-06+07) — `docs/agents/matches/sim-helpers.md#goal_scoringpy`
 - Player Modes: Mode state, switching triggers, goal rules, the teamwork closeness term, the weight nudge (MECH-07) — `docs/agents/matches/sim-helpers.md#modespy`
-- shot resolver, hit roll, follow-ups, reactions, Overwatch shot — `docs/agents/matches/sim-helpers.md#shotpy`
+- Pace: sprint or jog to the goal, the sprinter's missed sightings (SM5-08) — `docs/agents/matches/sim-helpers.md#pacepy`
+- shot resolver, Early shot (MECH-08), hit roll, follow-ups, reactions, Overwatch shot — `docs/agents/matches/sim-helpers.md#shotpy`
 - `PlayerState` fields, transient caches, uptime counters, baked stats — `docs/agents/matches/sim-helpers.md#player_statepy`
 - action weights, weight layout, role baselines, weight-safety rules, the Dodge and locked-response shares (`apply_dodge_share`, `apply_boost_share`) — `docs/agents/matches/sim-helpers.md#weightspy`
-- movement, A*, path and goal commitment, goal selection, memory — `docs/agents/matches/sim-helpers.md#pathfindingpy`
+- movement, A*, one player per cell (MOVE-05), path and goal commitment, goal selection, memory — `docs/agents/matches/sim-helpers.md#pathfindingpy`
 - Support-survival switches: target priority, hidden support cells, the Medic holding position, the Ammo hiding freely, teamwork call-outs (2026-11-06); CAL-03's permanent support rules (doubles window, idle trade, Ammo anchor, Medic back, HOLD `hold_allows`, the support link `medic_with_ammo`); CAL-04's visit pacing constants, Join and the Ammo leash, `SUPPORT_ROLES` / `partner_role` / `own_teammate` — `docs/agents/matches/sim-helpers.md#support_survivalpy`
 - CAL-03's Resupply visits (`visit_step`, the wait / go / at phases, the cooldown, partner follows), the 1-3 lives call-out, the backline position (#591); CAL-04's visit end reasons (`VisitEnd`), the Critical visit cooldown, Satisfied, the doubles counted on a visit, `is_critical`, `nearest_cell` / `manhattan` / `chebyshev` / `sees` — `docs/agents/matches/sim-helpers.md#resupply_visitpy`
 - Nuke arming: the 20 SP gate, the Commander hides while the fuse runs, the distance and enemy-3-hit-down gates (switches, off), no resupply while arming, the per-nuke SP bank draw, the after-Down boost (CAL #558, 2026-11-06/07) — `docs/agents/matches/sim-helpers.md#nuke_armingpy`

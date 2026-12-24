@@ -141,7 +141,6 @@ export interface LeagueAdvancedCreateInput {
   manager_team_name?: string;
   difficulty?: Difficulty;
   league_spread?: LeagueSpread;
-  season_name: string;
   /** `YYYY-MM-DD`. */
   start_date: string;
   num_teams: 4 | 8 | 12 | 16;

@@ -321,13 +321,7 @@ delay of 2-6 ticks; a teammate who sees the Commander and passes the communicati
 **Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
 cancel is possible.
 
-### SM5-08 · Sprint vs jog
-
-**Prio: Low.** No pace choice exists: cells per tick come only from speed
-(`sim_helpers/pathfinding.py`). Add one per goal: a sprint moves full speed with a lower chance
-of a memory update; a jog moves about 60% speed with full awareness. decision_making or
-game_awareness picks the pace. **Open questions:** which stat picks; whether stamina limits
-sprinting (MECH-11 also spends stamina).
+SM5-08 (Sprint vs jog) is **[DONE]**; see `PLAN-completed.md`.
 
 ### SM5-09 · Weight `overall_rating` by skill area
 
@@ -427,7 +421,7 @@ Mechanics items can run in parallel with Phase 8, because they don't touch the f
 items that add pages (RV-04, RES-05, HX-02) should wait for ANG-06, so they are built once, in
 Angular.
 
-- **Phase 3 — Simulation Mechanics:** MECH-08, MECH-11..MECH-15, MOVE-05, SIM-13, SIM-14,
+- **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
   CAL-01 (MECH-09, MOVE-10 and MECH-18 are scheduled above).
 - **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
@@ -710,16 +704,7 @@ it resets on a Down or loss of sight, which stats scale it, the real measure to 
 against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
 idle trade (P2) and MECH-18's re-engage rule.
 
-### MECH-08 · Reset-timing miss penalty
-
-Players currently have no notion of *when* a downed enemy will turn back on, so they cannot mistime a
-shot. Add behaviour where a player attempting to tag a reset target can fire **too early** — before
-the target reactivates — and waste the shot. The miss should fall out of imperfect timing rather than
-the existing hit-chance roll.
-
-**Open question:** which stats drive the timing estimate? Candidates already on the model —
-`game_awareness` (already gates the MECH-02 reset filter), `nuke_awareness`/reaction-style stats, and
-possibly a new dedicated stat. Resolve which stat(s) feed the early-fire probability before wiring.
+MECH-08 (Reset-timing miss penalty) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-09 · Reset re-tag action/goal
 
@@ -793,39 +778,9 @@ to encode:
 These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
 broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
 
-### MECH-15 · Persisted start-of-game (tick-0) state event
+MECH-15 (Persisted start-of-game (tick-0) state event) is **[DONE]**; see `PLAN-completed.md`.
 
-**Prio: Medium (found 2026-06-25).** The event log has no authoritative opening
-frame — it begins at the first action, so the replay/playback surfaces cannot show
-where players actually started or their initial resources. Add a **persisted tick-0
-`GameEvent`** (a new `event_type`, e.g. `game_start`, added to `EVENT_TYPES` via
-migration — the RV-02 `0027 AlterField` precedent) recording, for every player, their
-**spawn cell** and **initial resources** (lives / shots / special / missiles). Emitted
-via the `EventLog` / `flush_to_db` path so it lands on every save path. Gives
-round-playback and the LG-01i live-watch an authoritative opening state instead of
-reconstructing it. **Locked (grilled 2026-06-25):** persisted event, **not** a
-playback-only derivation. Pairs with the replay system but is logged for *all* rounds.
-
-MECH-16 (Missile spent twice on a hit) is **[DONE]**; see `PLAN-completed.md`.
-
-### MOVE-05 · Enforce cell occupancy (no two players end a tick on the same cell)
-
-**Prio: Medium (found 2026-06-25).** Players sometimes **end a tick on the same cell
-as another player**, which should be impossible. Enforce single-occupancy at the
-**destination** cell in the movement path (`BatchSimulator._move_player_in_memory` /
-`astar_advance_cached`, `sim_helpers/pathfinding.py`): a player may not finish an
-Advance on a cell already occupied by another player — claim/skip the occupied target
-and resolve to the nearest free cell along the committed route. **Open questions for
-its own grill:** hard block vs allow transient mid-Advance pass-through but forbid
-end-of-tick co-occupancy; whether occupancy is enemy-only or also same-team; tie-break
-when two players target the same free cell the same tick. Consumes/perturbs movement
-resolution → folds into the `CAL-01` re-baseline.
-
-MOVE-08 (Downed players move off) is **[DONE]**; see `PLAN-completed.md`.
-
-MOVE-06 (Goal-location noise to reduce balling-up) is **[DONE]**; see `PLAN-completed.md`.
-
-MOVE-07 (Varied pathing + action-choice sweep) is **[DONE]**; see `PLAN-completed.md`.
+MOVE-05 (Enforce cell occupancy) is **[DONE]**; see `PLAN-completed.md`.
 
 ### SIM-13 · Tick-native cooldowns on `PlayerRoundState`, plus a literal check
 

@@ -121,7 +121,6 @@ export class LeagueCreateAdvanced {
     league_name: [''],
     manager_team_name: [''],
     difficulty: ['medium' as Difficulty],
-    season_name: ['Season 1'],
     start_date: [today()],
     num_teams: [4 as TeamCount],
     number_of_conferences: [0 as ConferenceCount],

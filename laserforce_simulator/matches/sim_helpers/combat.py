@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal, Sequence
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, resupply_visit, support_survival
+from . import base_run, engagement, resupply_visit, support_survival
 from .downed_option import choose_resupply_trail, plan_is_live
 from .follow_rule import may_tag, round_map, start_trail
 from .map_context import _NEUTRAL_BASE_TYPES, comms_reach
@@ -531,6 +531,10 @@ def plan_action(
             target = choose_tag_target(
                 player, all_alive, second, movement_ctx, los_filter=_get_los_targets
             )
+        if target is None:
+            early = _early_shot_target(player, all_alive, second, movement_ctx)
+            if early is not None:
+                plans.append({"type": "early_shot", "actor": player, "target": early})
         if target and player.final_shots > 0:
             plans.append({"type": "tag", "actor": player, "target": target})
             if player.role == "scout" and player.special_active_until > second:
@@ -646,6 +650,36 @@ def plan_action(
         plans.append({"type": "hold", "actor": player})
 
     return plans
+
+
+def _early_shot_target(
+    player: Any, all_alive: list, second: float, movement_ctx: "MapContext | None"
+) -> Any:
+    """MECH-08: the Downed enemy in sight *player* fires at too early, or None.
+
+    A candidate turns Taggable within ``engagement.EARLY_SHOT_TICKS`` and the
+    Follow rule lets the player Tag it; the soonest one is watched. Draws one
+    roll (``early_shot_chance`` of game_awareness) and only with a candidate. Map
+    rounds only: a map-less one has no sight to wait on."""
+    if movement_ctx is None or player.final_shots <= 0:
+        return None
+    waiting = [
+        p
+        for p in all_alive
+        if p.team_color != player.team_color
+        and p.final_lives > 0
+        and p.last_downed_time is not None
+        and not p.is_taggable_at(second)
+        and p.is_taggable_at(second + engagement.EARLY_SHOT_TICKS)
+        and may_tag(player, p, second)
+    ]
+    waiting = _get_los_targets(player, waiting, movement_ctx)
+    if not waiting:
+        return None
+    target = min(waiting, key=lambda p: (p.last_downed_time, p.tag_id_key))
+    if random.random() >= engagement.early_shot_chance(player.game_awareness):
+        return None
+    return target
 
 
 def _shoot_back_target(player: Any, lockers: Sequence, second: float) -> Any:
