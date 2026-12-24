@@ -302,7 +302,8 @@ is public so the Launch code view sets the same cookie (DESK-01). A password cha
 An Account can link one Discord, one Google and (#645) one Steam identity: a **Linked identity**
 (GLOSSARY). Custom code on stdlib `urllib`, not `django-allauth`
 ([ADR-0052](../../docs/adr/0052-linked-identities-custom-oauth-and-openid-flow.md)). UX-03a built
-linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #643.
+linking, UX-03b Steam, UX-03d (#647) sign-in with a linked identity; sign-up through a provider
+follows in #648. Spec: #643.
 
 - **`LinkedIdentity`** (`models.py`): `user` (CASCADE, `related_name="linked_identities"`),
   `provider` (`PROVIDER_CHOICES`, in the fixed order `discord` / `google` / `steam`), `uid` (the
@@ -334,20 +335,26 @@ linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #6
 - **Linking services** (`linking.py`): `account_for(identity)`, `link_identity(user, identity)`
   (idempotent, refreshes `display_name`; `ProviderAlreadyLinked` for a second uid at a provider;
   `IdentityLinkedElsewhere` for another Account's identity, enforced by the `(provider, uid)`
-  constraint, so a race is refused the same way) and `unlink(user, provider)` (raises
+  constraint, so a race is refused the same way; when both hold, `IdentityLinkedElsewhere` wins)
+  and `unlink(user, provider)` (raises
   `LinkedIdentity.DoesNotExist`). **No matching by email anywhere** (decision 13).
 - **Flow state** (`oauth_flow.py`): `new_flow` signs `{provider, purpose, user, nonce}` with its
-  own salt (`STATE_SALT`, 600 s) and the nonce also goes in the httpOnly `oauth_nonce` cookie
-  (`Path=/api/accounts/oauth/`, `SameSite=Lax`, max-age 600, `Secure` under the refresh cookie's
-  rule). `read_state` raises `FlowExpired` unless the signature is good and fresh, the provider is
-  the path's, and the cookie holds the nonce.
+  own salt (`STATE_SALT`, 600 s); `purpose` is `link` (`user` = the caller) or `signin` (`user`
+  always `null`, also for a signed-in caller). The httpOnly `oauth_nonce` cookie holds
+  **`<purpose>.<nonce>`** (`Path=/api/accounts/oauth/`, `SameSite=Lax`, max-age 600, `Secure`
+  under the refresh cookie's rule); `split_nonce_cookie` splits it. `read_state` raises
+  `FlowExpired` unless the signature is good and fresh, the provider is the path's, and the
+  cookie's nonce part is the state's nonce. **The purpose part is an unsigned hint** read only
+  when the state cannot be trusted, to pick the landing screen: `link` lands on `/account`,
+  anything else (`signin`, no cookie, no dot, another word) on `/login`. It can choose only
+  between those two fixed paths.
 - **API** (`oauth_api_views.py`, routed in `api_urls.py`):
 
 | Method | Path | URL name | Behaviour |
 |---|---|---|---|
 | GET | `accounts/oauth/providers/` | `api_accounts_oauth_providers` | Anonymous. `[{"id", "name"}]` in `configured_providers()` order. |
-| POST | `accounts/oauth/<provider>/start/` | `api_accounts_oauth_start` | `AllowAny`. Binds `OAuthStartParamsForm` (`purpose`: only `link` until #647; `required` / `invalid_choice`). Unknown or unconfigured provider 404; `link` while anonymous 401. `{"url"}` plus the `oauth_nonce` cookie. |
-| GET | `accounts/oauth/<provider>/callback/` | `api_accounts_oauth_callback` | Anonymous, **no authentication class**: the Account comes from the state. Always a 302 to a fixed path, never a URL from the request: `/account?linked=<p>`, `/account?error=<code>&provider=<p>` (`expired`, `cancelled`, `provider`, `linked_elsewhere`, `already_linked`), `/login?error=expired` when the state's user is gone or inactive. Unknown or unconfigured provider 404. Always deletes `oauth_nonce`. The redirect URI is `request.build_absolute_uri(reverse(...))`, `https` behind Funnel. |
+| POST | `accounts/oauth/<provider>/start/` | `api_accounts_oauth_start` | `AllowAny`. Binds `OAuthStartParamsForm` (`purpose`: `link` / `signin`; `required` / `invalid_choice`). Checks provider (404), then the form (400), then `link` while anonymous (401). `signin` is anonymous. `{"url"}` plus the `oauth_nonce` cookie. |
+| GET | `accounts/oauth/<provider>/callback/` | `api_accounts_oauth_callback` | Anonymous, **no authentication class**: the Account comes from the state (link) or from `account_for(identity)` (sign-in). Always a 302 to a fixed path, never a URL from the request. **Link:** `/account?linked=<p>`, `/account?error=<code>&provider=<p>` (`cancelled`, `provider`, `linked_elsewhere`, `already_linked`), `/login?error=expired` when the state's user is gone or inactive. **Sign-in:** a linked active Account gets `set_refresh_cookie(response, RefreshToken.for_user(user))` and `/` (the Launch code's pattern; the SPA's start-up refresh signs in); an inactive one `/login?error=inactive&provider=<p>`; any provider failure `/login?error=<code>&provider=<p>`; **no Account linked `/login?error=not_linked&provider=<p>`, a placeholder that #648 replaces with sign-up.** Never matched by email (decision 13). **Untrusted state** (tampered, expired, other provider, nonce missing or different): `expired`, on `/account` when the cookie's hint is `link`, else on `/login`. Unknown or unconfigured provider 404. Always deletes `oauth_nonce`. The redirect URI is `request.build_absolute_uri(reverse(...))`, `https` behind Funnel. |
 | GET | `accounts/links/` | `api_accounts_links` | `[{"provider", "display_name", "linked_at"}]` of `request.user`, in provider order. |
 | DELETE | `accounts/links/<provider>/` | `api_accounts_link` | 204; no link there (or no such provider) 404 `not_found`. |
 
@@ -358,9 +365,13 @@ linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #6
   (default `""`) the same (`tests/test_oauth_settings.py`). Registration steps:
   `docs/self-hosting.md` *Sign in with Discord, Google or Steam*.
 - **SPA:** `/account` (`account/account-page/`, desktop-guarded) holds the Linked accounts card
-  (`account/linked-accounts/`); see [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md).
+  (`account/linked-accounts/`), and `/login` the `Sign in with <Name>` buttons; see
+  [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md).
 - Tests: `test_linking.py`, `test_providers.py`, `test_provider_steam.py`, `test_api_oauth.py`,
-  `test_oauth_settings.py`.
+  `test_oauth_settings.py`. In `test_api_oauth.py` the callback's hostile inputs run once per
+  purpose: `_HostileCallback` and `_SteamCallback` (`__test__ = False`) hold them, and a
+  `link` and a `signin` subclass each run them (`SigninCallbackHostileTests` links the
+  identities first, so a leak would sign someone in; none may set `refresh_token`).
 
 ## Stamping — where `manager` is set
 

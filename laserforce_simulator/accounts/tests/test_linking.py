@@ -126,6 +126,18 @@ class LinkIdentityTests(_Base):
             list(LinkedIdentity.objects.values_list("uid", flat=True)), ["1001"]
         )
 
+    def test_both_guards_at_once_is_linked_elsewhere(self) -> None:
+        # #647 gap (a): Bob holds the identity AND Alice has another uid at
+        # that provider. "Someone else has it" wins over "unlink yours first".
+        link_identity(self.bob, _identity(uid="1001"))
+        link_identity(self.alice, _identity(uid="2002"))
+        with self.assertRaises(IdentityLinkedElsewhere):
+            link_identity(self.alice, _identity(uid="1001"))
+        self.assertEqual(
+            sorted(LinkedIdentity.objects.values_list("user__email", "uid")),
+            [("alice@example.com", "2002"), ("bob@example.com", "1001")],
+        )
+
     def test_another_provider_links_beside_the_first(self) -> None:
         link_identity(self.alice, _identity(provider="discord"))
         link_identity(self.alice, _identity(provider="google"))

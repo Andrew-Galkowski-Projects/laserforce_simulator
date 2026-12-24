@@ -2,8 +2,9 @@
 that started it.
 
 The start endpoint signs a ``state`` of ``{provider, purpose, user, nonce}``
-(10 minutes) and puts the same random nonce in the httpOnly ``oauth_nonce``
-cookie. The callback accepts the state only when its signature is good and
+(10 minutes) and puts ``<purpose>.<nonce>`` in the httpOnly ``oauth_nonce``
+cookie (#647: the purpose part picks the landing screen when the state cannot
+be trusted). The callback accepts the state only when its signature is good and
 fresh, its provider is the path's, and the cookie holds its nonce. A link
 started in one browser therefore cannot be finished in another: someone who
 sends a victim their own start URL gets nothing.
@@ -22,6 +23,8 @@ STATE_SALT = "accounts.oauth.state"
 STATE_MAX_AGE = 600
 NONCE_COOKIE = "oauth_nonce"
 OAUTH_COOKIE_PATH = "/api/accounts/oauth/"
+PURPOSE_LINK = "link"
+PURPOSE_SIGNIN = "signin"
 
 
 class FlowState(TypedDict):
@@ -63,15 +66,29 @@ def read_state(token: str | None, provider: str, nonce: str | None) -> FlowState
     return state  # type: ignore[return-value]
 
 
+def split_nonce_cookie(raw: str | None) -> tuple[str | None, str | None]:
+    """``(purpose hint, nonce)`` from the cookie's ``<purpose>.<nonce>``.
+
+    Both are ``None`` for no cookie or one with no dot. The hint is unsigned:
+    the callback only compares it with ``link`` to pick which of the two fixed
+    landing paths an untrusted state goes to. The nonce is what ``read_state``
+    checks. A nonce never holds a dot (``token_urlsafe``).
+    """
+    if not raw or "." not in raw:
+        return None, None
+    hint, nonce = raw.split(".", 1)
+    return hint, (nonce or None)
+
+
 def _secure() -> bool:
     # The refresh cookie's rule (accounts/token_api_views.py).
     return bool(settings.REFRESH_COOKIE_SECURE and not settings.DEBUG)
 
 
-def set_nonce_cookie(response: HttpResponseBase, nonce: str) -> None:
+def set_nonce_cookie(response: HttpResponseBase, purpose: str, nonce: str) -> None:
     response.set_cookie(
         NONCE_COOKIE,
-        nonce,
+        f"{purpose}.{nonce}",
         max_age=STATE_MAX_AGE,
         path=OAUTH_COOKIE_PATH,
         secure=_secure(),

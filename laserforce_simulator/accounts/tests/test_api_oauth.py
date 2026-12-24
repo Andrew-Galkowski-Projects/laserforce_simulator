@@ -1,7 +1,8 @@
-"""UX-03a (spec #643): the linking API.
+"""UX-03a / UX-03d (spec #643): the linking and provider sign-in API.
 
-``GET oauth/providers/``, ``POST oauth/<provider>/start/`` (``purpose=link``),
-``GET oauth/<provider>/callback/`` and ``GET`` / ``DELETE links/``, through
+``GET oauth/providers/``, ``POST oauth/<provider>/start/`` (``link`` /
+``signin``), ``GET oauth/<provider>/callback/`` and ``GET`` / ``DELETE
+links/``, through
 ``APIClient``. The only fake is the network (``FakeNetwork``) and the
 credentials (``with_providers``).
 
@@ -27,6 +28,7 @@ from accounts.oauth_flow import NONCE_COOKIE, STATE_SALT
 from accounts.tests.provider_fakes import (
     DISCORD_TOKEN_URL,
     DISCORD_USER,
+    GOOGLE_USER,
     STEAM_ID,
     STEAM_LOGIN_URL,
     FakeNetwork,
@@ -44,7 +46,8 @@ from accounts.token_api_views import REFRESH_COOKIE_NAME
 
 PROVIDERS_URL = reverse("api_accounts_oauth_providers")
 LINKS_URL = reverse("api_accounts_links")
-DISCORD_UID = DISCORD_USER["id"]
+DISCORD_UID = str(DISCORD_USER["id"])
+GOOGLE_EMAIL = str(GOOGLE_USER["email"])
 
 
 def start_url(provider: str) -> str:
@@ -123,16 +126,18 @@ class StartTests(_Base):
             ["http://testserver/api/accounts/oauth/discord/callback/"],
         )
         state = signing.loads(query["state"][0], salt=STATE_SALT, max_age=600)
-        nonce = response.cookies[NONCE_COOKIE].value
         self.assertEqual(
             state,
             {
                 "provider": "discord",
                 "purpose": "link",
                 "user": self.user.pk,
-                "nonce": nonce,
+                "nonce": state["nonce"],
             },
         )
+        # #647: the cookie is `<purpose>.<nonce>`, so an untrusted state still
+        # knows which screen to land on.
+        self.assertEqual(response.cookies[NONCE_COOKIE].value, f"link.{state['nonce']}")
 
     @override_settings(ALLOWED_HOSTS=["lf.example"])
     def test_the_redirect_uri_is_https_behind_the_proxy(self) -> None:
@@ -184,10 +189,36 @@ class StartTests(_Base):
         self.assertEqual(response.json()["errors"][0]["field"], "purpose")
         self.assertEqual(_codes(response), ["required"])
 
-    def test_signin_is_not_a_purpose_yet(self) -> None:
+    def _state(self, response: Any) -> Any:
+        query = parse_qs(urlsplit(response.json()["data"]["url"]).query)
+        return signing.loads(query["state"][0], salt=STATE_SALT, max_age=600)
+
+    def test_signin_starts_anonymously_with_no_user(self) -> None:
+        response = APIClient().post(
+            start_url("discord"), {"purpose": "signin"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200)
+        state = self._state(response)
+        self.assertEqual((state["purpose"], state["user"]), ("signin", None))
+        self.assertEqual(
+            response.cookies[NONCE_COOKIE].value, f"signin.{state['nonce']}"
+        )
+
+    def test_a_signed_in_signin_start_still_has_no_user(self) -> None:
         response = self._start(purpose="signin")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(self._state(response)["user"])
+
+    def test_an_unknown_purpose_is_invalid_choice(self) -> None:
+        response = self._start(purpose="admin")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(_codes(response), ["invalid_choice"])
+
+    def test_an_anonymous_unknown_purpose_is_400_not_401(self) -> None:
+        response = APIClient().post(
+            start_url("discord"), {"purpose": "admin"}, format="json"
+        )
+        self.assertEqual(response.status_code, 400)
 
     def test_an_unknown_provider_is_404(self) -> None:
         response = self._start("myspace")
@@ -293,103 +324,6 @@ class CallbackTests(_Base):
         self._assert_redirect(response, "/account?linked=discord")
         self.assertEqual(LinkedIdentity.objects.count(), 1)
 
-    # hostile inputs: the state and the nonce
-
-    def _assert_expired(self, response: Any, provider: str = "discord") -> None:
-        self._assert_redirect(response, f"/account?error=expired&provider={provider}")
-        self._assert_nothing_linked(response)
-        self._assert_nonce_deleted(response)
-        self.assertEqual(self.network.calls, [])
-
-    def test_a_tampered_state_is_expired(self) -> None:
-        state = self._start()
-        tampered = state[:-1] + ("A" if state[-1] != "A" else "B")
-        self._assert_expired(self._callback(code="c", state=tampered))
-
-    def test_a_state_signed_by_another_salt_is_expired(self) -> None:
-        self._start()
-        nonce = self.api.cookies[NONCE_COOKIE].value
-        forged = signing.dumps(
-            {
-                "provider": "discord",
-                "purpose": "link",
-                "user": self.user.pk,
-                "nonce": nonce,
-            }
-        )
-        self._assert_expired(self._callback(code="c", state=forged))
-
-    def test_a_state_older_than_ten_minutes_is_expired(self) -> None:
-        state = self._start()
-        later = time.time() + 601
-        with mock.patch("django.core.signing.time.time", return_value=later):
-            response = self._callback(code="c", state=state)
-        self._assert_expired(response)
-
-    def test_a_state_just_inside_ten_minutes_is_accepted(self) -> None:
-        state = self._start()
-        later = time.time() + 590
-        with mock.patch("django.core.signing.time.time", return_value=later):
-            response = self._callback(code="c", state=state)
-        self._assert_redirect(response, "/account?linked=discord")
-
-    def test_a_state_for_another_provider_is_expired(self) -> None:
-        state = self._start("discord")
-        self._assert_expired(
-            self._callback("google", code="c", state=state), provider="google"
-        )
-
-    def test_no_nonce_cookie_is_expired(self) -> None:
-        state = self._start()
-        del self.api.cookies[NONCE_COOKIE]
-        self._assert_expired(self._callback(code="c", state=state))
-
-    def test_a_nonce_cookie_that_differs_is_expired(self) -> None:
-        state = self._start()
-        self.api.cookies[NONCE_COOKIE] = "someone-elses-nonce"
-        self._assert_expired(self._callback(code="c", state=state))
-
-    def test_a_nonce_cookie_from_an_older_start_is_expired(self) -> None:
-        # Two starts: the cookie holds the second nonce, the first state fails.
-        first = self._start()
-        self._start()
-        self._assert_expired(self._callback(code="c", state=first))
-
-    def test_no_state_is_expired(self) -> None:
-        self._start()
-        self._assert_expired(self._callback(code="c"))
-
-    # hostile inputs: the provider's answer
-
-    def test_access_denied_is_cancelled(self) -> None:
-        response = self._callback(error="access_denied", state=self._start())
-        self._assert_redirect(response, "/account?error=cancelled&provider=discord")
-        self._assert_nothing_linked(response)
-        self._assert_nonce_deleted(response)
-
-    def test_a_token_exchange_400_is_provider(self) -> None:
-        self.network.replies[("POST", DISCORD_TOKEN_URL)] = http_error(
-            DISCORD_TOKEN_URL
-        )
-        response = self._callback(code="c", state=self._start())
-        self._assert_redirect(response, "/account?error=provider&provider=discord")
-        self._assert_nothing_linked(response)
-        self._assert_nonce_deleted(response)
-
-    def test_next_and_a_url_in_the_request_are_ignored(self) -> None:
-        response = self._callback(
-            code="c",
-            state=self._start(),
-            next="https://evil.example",
-            return_to="https://evil.example/x",
-            redirect_uri="https://evil.example/cb",
-        )
-        self._assert_redirect(response, "/account?linked=discord")
-
-    def test_next_is_ignored_on_a_failure_too(self) -> None:
-        response = self._callback(code="c", next="https://evil.example")
-        self._assert_redirect(response, "/account?error=expired&provider=discord")
-
     # the linking guards
 
     def test_an_identity_on_another_account_is_linked_elsewhere(self) -> None:
@@ -437,6 +371,323 @@ class CallbackTests(_Base):
         self.assertEqual(self._callback(code="c").status_code, 404)
 
 
+# --- callback hostile inputs, once per purpose (#644, #647) -----------------
+
+
+@with_providers
+class _HostileCallback(_Base):
+    """Each test fails one condition alone. Run for ``link`` and ``signin``.
+
+    For ``signin`` the identities are linked to ``self.user`` up front, so a
+    callback that let any of these through would sign someone in: no test may
+    see a refresh cookie or a new link.
+    """
+
+    __test__ = False
+    PURPOSE = ""
+    FAILURE_PATH = ""
+    SUCCESS = {"discord": "", "google": ""}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.browser = self.api
+
+    def _start(self, provider: str = "discord") -> str:
+        response = self.browser.post(
+            start_url(provider), {"purpose": self.PURPOSE}, format="json"
+        )
+        assert response.status_code == 200, response.content
+        return parse_qs(urlsplit(response.json()["data"]["url"]).query)["state"][0]
+
+    def _callback(self, provider: str = "discord", **params: str) -> Any:
+        return self.browser.get(callback_url(provider), params)
+
+    def _links(self) -> list[tuple[int, str, str]]:
+        return list(LinkedIdentity.objects.values_list("user", "provider", "uid"))
+
+    def _assert_refused(
+        self, response: Any, code: str, provider: str = "discord", path: str = ""
+    ) -> None:
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            f"{path or self.FAILURE_PATH}?error={code}&provider={provider}",
+        )
+        self.assertEqual(self._links(), self.links_before)
+        self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
+        self.assertEqual(response.cookies[NONCE_COOKIE].value, "")
+
+    def _assert_expired(self, response: Any, provider: str = "discord") -> None:
+        self._assert_refused(response, "expired", provider)
+        self.assertEqual(self.network.calls, [])
+
+    # the state and the nonce
+
+    def test_a_tampered_state_is_expired(self) -> None:
+        state = self._start()
+        tampered = state[:-1] + ("A" if state[-1] != "A" else "B")
+        self._assert_expired(self._callback(code="c", state=tampered))
+
+    def test_a_state_signed_by_another_salt_is_expired(self) -> None:
+        self._start()
+        nonce = self.browser.cookies[NONCE_COOKIE].value.split(".", 1)[1]
+        forged = signing.dumps(
+            {
+                "provider": "discord",
+                "purpose": self.PURPOSE,
+                "user": self.user.pk,
+                "nonce": nonce,
+            }
+        )
+        self._assert_expired(self._callback(code="c", state=forged))
+
+    def test_a_state_older_than_ten_minutes_is_expired(self) -> None:
+        state = self._start()
+        later = time.time() + 601
+        with mock.patch("django.core.signing.time.time", return_value=later):
+            response = self._callback(code="c", state=state)
+        self._assert_expired(response)
+
+    def test_a_state_just_inside_ten_minutes_is_accepted(self) -> None:
+        state = self._start()
+        later = time.time() + 590
+        with mock.patch("django.core.signing.time.time", return_value=later):
+            response = self._callback(code="c", state=state)
+        self.assertEqual(response["Location"], self.SUCCESS["discord"])
+
+    def test_a_state_for_another_provider_is_expired(self) -> None:
+        state = self._start("discord")
+        self._assert_expired(
+            self._callback("google", code="c", state=state), provider="google"
+        )
+
+    def test_no_nonce_cookie_is_expired_on_the_login_screen(self) -> None:
+        # No cookie, no purpose hint: the sign-in screen, whatever the state.
+        state = self._start()
+        del self.browser.cookies[NONCE_COOKIE]
+        response = self._callback(code="c", state=state)
+        self._assert_refused(response, "expired", path="/login")
+
+    def test_a_nonce_cookie_that_differs_is_expired(self) -> None:
+        state = self._start()
+        self.browser.cookies[NONCE_COOKIE] = f"{self.PURPOSE}.someone-elses-nonce"
+        self._assert_expired(self._callback(code="c", state=state))
+
+    def test_a_nonce_cookie_from_an_older_start_is_expired(self) -> None:
+        # Two starts: the cookie holds the second nonce, the first state fails.
+        first = self._start()
+        self._start()
+        self._assert_expired(self._callback(code="c", state=first))
+
+    def test_no_state_is_expired(self) -> None:
+        self._start()
+        self._assert_expired(self._callback(code="c"))
+
+    # the provider's answer
+
+    def test_access_denied_is_cancelled(self) -> None:
+        response = self._callback(error="access_denied", state=self._start())
+        self._assert_refused(response, "cancelled")
+
+    def test_a_token_exchange_400_is_provider(self) -> None:
+        self.network.replies[("POST", DISCORD_TOKEN_URL)] = http_error(
+            DISCORD_TOKEN_URL
+        )
+        response = self._callback(code="c", state=self._start())
+        self._assert_refused(response, "provider")
+
+    # the redirect target is fixed
+
+    def test_next_and_a_url_in_the_request_are_ignored(self) -> None:
+        response = self._callback(
+            code="c",
+            state=self._start(),
+            next="https://evil.example",
+            return_to="https://evil.example/x",
+            redirect_uri="https://evil.example/cb",
+        )
+        self.assertEqual(response["Location"], self.SUCCESS["discord"])
+
+    def test_next_is_ignored_on_a_failure_too(self) -> None:
+        self._start()
+        response = self._callback(code="c", next="https://evil.example")
+        self._assert_expired(response)
+
+
+class LinkCallbackHostileTests(_HostileCallback):
+    __test__ = True
+    PURPOSE = "link"
+    FAILURE_PATH = "/account"
+    SUCCESS = {"discord": "/account?linked=discord", "google": "/account?linked=google"}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.links_before: list[tuple[int, str, str]] = []
+
+
+class SigninCallbackHostileTests(_HostileCallback):
+    __test__ = True
+    PURPOSE = "signin"
+    FAILURE_PATH = "/login"
+    SUCCESS = {"discord": "/", "google": "/"}
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.browser = APIClient()
+        LinkedIdentity.objects.create(
+            user=self.user, provider="discord", uid=DISCORD_UID
+        )
+        LinkedIdentity.objects.create(
+            user=self.user, provider="google", uid=GOOGLE_USER["sub"]
+        )
+        self.links_before = self._links()
+
+
+@with_providers
+class UntrustedLandingTests(_Base):
+    """The cookie's purpose part only picks one of the two fixed paths."""
+
+    def _callback_with_cookie(self, value: str) -> Any:
+        browser = APIClient()
+        browser.cookies[NONCE_COOKIE] = value
+        return browser.get(callback_url("discord"), {"code": "c", "state": "bad"})
+
+    def test_a_link_hint_lands_on_the_account_screen(self) -> None:
+        response = self._callback_with_cookie("link.n")
+        self.assertEqual(
+            response["Location"], "/account?error=expired&provider=discord"
+        )
+
+    def test_a_signin_hint_lands_on_the_login_screen(self) -> None:
+        response = self._callback_with_cookie("signin.n")
+        self.assertEqual(response["Location"], "/login?error=expired&provider=discord")
+
+    def test_a_garbled_cookie_lands_on_the_login_screen(self) -> None:
+        for value in ("garbage", "admin.n", "https://evil.example/.n", ".n", "link"):
+            with self.subTest(value=value):
+                response = self._callback_with_cookie(value)
+                self.assertEqual(
+                    response["Location"], "/login?error=expired&provider=discord"
+                )
+                self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
+
+
+# --- sign-in (UX-03d, #647) ------------------------------------------------
+
+
+@with_providers
+class SigninCallbackTests(_Base):
+    """``purpose=signin``: the browser is anonymous from start to callback."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.browser = APIClient()
+
+    def _start(self, provider: str = "discord") -> str:
+        response = self.browser.post(
+            start_url(provider), {"purpose": "signin"}, format="json"
+        )
+        assert response.status_code == 200, response.content
+        return parse_qs(urlsplit(response.json()["data"]["url"]).query)["state"][0]
+
+    def _callback(self, provider: str = "discord", **params: str) -> Any:
+        return self.browser.get(callback_url(provider), params)
+
+    def _link(
+        self, user: User, provider: str = "discord", uid: str = DISCORD_UID
+    ) -> LinkedIdentity:
+        return LinkedIdentity.objects.create(user=user, provider=provider, uid=uid)
+
+    def _assert_refused(self, response: Any, location: str) -> None:
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], location)
+        self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
+
+    def test_a_linked_account_is_signed_in_and_lands_home(self) -> None:
+        self._link(self.user)
+        response = self._callback(code="c", state=self._start())
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/")
+        cookie = response.cookies[REFRESH_COOKIE_NAME]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["path"], "/api/token/")
+        self.assertEqual(response.cookies[NONCE_COOKIE].value, "")
+
+    def test_the_refresh_cookie_refreshes_into_the_linked_account(self) -> None:
+        self._link(self.user)
+        cookie = self._callback(code="c", state=self._start()).cookies[
+            REFRESH_COOKIE_NAME
+        ]
+        client = APIClient()
+        client.cookies[REFRESH_COOKIE_NAME] = cookie.value
+        refreshed = client.post(reverse("api_token_refresh"))
+        self.assertEqual(refreshed.status_code, 200, refreshed.content)
+        access = refreshed.json()["data"]["access"]
+        me = APIClient().get(
+            reverse("api_accounts_me"), HTTP_AUTHORIZATION=f"Bearer {access}"
+        )
+        self.assertEqual(me.json()["data"]["email"], self.user.email)
+
+    def test_signing_in_writes_no_link(self) -> None:
+        self._link(self.user)
+        self._callback(code="c", state=self._start())
+        self.assertEqual(LinkedIdentity.objects.count(), 1)
+
+    def test_a_linked_inactive_account_is_refused(self) -> None:
+        self._link(self.user)
+        User.objects.filter(pk=self.user.pk).update(is_active=False)
+        response = self._callback(code="c", state=self._start())
+        self._assert_refused(response, "/login?error=inactive&provider=discord")
+
+    def test_an_identity_no_account_linked_is_not_linked(self) -> None:
+        # Until #648 turns this branch into sign-up.
+        self._link(self.other, uid="someone-else")
+        response = self._callback(code="c", state=self._start())
+        self._assert_refused(response, "/login?error=not_linked&provider=discord")
+        self.assertFalse(User.objects.filter(email=DISCORD_USER["email"]).exists())
+
+    def test_a_matching_verified_email_signs_nobody_in(self) -> None:
+        # Decision 13: an Account owns an identity only by linking it.
+        User.objects.create_user(GOOGLE_EMAIL, "pw-gee-1")
+        response = self._callback("google", code="g", state=self._start("google"))
+        self._assert_refused(response, "/login?error=not_linked&provider=google")
+        self.assertFalse(LinkedIdentity.objects.exists())
+
+    def test_a_provider_failure_lands_on_login(self) -> None:
+        self._link(self.user)
+        self.network.replies[("POST", DISCORD_TOKEN_URL)] = http_error(
+            DISCORD_TOKEN_URL
+        )
+        response = self._callback(code="c", state=self._start())
+        self._assert_refused(response, "/login?error=provider&provider=discord")
+
+    def test_a_cancel_lands_on_login(self) -> None:
+        self._link(self.user)
+        response = self._callback(error="access_denied", state=self._start())
+        self._assert_refused(response, "/login?error=cancelled&provider=discord")
+
+    def test_a_signed_in_start_signs_in_the_linked_account_not_the_caller(
+        self,
+    ) -> None:
+        self._link(self.other)
+        self.browser.force_authenticate(self.user)
+        state = self._start()
+        nonce = self.browser.cookies[NONCE_COOKIE].value
+        self.browser.force_authenticate(None)  # also drops the client's cookies
+        self.browser.cookies[NONCE_COOKIE] = nonce
+        response = self._callback(code="c", state=state)
+        self.assertEqual(response["Location"], "/")
+        client = APIClient()
+        client.cookies[REFRESH_COOKIE_NAME] = response.cookies[
+            REFRESH_COOKIE_NAME
+        ].value
+        access = client.post(reverse("api_token_refresh")).json()["data"]["access"]
+        me = APIClient().get(
+            reverse("api_accounts_me"), HTTP_AUTHORIZATION=f"Bearer {access}"
+        )
+        self.assertEqual(me.json()["data"]["email"], self.other.email)
+
+
 # --- Steam (UX-03b, #645) --------------------------------------------------
 
 STEAM_CALLBACK = "http://testserver/api/accounts/oauth/steam/callback/"
@@ -444,27 +695,44 @@ STEAM_CALLBACK = "http://testserver/api/accounts/oauth/steam/callback/"
 
 @with_providers
 @override_settings(STEAM_LINKING=True, STEAM_WEB_API_KEY="")
-class SteamCallbackTests(_Base):
-    """The whole round trip: start, Steam's redirect back, the callback."""
+class _SteamCallback(_Base):
+    """The whole round trip: start, Steam's redirect back, the callback.
+
+    Run for ``link`` and ``signin`` (#647), like ``_HostileCallback``.
+    """
+
+    __test__ = False
+    PURPOSE = ""
+    FAILURE_PATH = ""
+    SUCCESS = ""
 
     def setUp(self) -> None:
         super().setUp()
         self.network.replies.update(steam_replies())
+        self.browser = self.api
+        self.links_before: list[tuple[int, str, str]] = []
+
+    def _links(self) -> list[tuple[int, str, str]]:
+        return list(LinkedIdentity.objects.values_list("user", "provider", "uid"))
 
     def _return_to(self) -> str:
-        """Start a Steam link; the ``openid.return_to`` Steam is sent to."""
-        response = self.api.post(start_url("steam"), {"purpose": "link"}, format="json")
+        """Start a Steam round trip; the ``openid.return_to`` Steam is sent to."""
+        response = self.browser.post(
+            start_url("steam"), {"purpose": self.PURPOSE}, format="json"
+        )
         assert response.status_code == 200, response.content
         query = parse_qs(urlsplit(response.json()["data"]["url"]).query)
         return query["openid.return_to"][0]
 
     def _callback(self, params: dict[str, str]) -> Any:
-        return self.api.get(callback_url("steam"), params)
+        return self.browser.get(callback_url("steam"), params)
 
     def _assert_refused(self, response: Any, code: str = "provider") -> None:
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], f"/account?error={code}&provider=steam")
-        self.assertFalse(LinkedIdentity.objects.exists())
+        self.assertEqual(
+            response["Location"], f"{self.FAILURE_PATH}?error={code}&provider=steam"
+        )
+        self.assertEqual(self._links(), self.links_before)
         self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
 
     def test_steam_is_listed(self) -> None:
@@ -475,34 +743,10 @@ class SteamCallbackTests(_Base):
         return_to = self._return_to()
         self.assertTrue(return_to.startswith(f"{STEAM_CALLBACK}?state="))
 
-    def test_links_the_steam_id(self) -> None:
+    def test_the_right_answer_succeeds(self) -> None:
+        # The control for the refusals below: only their one change differs.
         response = self._callback(steam_params(self._return_to()))
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response["Location"], "/account?linked=steam")
-        link = LinkedIdentity.objects.get()
-        self.assertEqual(
-            (link.user, link.provider, link.uid, link.display_name),
-            (self.user, "steam", STEAM_ID, STEAM_ID),
-        )
-        check = self.network.calls[-1]
-        self.assertEqual((check["method"], check["url"]), ("POST", STEAM_LOGIN_URL))
-        self.assertEqual(check["data"]["openid.mode"], "check_authentication")
-        self.assertNotIn("state", check["data"])
-
-    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
-    def test_links_with_the_persona_name(self) -> None:
-        self.network.replies[("GET", steam_summaries_url())] = persona("Gabe")
-        self._callback(steam_params(self._return_to()))
-        self.assertEqual(LinkedIdentity.objects.get().display_name, "Gabe")
-
-    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
-    def test_a_persona_failure_still_links_with_the_steam_id(self) -> None:
-        self.network.replies[("GET", steam_summaries_url())] = http_error(
-            steam_summaries_url(), 500
-        )
-        response = self._callback(steam_params(self._return_to()))
-        self.assertEqual(response["Location"], "/account?linked=steam")
-        self.assertEqual(LinkedIdentity.objects.get().display_name, STEAM_ID)
+        self.assertEqual(response["Location"], self.SUCCESS)
 
     # hostile inputs, one condition each
 
@@ -545,6 +789,62 @@ class SteamCallbackTests(_Base):
     def test_steam_switched_off_is_404(self) -> None:
         response = self.api.get(callback_url("steam"), {"state": "s"})
         self.assertEqual(response.status_code, 404)
+
+
+class SteamCallbackTests(_SteamCallback):
+    __test__ = True
+    PURPOSE = "link"
+    FAILURE_PATH = "/account"
+    SUCCESS = "/account?linked=steam"
+
+    def test_links_the_steam_id(self) -> None:
+        response = self._callback(steam_params(self._return_to()))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/account?linked=steam")
+        link = LinkedIdentity.objects.get()
+        self.assertEqual(
+            (link.user, link.provider, link.uid, link.display_name),
+            (self.user, "steam", STEAM_ID, STEAM_ID),
+        )
+        check = self.network.calls[-1]
+        self.assertEqual((check["method"], check["url"]), ("POST", STEAM_LOGIN_URL))
+        self.assertEqual(check["data"]["openid.mode"], "check_authentication")
+        self.assertNotIn("state", check["data"])
+
+    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
+    def test_links_with_the_persona_name(self) -> None:
+        self.network.replies[("GET", steam_summaries_url())] = persona("Gabe")
+        self._callback(steam_params(self._return_to()))
+        self.assertEqual(LinkedIdentity.objects.get().display_name, "Gabe")
+
+    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
+    def test_a_persona_failure_still_links_with_the_steam_id(self) -> None:
+        self.network.replies[("GET", steam_summaries_url())] = http_error(
+            steam_summaries_url(), 500
+        )
+        response = self._callback(steam_params(self._return_to()))
+        self.assertEqual(response["Location"], "/account?linked=steam")
+        self.assertEqual(LinkedIdentity.objects.get().display_name, STEAM_ID)
+
+
+class SteamSigninCallbackTests(_SteamCallback):
+    """Steam sign-in; the SteamID64 is linked to ``self.user`` up front."""
+
+    __test__ = True
+    PURPOSE = "signin"
+    FAILURE_PATH = "/login"
+    SUCCESS = "/"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.browser = APIClient()
+        LinkedIdentity.objects.create(user=self.user, provider="steam", uid=STEAM_ID)
+        self.links_before = self._links()
+
+    def test_signs_in_with_a_refresh_cookie(self) -> None:
+        response = self._callback(steam_params(self._return_to()))
+        self.assertEqual(response["Location"], "/")
+        self.assertIn(REFRESH_COOKIE_NAME, response.cookies)
 
 
 # --- links -----------------------------------------------------------------
