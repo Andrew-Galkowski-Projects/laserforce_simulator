@@ -140,6 +140,45 @@ class Invite(models.Model):
         return self.uses_left > 0 and not self.is_expired
 
 
+class LinkedIdentity(models.Model):
+    """UX-03 (ADR-0052) - an identity at Discord, Google or Steam that this
+    Account has linked. It can sign the Account in, and the Account can unlink
+    it again.
+
+    ``uid`` is the provider's stable id (Discord user id, Google ``sub``,
+    SteamID64). One identity belongs to one Account, and an Account has at most
+    one identity per provider. No provider tokens are stored. There is no
+    ``manager`` column: a row is only ever reached through ``request.user``.
+    """
+
+    PROVIDER_CHOICES = [
+        ("discord", "Discord"),
+        ("google", "Google"),
+        ("steam", "Steam"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="linked_identities"
+    )
+    provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES)
+    uid = models.CharField(max_length=64)
+    display_name = models.CharField(max_length=255, blank=True)
+    linked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "uid"], name="linkedidentity_provider_uid"
+            ),
+            models.UniqueConstraint(
+                fields=["user", "provider"], name="linkedidentity_user_provider"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} on {self.get_provider_display()}"
+
+
 class InviteRedemption(models.Model):
     """One Account created through an ``Invite``. ``user`` goes NULL when that
     Account is deleted; the row stays, as the record of a use spent."""

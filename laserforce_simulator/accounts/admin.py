@@ -8,7 +8,7 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.http import HttpRequest, HttpResponse
 from django.utils.html import format_html
 
-from .models import Invite, InviteRedemption, User
+from .models import Invite, InviteRedemption, LinkedIdentity, User
 
 
 @admin.register(User)
@@ -45,6 +45,17 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(LinkedIdentity)
+class LinkedIdentityAdmin(admin.ModelAdmin):
+    """UX-03 - every Account's Linked identities. Deleting a row unlinks it."""
+
+    list_display = ("user", "provider", "display_name", "uid", "linked_at")
+    list_filter = ("provider",)
+    search_fields = ("user__email", "display_name", "uid")
+    readonly_fields = ("linked_at",)
+    list_select_related = ("user",)
 
 
 class InviteRedemptionInline(admin.TabularInline):
