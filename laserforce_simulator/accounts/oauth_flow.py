@@ -19,9 +19,14 @@ from django.conf import settings
 from django.core import signing
 from django.http.response import HttpResponseBase
 
+from .providers import ProviderIdentity
+
 STATE_SALT = "accounts.oauth.state"
 STATE_MAX_AGE = 600
 NONCE_COOKIE = "oauth_nonce"
+PENDING_SALT = "accounts.oauth.pending"
+PENDING_MAX_AGE = 900
+PENDING_COOKIE = "oauth_pending"
 OAUTH_COOKIE_PATH = "/api/accounts/oauth/"
 PURPOSE_LINK = "link"
 PURPOSE_SIGNIN = "signin"
@@ -99,3 +104,55 @@ def set_nonce_cookie(response: HttpResponseBase, purpose: str, nonce: str) -> No
 
 def delete_nonce_cookie(response: HttpResponseBase) -> None:
     response.delete_cookie(NONCE_COOKIE, path=OAUTH_COOKIE_PATH, samesite="Lax")
+
+
+# --- the pending sign-up (#648) ---------------------------------------------
+#
+# A sign-in callback whose identity no Account has linked writes nothing to the
+# database: it signs the identity into the httpOnly ``oauth_pending`` cookie
+# (15 minutes), and ``complete/`` makes the Account from it.
+
+
+def set_pending_cookie(response: HttpResponseBase, identity: ProviderIdentity) -> None:
+    token = signing.dumps(
+        {
+            "provider": identity.provider,
+            "uid": identity.uid,
+            "display_name": identity.display_name,
+            "email": identity.email,
+        },
+        salt=PENDING_SALT,
+    )
+    response.set_cookie(
+        PENDING_COOKIE,
+        token,
+        max_age=PENDING_MAX_AGE,
+        path=OAUTH_COOKIE_PATH,
+        secure=_secure(),
+        httponly=True,
+        samesite="Lax",
+    )
+
+
+def read_pending(token: str | None) -> ProviderIdentity:
+    """The identity in ``oauth_pending``; ``FlowExpired`` when it is missing,
+    tampered with, older than 15 minutes or not the shape ``set`` wrote."""
+    if not token:
+        raise FlowExpired
+    try:
+        data: Any = signing.loads(token, salt=PENDING_SALT, max_age=PENDING_MAX_AGE)
+    except signing.BadSignature as error:  # SignatureExpired is a subclass
+        raise FlowExpired from error
+    try:
+        return ProviderIdentity(
+            provider=str(data["provider"]),
+            uid=str(data["uid"]),
+            display_name=str(data["display_name"]),
+            email=None if data["email"] is None else str(data["email"]),
+        )
+    except (KeyError, TypeError) as error:
+        raise FlowExpired from error
+
+
+def delete_pending_cookie(response: HttpResponseBase) -> None:
+    response.delete_cookie(PENDING_COOKIE, path=OAUTH_COOKIE_PATH, samesite="Lax")

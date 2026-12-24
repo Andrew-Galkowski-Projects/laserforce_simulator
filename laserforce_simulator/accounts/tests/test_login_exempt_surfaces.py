@@ -45,6 +45,10 @@ ANONYMOUS_API_VIEWS = {
     "accounts.oauth_api_views.OAuthProvidersAPIView",
     "accounts.oauth_api_views.OAuthStartAPIView",
     "accounts.oauth_api_views.OAuthCallbackAPIView",
+    # UX-03e (#648): sign-up through a provider reads only the signed
+    # ``oauth_pending`` cookie the sign-in callback set.
+    "accounts.oauth_api_views.OAuthPendingAPIView",
+    "accounts.oauth_api_views.OAuthCompleteAPIView",
 }
 
 HOSTED_URLCONF = "laserforce_simulator.urls"

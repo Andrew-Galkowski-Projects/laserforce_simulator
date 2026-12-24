@@ -251,7 +251,13 @@ Three classes, all bound by the Accounts API below, and the shared Username piec
   **`clean_username_value(username, account=None)`** raises `USERNAME_TAKEN_MESSAGE` (code
   `unique`) when another Account holds the name **regardless of case** (`username__iexact`),
   excluding `account`, so an Account may change only the case of its own name. Each form's
-  `clean_username` calls it. The constraint backs it. #648's `ProviderSignupForm` reuses both.
+  `clean_username` calls it. The constraint backs it. `ProviderSignupForm` reuses both.
+- **The Invite pieces** (UX-03e, #648), shared by `RegisterForm` and `ProviderSignupForm`:
+  `invite_field()` (required, "An invite code is required to register."),
+  `clean_invite_code(code)` (`invalid` / `expired`), `check_invite_email(form, cleaned)`
+  (`wrong_email` on `invite`) and `redeem_invite(invite, user)` (the conditional increment plus the
+  `InviteRedemption`; raises `invalid` when the last use is gone, so call it inside the atomic block
+  that made the Account).
 - **`RegisterForm(UserCreationForm)`** — `Meta.model = User`, `fields = ("email", "username")`.
   **Invite-only** self-registration: email + **username (required, UX-03)** + password + confirm +
   `invite` (a code). Its `clean_username` replaces `UserCreationForm`'s, which has Django's
@@ -265,8 +271,23 @@ Three classes, all bound by the Accounts API below, and the shared Username piec
   the `InviteRedemption`.
 - **`UsernameForm(ModelForm)`** (UX-03) — `fields = ("username",)`, bound with
   `instance=request.user` by `PATCH me`; the username is required.
+- **`ProviderSignupForm(Form)`** (UX-03e) — `username`, `email`, `invite`, bound by
+  `POST oauth/complete/` with `provider_label=` (the provider's display name). The Invite checks
+  and messages are `RegisterForm`'s. A taken email **regardless of case** is code `email_taken`:
+  "An Account with this email already exists. Sign in with it and link <Provider> under Account."
+  It saves nothing; `linking.create_account_from_identity` does.
+- **`StyledSetPasswordForm(SetPasswordForm)`** (UX-03e) — `new_password1` / `new_password2` with the
+  house labels ("New password", "Confirm new password"), no current password.
 - **`StyledPasswordChangeForm(PasswordChangeForm)`** — `PasswordChangeForm` with the house labels;
   only the validation is load-bearing.
+
+**The Username race (UX-03e).** Two requests for one name can both pass `clean_username_value`.
+`api_views.save_or_username_taken(save, username)` runs the save in its own atomic block; when it
+raises `IntegrityError` and the name is now taken (case-insensitive), the response is the form's
+400 (`unique`, "That username is taken.", `field: "username"`). Any other `IntegrityError` is
+re-raised. Register, `PATCH me` and `oauth/complete/` all save through it. Its tests pre-insert the
+clashing row and patch the check away (`_username_check_misses()` in `test_api_accounts.py`, which
+also patches `User.validate_constraints`, since a ModelForm checks the constraint itself).
 
 ## Accounts API (ANG-01g, `accounts/api_views.py`)
 
@@ -292,6 +313,7 @@ it sets one). The Desktop-only `GET
 | PATCH | `accounts/me/` | `api_accounts_me` | **UX-03:** `{"username": ...}` bound by **`UsernameForm`** (`instance=request.user`; other keys are dropped); 200 `me`. 400 on `field: "username"`: `required` (missing or blank), `invalid` ("Use 3 to 30 letters, digits, _ or -.") or `unique` ("That username is taken.", any case; a case-only change of your own name is allowed). |
 | POST | `accounts/register/` | `api_accounts_register` | Binds `RegisterForm` (so `invite` and, since UX-03, `username` are required: 400 on `field: "invite"` / `"username"` when missing / invalid, with the messages above for `username`); 201 `me` of the new Account. **Does not log in** (the client then calls `POST /api/token/`); an authenticated caller keeps its own session. |
 | POST | `accounts/me/password/` | `api_accounts_password` | Binds `StyledPasswordChangeForm(request.user, ...)`; 204, then `update_session_auth_hash` so the session survives. |
+| POST | `accounts/me/password/set/` | `api_accounts_password_set` | **UX-03e:** Set a password, for an Account with no usable password (made through a provider). Binds `StyledSetPasswordForm(request.user, ...)` (`new_password1` / `new_password2`); 204, session kept. 409 `has_password` ("This Account already has a password. Use Change password.") when it already has one. |
 | PUT | `accounts/me/self-insert/` | `api_accounts_self_insert` | `{"player": <int>}`, bound through **`SelfInsertParamsForm`** (`accounts/api_forms.py`); 200 `me`. An integer string (`"5"`) is accepted; a missing `player` ⇒ 400 `required`, and `null` / a bool / a fractional float / a list / a non-numeric string ⇒ 400 `invalid`, both on `field: "player"`; a non-object body ⇒ 400 `parse_error`; missing or cross-Account Player ⇒ 404 (`get_owned_or_404`); Unmanaged Team ⇒ 400 `not_eligible` with `NOT_ELIGIBLE_MESSAGE`, nothing written. |
 | DELETE | `accounts/me/self-insert/` | `api_accounts_self_insert` | 204, idempotent; clears a drifted link too. |
 
@@ -326,8 +348,8 @@ is public so the Launch code view sets the same cookie (DESK-01). A password cha
 An Account can link one Discord, one Google and (#645) one Steam identity: a **Linked identity**
 (GLOSSARY). Custom code on stdlib `urllib`, not `django-allauth`
 ([ADR-0052](../../docs/adr/0052-linked-identities-custom-oauth-and-openid-flow.md)). UX-03a built
-linking, UX-03b Steam, UX-03d (#647) sign-in with a linked identity; sign-up through a provider
-follows in #648. Spec: #643.
+linking, UX-03b Steam, UX-03d (#647) sign-in with a linked identity, UX-03e (#648) sign-up
+through a provider and Set a password. Spec: #643.
 
 - **`LinkedIdentity`** (`models.py`): `user` (CASCADE, `related_name="linked_identities"`),
   `provider` (`PROVIDER_CHOICES`, in the fixed order `discord` / `google` / `steam`), `uid` (the
@@ -361,7 +383,14 @@ follows in #648. Spec: #643.
   `IdentityLinkedElsewhere` for another Account's identity, enforced by the `(provider, uid)`
   constraint, so a race is refused the same way; when both hold, `IdentityLinkedElsewhere` wins)
   and `unlink(user, provider)` (raises
-  `LinkedIdentity.DoesNotExist`). **No matching by email anywhere** (decision 13).
+  `LinkedIdentity.DoesNotExist`; **#648:** raises `LastSignInMethod` when the Account has no
+  usable password **and** this is its only link; one test per condition in `test_linking.py`).
+  **`create_account_from_identity(form, identity)`** (#648) makes the Account from a valid
+  `ProviderSignupForm` in one `transaction.atomic`: the User (`password=None`, so unusable), the
+  Invite redemption (`redeem_invite`) and the `LinkedIdentity`. When another Account linked the
+  identity since the callback, the `(provider, uid)` constraint refuses it and
+  `IdentityLinkedElsewhere` rolls everything back (no Account, no Invite use).
+  **No matching by email anywhere** (decision 13).
 - **Flow state** (`oauth_flow.py`): `new_flow` signs `{provider, purpose, user, nonce}` with its
   own salt (`STATE_SALT`, 600 s); `purpose` is `link` (`user` = the caller) or `signin` (`user`
   always `null`, also for a signed-in caller). The httpOnly `oauth_nonce` cookie holds
@@ -371,18 +400,25 @@ follows in #648. Spec: #643.
   cookie's nonce part is the state's nonce. **The purpose part is an unsigned hint** read only
   when the state cannot be trusted, to pick the landing screen: `link` lands on `/account`,
   anything else (`signin`, no cookie, no dot, another word) on `/login`. It can choose only
-  between those two fixed paths.
+  between those two fixed paths. **The pending sign-up** (#648): `set_pending_cookie(response,
+  identity)` signs `{provider, uid, display_name, email}` with its own salt (`PENDING_SALT`) into
+  the httpOnly `oauth_pending` cookie (same path, `SameSite` and `Secure` rule, max-age 900);
+  `read_pending(token)` returns the `ProviderIdentity` or raises `FlowExpired` (missing, tampered,
+  other salt, older than 900 s); `delete_pending_cookie(response)`. Nothing touches the database
+  until complete.
 - **API** (`oauth_api_views.py`, routed in `api_urls.py`):
 
 | Method | Path | URL name | Behaviour |
 |---|---|---|---|
 | GET | `accounts/oauth/providers/` | `api_accounts_oauth_providers` | Anonymous. `[{"id", "name"}]` in `configured_providers()` order. |
 | POST | `accounts/oauth/<provider>/start/` | `api_accounts_oauth_start` | `AllowAny`. Binds `OAuthStartParamsForm` (`purpose`: `link` / `signin`; `required` / `invalid_choice`). Checks provider (404), then the form (400), then `link` while anonymous (401). `signin` is anonymous. `{"url"}` plus the `oauth_nonce` cookie. |
-| GET | `accounts/oauth/<provider>/callback/` | `api_accounts_oauth_callback` | Anonymous, **no authentication class**: the Account comes from the state (link) or from `account_for(identity)` (sign-in). Always a 302 to a fixed path, never a URL from the request. **Link:** `/account?linked=<p>`, `/account?error=<code>&provider=<p>` (`cancelled`, `provider`, `linked_elsewhere`, `already_linked`), `/login?error=expired` when the state's user is gone or inactive. **Sign-in:** a linked active Account gets `set_refresh_cookie(response, RefreshToken.for_user(user))` and `/` (the Launch code's pattern; the SPA's start-up refresh signs in); an inactive one `/login?error=inactive&provider=<p>`; any provider failure `/login?error=<code>&provider=<p>`; **no Account linked `/login?error=not_linked&provider=<p>`, a placeholder that #648 replaces with sign-up.** Never matched by email (decision 13). **Untrusted state** (tampered, expired, other provider, nonce missing or different): `expired`, on `/account` when the cookie's hint is `link`, else on `/login`. Unknown or unconfigured provider 404. Always deletes `oauth_nonce`. The redirect URI is `request.build_absolute_uri(reverse(...))`, `https` behind Funnel. |
+| GET | `accounts/oauth/<provider>/callback/` | `api_accounts_oauth_callback` | Anonymous, **no authentication class**: the Account comes from the state (link) or from `account_for(identity)` (sign-in). Always a 302 to a fixed path, never a URL from the request. **Link:** `/account?linked=<p>`, `/account?error=<code>&provider=<p>` (`cancelled`, `provider`, `linked_elsewhere`, `already_linked`), `/login?error=expired` when the state's user is gone or inactive. **Sign-in:** a linked active Account gets `set_refresh_cookie(response, RefreshToken.for_user(user))` and `/` (the Launch code's pattern; the SPA's start-up refresh signs in); an inactive one `/login?error=inactive&provider=<p>`; any provider failure `/login?error=<code>&provider=<p>`; **no Account linked: `set_pending_cookie` and `/signup/complete` (#648), no User created.** Never matched by email (decision 13): a verified email equal to an Account's still goes to sign-up. **Untrusted state** (tampered, expired, other provider, nonce missing or different): `expired`, on `/account` when the cookie's hint is `link`, else on `/login`. Unknown or unconfigured provider 404. Always deletes `oauth_nonce`. The redirect URI is `request.build_absolute_uri(reverse(...))`, `https` behind Funnel. |
 | GET | `accounts/links/` | `api_accounts_links` | `[{"provider", "display_name", "linked_at"}]` of `request.user`, in provider order. |
-| DELETE | `accounts/links/<provider>/` | `api_accounts_link` | 204; no link there (or no such provider) 404 `not_found`. |
+| GET | `accounts/oauth/pending/` | `api_accounts_oauth_pending` | **#648.** Anonymous, no authentication class. `{"provider", "display_name", "email"}` from `oauth_pending` (the uid stays in the cookie; `email` is `null` for Steam). Missing / tampered / expired cookie: 400 `expired` (`field: null`, "That sign-in took too long or was started in another browser. Try again."). |
+| POST | `accounts/oauth/complete/` | `api_accounts_oauth_complete` | **#648.** Anonymous, no authentication class. The pending cookie first (400 `expired` as above, nothing created), then binds `ProviderSignupForm` (`username`, `email`, `invite`; 400 field errors), then `create_account_from_identity` through `save_or_username_taken`. 201 `me` (`has_password: false`), sets the refresh cookie and deletes `oauth_pending`. Identity linked elsewhere since the callback: 409 `linked_elsewhere`, rolled back. The Invite's last use spent behind the form check: 400 `invalid` on `invite`, rolled back. A refused form keeps the cookie. |
+| DELETE | `accounts/links/<provider>/` | `api_accounts_link` | 204; no link there (or no such provider) 404 `not_found`. **#648:** `LastSignInMethod` is 409 `last_sign_in_method`: "Set a password or link another account before unlinking <Provider>." |
 
-  The three anonymous views are in the login-exemption guard's `ANONYMOUS_API_VIEWS`, and
+  The five anonymous views are in the login-exemption guard's `ANONYMOUS_API_VIEWS`, and
   `links/` has its own N+1 guard in `api/tests/test_list_query_counts.py`.
 - **Settings:** `DISCORD_CLIENT_ID` / `_SECRET` and `GOOGLE_CLIENT_ID` / `_SECRET` from the
   environment, default `""`; `STEAM_LINKING` (bool, default `False`) and `STEAM_WEB_API_KEY`
@@ -392,6 +428,8 @@ follows in #648. Spec: #643.
   (`account/linked-accounts/`), and `/login` the `Sign in with <Name>` buttons; see
   [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md).
 - Tests: `test_linking.py`, `test_providers.py`, `test_provider_steam.py`, `test_api_oauth.py`,
+  `test_api_oauth_signup.py` (#648: pending, complete, `ProviderSignupForm`; `_HostilePending`
+  holds the no-cookie / tampered / other-salt / expired fixtures, run against both endpoints),
   `test_oauth_settings.py`. In `test_api_oauth.py` the callback's hostile inputs run once per
   purpose: `_HostileCallback` and `_SteamCallback` (`__test__ = False`) hold them, and a
   `link` and a `signin` subclass each run them (`SigninCallbackHostileTests` links the

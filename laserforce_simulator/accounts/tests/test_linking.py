@@ -14,14 +14,17 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 
 from accounts import linking
+from accounts.forms import ProviderSignupForm
 from accounts.linking import (
     IdentityLinkedElsewhere,
+    LastSignInMethod,
     ProviderAlreadyLinked,
     account_for,
+    create_account_from_identity,
     link_identity,
     unlink,
 )
-from accounts.models import LinkedIdentity, User
+from accounts.models import Invite, InviteRedemption, LinkedIdentity, User
 from accounts.providers import ProviderIdentity
 
 
@@ -170,3 +173,81 @@ class UnlinkTests(_Base):
         with self.assertRaises(LinkedIdentity.DoesNotExist):
             unlink(self.alice, "discord")
         self.assertEqual(LinkedIdentity.objects.get().user, self.bob)
+
+
+class LastSignInMethodTests(_Base):
+    """#648 - ``LastSignInMethod`` ANDs two conditions: one fixture each."""
+
+    def _no_password(self) -> None:
+        self.alice.set_unusable_password()
+        self.alice.save()
+
+    def test_no_password_and_the_only_link_is_refused(self) -> None:
+        self._no_password()
+        link_identity(self.alice, _identity())
+        with self.assertRaises(LastSignInMethod):
+            unlink(self.alice, "discord")
+        self.assertEqual(self.alice.linked_identities.count(), 1)
+
+    def test_a_password_and_the_only_link_is_allowed(self) -> None:
+        link_identity(self.alice, _identity())
+        unlink(self.alice, "discord")
+        self.assertFalse(self.alice.linked_identities.exists())
+
+    def test_no_password_and_two_links_is_allowed(self) -> None:
+        self._no_password()
+        link_identity(self.alice, _identity())
+        link_identity(self.alice, _identity(provider="google"))
+        unlink(self.alice, "discord")
+        self.assertEqual(
+            list(self.alice.linked_identities.values_list("provider", flat=True)),
+            ["google"],
+        )
+
+    def test_no_link_there_is_still_does_not_exist(self) -> None:
+        self._no_password()
+        link_identity(self.alice, _identity(provider="google"))
+        with self.assertRaises(LinkedIdentity.DoesNotExist):
+            unlink(self.alice, "discord")
+
+
+class CreateAccountFromIdentityTests(TestCase):
+    """#648 - the one transaction a provider sign-up makes the Account in."""
+
+    def setUp(self) -> None:
+        self.invite = Invite.objects.create()
+
+    def _form(self, **overrides: str) -> ProviderSignupForm:
+        data = {
+            "username": "ace_1",
+            "email": "ace@example.com",
+            "invite": self.invite.code,
+            **overrides,
+        }
+        form = ProviderSignupForm(data=data, provider_label="Discord")
+        assert form.is_valid(), form.errors
+        return form
+
+    def test_user_redemption_and_link(self) -> None:
+        user = create_account_from_identity(self._form(), _identity())
+        self.assertEqual((user.email, user.username), ("ace@example.com", "ace_1"))
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(InviteRedemption.objects.get().user, user)
+        self.invite.refresh_from_db()
+        self.assertEqual(self.invite.use_count, 1)
+        link = user.linked_identities.get()
+        self.assertEqual(
+            (link.provider, link.uid, link.display_name), ("discord", "1001", "Ace")
+        )
+
+    def test_an_identity_linked_elsewhere_rolls_everything_back(self) -> None:
+        bob = User.objects.create_user("bob@example.com", "pw-bob-1")
+        LinkedIdentity.objects.create(user=bob, provider="discord", uid="1001")
+        form = self._form()
+        with self.assertRaises(IdentityLinkedElsewhere):
+            create_account_from_identity(form, _identity())
+        self.assertFalse(User.objects.filter(email="ace@example.com").exists())
+        self.assertFalse(InviteRedemption.objects.exists())
+        self.invite.refresh_from_db()
+        self.assertEqual(self.invite.use_count, 0)
+        self.assertEqual(LinkedIdentity.objects.get().user, bob)

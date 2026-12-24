@@ -8,10 +8,14 @@ HTML 302. The settings-level ``IsAuthenticated`` gates every view except
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from typing import TypeVar
+
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
+from django.db import IntegrityError, transaction
 from django.utils.decorators import method_decorator
-from rest_framework import status, views
+from rest_framework import exceptions, status, views
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -24,7 +28,13 @@ from laserforce_simulator.api.forms import plain_form_data
 from teams.models import Player
 
 from .api_forms import SelfInsertParamsForm
-from .forms import RegisterForm, StyledPasswordChangeForm, UsernameForm
+from .forms import (
+    RegisterForm,
+    StyledPasswordChangeForm,
+    StyledSetPasswordForm,
+    UsernameForm,
+)
+from .models import USERNAME_TAKEN_MESSAGE, User
 from .permissions import get_owned_or_404
 from .self_insert import (
     NOT_ELIGIBLE_MESSAGE,
@@ -33,6 +43,34 @@ from .self_insert import (
     set_self_insert,
 )
 from .serializers import MeSerializer
+
+_T = TypeVar("_T")
+
+
+def save_or_username_taken(save: Callable[[], _T], username: str) -> _T:
+    """UX-03e - run ``save`` atomically; a Username race becomes the form's 400.
+
+    Two requests for the same name can both pass ``clean_username_value``; the
+    loser's insert then hits ``user_username_ci_unique``. When the name is
+    taken once the savepoint has rolled back, that ``IntegrityError`` is
+    ``unique`` on ``field: "username"``, as if the form had caught it. Any
+    other ``IntegrityError`` is left alone.
+    """
+    try:
+        with transaction.atomic():
+            return save()
+    except IntegrityError:
+        if not User.objects.filter(username__iexact=username).exists():
+            raise
+        raise EnvelopeValidationError(
+            [
+                {
+                    "code": "unique",
+                    "message": USERNAME_TAKEN_MESSAGE,
+                    "field": "username",
+                }
+            ]
+        ) from None
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -52,7 +90,8 @@ class MeAPIView(views.APIView):
             instance=request.user,
         )
         validate_form_or_raise(form)
-        return Response(MeSerializer(form.save()).data)
+        user = save_or_username_taken(form.save, form.cleaned_data["username"])
+        return Response(MeSerializer(user).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -68,7 +107,7 @@ class RegisterAPIView(views.APIView):
     def post(self, request: Request) -> Response:
         form = RegisterForm(data=plain_form_data(RegisterForm, request.data))
         validate_form_or_raise(form)
-        user = form.save()
+        user = save_or_username_taken(form.save, form.cleaned_data["username"])
         return Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -80,6 +119,36 @@ class PasswordChangeAPIView(views.APIView):
         form = StyledPasswordChangeForm(
             request.user,
             data=plain_form_data(StyledPasswordChangeForm, request.data),
+        )
+        validate_form_or_raise(form)
+        form.save()
+        update_session_auth_hash(request, form.user)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class HasPassword(exceptions.APIException):
+    """UX-03e - 409: Set a password is only for an Account with none."""
+
+    status_code = 409
+    default_code = "has_password"
+    default_detail = "This Account already has a password. Use Change password."
+
+
+@method_decorator(login_not_required, name="dispatch")
+class PasswordSetAPIView(views.APIView):
+    """POST /api/accounts/me/password/set/ -> 204 (UX-03e, #648).
+
+    For an Account made through a provider, which has no usable password.
+    Binds ``StyledSetPasswordForm`` (``new_password1`` / ``new_password2``);
+    409 ``has_password`` when the Account already has one.
+    """
+
+    def post(self, request: Request) -> Response:
+        if request.user.has_usable_password():
+            raise HasPassword()
+        form = StyledSetPasswordForm(
+            request.user,
+            data=plain_form_data(StyledSetPasswordForm, request.data),
         )
         validate_form_or_raise(form)
         form.save()

@@ -6,8 +6,11 @@
   cookie.
 - ``GET oauth/<provider>/callback/`` (anonymous): the one redirect URI to
   register per provider. It links, or (#647) signs a linked Account in with
-  the refresh cookie. It always answers a 302 to a fixed SPA path and never
-  reads a URL from the request.
+  the refresh cookie, or (#648) starts sign-up for an unlinked identity (the
+  ``oauth_pending`` cookie). It always answers a 302 to a fixed SPA path and
+  never reads a URL from the request.
+- ``GET oauth/pending/`` and ``POST oauth/complete/`` (anonymous, #648): the
+  pending sign-up, and the account setup that makes the Account from it.
 - ``GET links/`` and ``DELETE links/<provider>/``: the signed-in Account's
   own Linked identities, reached only through ``request.user``.
 """
@@ -16,6 +19,7 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
+from django import forms
 from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
@@ -26,43 +30,56 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from laserforce_simulator.api.exceptions import validate_form_or_raise
+from laserforce_simulator.api.exceptions import (
+    EnvelopeValidationError,
+    validate_form_or_raise,
+)
 from laserforce_simulator.api.forms import plain_form_data
 
 from .api_forms import OAuthStartParamsForm
+from .api_views import save_or_username_taken
+from .forms import ProviderSignupForm
 from .linking import (
     IdentityLinkedElsewhere,
+    LastSignInMethod,
     ProviderAlreadyLinked,
     account_for,
+    create_account_from_identity,
     link_identity,
     unlink,
 )
 from .models import LinkedIdentity, User
 from .oauth_flow import (
     NONCE_COOKIE,
+    PENDING_COOKIE,
     PURPOSE_LINK,
     PURPOSE_SIGNIN,
     FlowExpired,
     FlowState,
     delete_nonce_cookie,
+    delete_pending_cookie,
     new_flow,
+    read_pending,
     read_state,
     set_nonce_cookie,
+    set_pending_cookie,
     split_nonce_cookie,
 )
 from .providers import (
     ProviderError,
+    ProviderIdentity,
     authorization_url,
     configured_providers,
     fetch_identity,
     provider_name,
 )
-from .serializers import LinkedIdentitySerializer
+from .serializers import LinkedIdentitySerializer, MeSerializer
 from .token_api_views import set_refresh_cookie
 
 ACCOUNT_PATH = "/account"
 LOGIN_PATH = "/login"
 HOME_PATH = "/"
+SIGNUP_PATH = "/signup/complete"
 
 
 def _configured_or_404(provider: str) -> str:
@@ -181,8 +198,11 @@ class OAuthCallbackAPIView(views.APIView):
             return HttpResponseRedirect(_signin_failure(error.code, provider))
         user = account_for(identity)
         if user is None:
-            # Placeholder until #648 makes this branch sign-up.
-            return HttpResponseRedirect(_signin_failure("not_linked", provider))
+            # #648: sign-up through the provider. Nothing is written until
+            # ``complete/``; the identity rides in the signed cookie.
+            response = HttpResponseRedirect(SIGNUP_PATH)
+            set_pending_cookie(response, identity)
+            return response
         if not user.is_active:
             return HttpResponseRedirect(_signin_failure("inactive", provider))
         response = HttpResponseRedirect(HOME_PATH)
@@ -206,6 +226,94 @@ class OAuthCallbackAPIView(views.APIView):
         except ProviderAlreadyLinked:
             return _link_failure("already_linked", provider)
         return f"{ACCOUNT_PATH}?{urlencode({'linked': provider})}"
+
+
+EXPIRED_MESSAGE = (
+    "That sign-in took too long or was started in another browser. Try again."
+)
+
+
+def _pending_or_400(request: Request) -> ProviderIdentity:
+    """The identity in ``oauth_pending``; 400 ``expired`` when there is none."""
+    try:
+        return read_pending(request.COOKIES.get(PENDING_COOKIE))
+    except FlowExpired:
+        raise EnvelopeValidationError(
+            [{"code": "expired", "message": EXPIRED_MESSAGE, "field": None}]
+        ) from None
+
+
+@method_decorator(login_not_required, name="dispatch")
+class OAuthPendingAPIView(views.APIView):
+    """GET -> ``{"provider", "display_name", "email"}`` of the pending sign-up.
+
+    The setup screen prefills from it. The uid stays in the cookie.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type] = []
+
+    def get(self, request: Request) -> Response:
+        identity = _pending_or_400(request)
+        return Response(
+            {
+                "provider": identity.provider,
+                "display_name": identity.display_name,
+                "email": identity.email,
+            }
+        )
+
+
+class LinkedElsewhere(exceptions.APIException):
+    """409: another Account linked the identity between callback and complete."""
+
+    status_code = 409
+    default_code = "linked_elsewhere"
+    default_detail = "That account is already linked to another Account."
+
+
+@method_decorator(login_not_required, name="dispatch")
+class OAuthCompleteAPIView(views.APIView):
+    """POST ``{"username", "email", "invite"}`` -> 201 ``me``, signed in.
+
+    Binds ``ProviderSignupForm`` against the pending identity and makes the
+    Account (``create_account_from_identity``). Success sets the refresh
+    cookie, as sign-in does, and deletes ``oauth_pending``.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list[type] = []
+
+    def post(self, request: Request) -> Response:
+        identity = _pending_or_400(request)
+        form = ProviderSignupForm(
+            data=plain_form_data(ProviderSignupForm, request.data),
+            provider_label=provider_name(identity.provider),
+        )
+        validate_form_or_raise(form)
+        try:
+            user = save_or_username_taken(
+                lambda: create_account_from_identity(form, identity),
+                form.cleaned_data["username"],
+            )
+        except IdentityLinkedElsewhere as error:
+            raise LinkedElsewhere() from error
+        except forms.ValidationError as error:
+            # The Invite's last use went between the form check and the save.
+            raise EnvelopeValidationError(
+                [
+                    {
+                        "code": error.code or "invalid",
+                        "message": message,
+                        "field": "invite",
+                    }
+                    for message in error.messages
+                ]
+            ) from error
+        response = Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
+        set_refresh_cookie(response, str(RefreshToken.for_user(user)))
+        delete_pending_cookie(response)
+        return response
 
 
 _PROVIDER_ORDER = [value for value, _label in LinkedIdentity.PROVIDER_CHOICES]
@@ -232,4 +340,19 @@ class LinkAPIView(views.APIView):
             unlink(request.user, provider)  # type: ignore[arg-type]
         except LinkedIdentity.DoesNotExist as error:
             raise exceptions.NotFound() from error
+        except LastSignInMethod as error:
+            raise LastSignInMethodConflict(provider_name(provider)) from error
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LastSignInMethodConflict(exceptions.APIException):
+    """409: unlinking the only way an Account with no password signs in."""
+
+    status_code = 409
+    default_code = "last_sign_in_method"
+
+    def __init__(self, provider_label: str) -> None:
+        super().__init__(
+            "Set a password or link another account before unlinking "
+            f"{provider_label}."
+        )

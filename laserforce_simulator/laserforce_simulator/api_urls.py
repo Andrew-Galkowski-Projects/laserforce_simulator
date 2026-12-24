@@ -4,6 +4,7 @@ from rest_framework.routers import DefaultRouter
 from accounts.api_views import (
     MeAPIView,
     PasswordChangeAPIView,
+    PasswordSetAPIView,
     RegisterAPIView,
     SelfInsertAPIView,
 )
@@ -11,6 +12,8 @@ from accounts.oauth_api_views import (
     LinkAPIView,
     LinksAPIView,
     OAuthCallbackAPIView,
+    OAuthCompleteAPIView,
+    OAuthPendingAPIView,
     OAuthProvidersAPIView,
     OAuthStartAPIView,
 )
@@ -61,6 +64,11 @@ urlpatterns = router.urls + [
         name="api_accounts_password",
     ),
     path(
+        "accounts/me/password/set/",
+        PasswordSetAPIView.as_view(),
+        name="api_accounts_password_set",
+    ),
+    path(
         "accounts/me/self-insert/",
         SelfInsertAPIView.as_view(),
         name="api_accounts_self_insert",
@@ -80,6 +88,17 @@ urlpatterns = router.urls + [
         "accounts/oauth/<str:provider>/callback/",
         OAuthCallbackAPIView.as_view(),
         name="api_accounts_oauth_callback",
+    ),
+    # UX-03e (#648) - sign-up through a provider.
+    path(
+        "accounts/oauth/pending/",
+        OAuthPendingAPIView.as_view(),
+        name="api_accounts_oauth_pending",
+    ),
+    path(
+        "accounts/oauth/complete/",
+        OAuthCompleteAPIView.as_view(),
+        name="api_accounts_oauth_complete",
     ),
     path("accounts/links/", LinksAPIView.as_view(), name="api_accounts_links"),
     path(

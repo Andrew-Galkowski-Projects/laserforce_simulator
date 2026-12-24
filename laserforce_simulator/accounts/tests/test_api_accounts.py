@@ -11,16 +11,23 @@ from __future__ import annotations
 
 import json
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from accounts import forms
+from accounts.api_views import save_or_username_taken
 from accounts.forms import RegisterForm
 from desktop_app.notice import set_notice
+from laserforce_simulator.api.exceptions import EnvelopeValidationError
 from accounts.models import (
     USERNAME_INVALID_MESSAGE,
     USERNAME_TAKEN_MESSAGE,
@@ -184,11 +191,47 @@ _MALFORMED_USERNAMES = {"a space": "bo b", "2 chars": "bo", "31 chars": "b" * 31
 _VALID_USERNAME = "Bob_the-1"
 
 
+@contextmanager
+def _username_check_misses() -> Iterator[None]:
+    """UX-03e - the race: the form's check, and the ModelForm's constraint
+    validation, are made to miss the clashing row, so only the database's
+    ``user_username_ci_unique`` can refuse it."""
+    with (
+        mock.patch.object(
+            forms,
+            "clean_username_value",
+            side_effect=lambda username, account=None: username,
+        ),
+        mock.patch.object(UserModel, "validate_constraints"),
+    ):
+        yield
+
+
+def _username_errors(response: Any) -> list[dict[str, Any]]:
+    return [e for e in response.json()["errors"] if e["field"] == "username"]
+
+
 class RegisterUsernameTests(TestCase):
     """UX-03 (#646) - register asks for a required Username."""
 
     def setUp(self) -> None:
         self.api = APIClient()
+
+    def test_a_username_race_is_400_not_500(self) -> None:
+        # UX-03e: Bob's row lands behind the form check (made to miss it), so
+        # only the constraint refuses; that IntegrityError is the form's 400.
+        User.objects.create_user("bob@example.com", username="Bob")
+        with _username_check_misses():
+            response = self.api.post(
+                REGISTER_URL, _register_body(username="bob"), format="json"
+            )
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(
+            [(e["code"], e["message"]) for e in _username_errors(response)],
+            [("unique", USERNAME_TAKEN_MESSAGE)],
+        )
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
+        self.assertEqual(Invite.objects.get().use_count, 0)
 
     def test_register_stores_the_username(self) -> None:
         body = _register_body(username=_VALID_USERNAME)
@@ -368,6 +411,19 @@ class PatchMeUsernameTests(TestCase):
         response = APIClient().patch(ME_URL, {"username": "Ghost"}, format="json")
         self.assertEqual(response.status_code, 401)
 
+    def test_a_username_race_is_400_not_500(self) -> None:
+        # UX-03e: the clashing row is behind the form check.
+        User.objects.create_user("bob@example.com", username="Bob")
+        with _username_check_misses():
+            response = self._patch({"username": "bob"})
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(
+            [(e["code"], e["message"]) for e in _username_errors(response)],
+            [("unique", USERNAME_TAKEN_MESSAGE)],
+        )
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.username)
+
 
 PASSWORD_URL = reverse("api_accounts_password")
 _OLD_PASSWORD = "Original-Passw0rd-1"
@@ -422,6 +478,109 @@ class PasswordChangeTests(TestCase):
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password(_OLD_PASSWORD))
         self.assertFalse(self.user.check_password("123"))
+
+
+class SaveOrUsernameTakenTests(TestCase):
+    """UX-03e - only an IntegrityError on a now-taken Username becomes a 400."""
+
+    def _clash(self) -> None:
+        raise IntegrityError("some other constraint")
+
+    def test_another_integrity_error_is_raised_as_it_is(self) -> None:
+        with self.assertRaises(IntegrityError):
+            save_or_username_taken(self._clash, "free_name")
+
+    def test_a_taken_username_is_the_forms_400(self) -> None:
+        User.objects.create_user("bob@example.com", username="Bob")
+        with self.assertRaises(EnvelopeValidationError) as caught:
+            save_or_username_taken(self._clash, "bob")
+        self.assertEqual(
+            caught.exception.errors,
+            [
+                {
+                    "code": "unique",
+                    "message": USERNAME_TAKEN_MESSAGE,
+                    "field": "username",
+                }
+            ],
+        )
+
+    def test_a_clean_save_returns_its_value(self) -> None:
+        self.assertEqual(save_or_username_taken(lambda: 7, "free_name"), 7)
+
+
+PASSWORD_SET_URL = reverse("api_accounts_password_set")
+
+
+class PasswordSetTests(TestCase):
+    """UX-03e (#648) - Set a password, for an Account made through a provider."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("nopw@example.com")  # unusable
+        self.api = APIClient()
+        self.api.force_login(self.user)
+
+    def _set(self, **overrides: str) -> Any:
+        body = {"new_password1": _NEW_PASSWORD, "new_password2": _NEW_PASSWORD}
+        body.update(overrides)
+        return self.api.post(PASSWORD_SET_URL, body, format="json")
+
+    def test_setting_a_password_is_204_and_session_survives(self) -> None:
+        response = self._set()
+        self.assertEqual(response.status_code, 204, response.content)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(_NEW_PASSWORD))
+        self.assertIs(self.api.get(ME_URL).json()["data"]["has_password"], True)
+
+    def test_an_account_with_a_password_is_409_has_password(self) -> None:
+        self.user.set_password(_OLD_PASSWORD)
+        self.user.save()
+        self.api.force_login(self.user)
+        response = self._set()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            response.json()["errors"],
+            [
+                {
+                    "code": "has_password",
+                    "message": "This Account already has a password. "
+                    "Use Change password.",
+                    "field": None,
+                }
+            ],
+        )
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password(_OLD_PASSWORD))
+
+    def test_mismatched_passwords_are_400_on_new_password2(self) -> None:
+        response = self._set(new_password2="Other-Passw0rd-3")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("new_password2", [e["field"] for e in response.json()["errors"]])
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.has_usable_password())
+
+    def test_a_weak_password_is_400(self) -> None:
+        response = self._set(new_password1="123", new_password2="123")
+        self.assertEqual(response.status_code, 400)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.has_usable_password())
+
+    def test_no_current_password_is_asked_for(self) -> None:
+        self.assertEqual(
+            list(forms.StyledSetPasswordForm(self.user).fields),
+            ["new_password1", "new_password2"],
+        )
+
+    def test_house_labels(self) -> None:
+        fields = forms.StyledSetPasswordForm(self.user).fields
+        self.assertEqual(
+            [fields[name].label for name in fields],
+            ["New password", "Confirm new password"],
+        )
+
+    def test_anonymous_is_401(self) -> None:
+        response = APIClient().post(PASSWORD_SET_URL, {}, format="json")
+        self.assertEqual(response.status_code, 401)
 
 
 SELF_INSERT_URL = reverse("api_accounts_self_insert")

@@ -24,7 +24,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from accounts.models import LinkedIdentity, User
-from accounts.oauth_flow import NONCE_COOKIE, STATE_SALT
+from accounts.oauth_flow import NONCE_COOKIE, PENDING_COOKIE, STATE_SALT, read_pending
 from accounts.tests.provider_fakes import (
     DISCORD_TOKEN_URL,
     DISCORD_USER,
@@ -41,7 +41,7 @@ from accounts.tests.provider_fakes import (
     steam_summaries_url,
     with_providers,
 )
-from accounts.providers import network
+from accounts.providers import ProviderIdentity, network
 from accounts.token_api_views import REFRESH_COOKIE_NAME
 
 PROVIDERS_URL = reverse("api_accounts_oauth_providers")
@@ -639,19 +639,50 @@ class SigninCallbackTests(_Base):
         response = self._callback(code="c", state=self._start())
         self._assert_refused(response, "/login?error=inactive&provider=discord")
 
-    def test_an_identity_no_account_linked_is_not_linked(self) -> None:
-        # Until #648 turns this branch into sign-up.
+    def test_an_identity_no_account_linked_goes_to_sign_up(self) -> None:
+        # #648: sign-up through the provider; nothing is written until complete.
         self._link(self.other, uid="someone-else")
+        users = User.objects.count()
         response = self._callback(code="c", state=self._start())
-        self._assert_refused(response, "/login?error=not_linked&provider=discord")
-        self.assertFalse(User.objects.filter(email=DISCORD_USER["email"]).exists())
+        self._assert_refused(response, "/signup/complete")
+        self.assertEqual(User.objects.count(), users)
+        self.assertEqual(LinkedIdentity.objects.count(), 1)
+        self.assertEqual(
+            read_pending(response.cookies[PENDING_COOKIE].value),
+            ProviderIdentity(
+                provider="discord",
+                uid=DISCORD_UID,
+                display_name="Nelly",
+                email=str(DISCORD_USER["email"]),
+            ),
+        )
+
+    def test_the_pending_cookie(self) -> None:
+        cookie = self._callback(code="c", state=self._start()).cookies[PENDING_COOKIE]
+        self.assertTrue(cookie["httponly"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertEqual(cookie["path"], "/api/accounts/oauth/")
+        self.assertEqual(cookie["max-age"], 900)
+        self.assertTrue(cookie["secure"])
+
+    @override_settings(DEBUG=True)
+    def test_the_pending_cookie_is_not_secure_in_debug(self) -> None:
+        cookie = self._callback(code="c", state=self._start()).cookies[PENDING_COOKIE]
+        self.assertFalse(cookie["secure"])
+
+    def test_a_linked_account_gets_no_pending_cookie(self) -> None:
+        self._link(self.user)
+        response = self._callback(code="c", state=self._start())
+        self.assertNotIn(PENDING_COOKIE, response.cookies)
 
     def test_a_matching_verified_email_signs_nobody_in(self) -> None:
-        # Decision 13: an Account owns an identity only by linking it.
+        # Decision 13: an Account owns an identity only by linking it, so the
+        # matching email goes to sign-up, and no session is minted for anyone.
         User.objects.create_user(GOOGLE_EMAIL, "pw-gee-1")
         response = self._callback("google", code="g", state=self._start("google"))
-        self._assert_refused(response, "/login?error=not_linked&provider=google")
+        self._assert_refused(response, "/signup/complete")
         self.assertFalse(LinkedIdentity.objects.exists())
+        self.assertEqual(User.objects.filter(email=GOOGLE_EMAIL).count(), 1)
 
     def test_a_provider_failure_lands_on_login(self) -> None:
         self._link(self.user)
@@ -905,6 +936,27 @@ class LinksTests(_Base):
         response = self.api.delete(link_url("myspace"))
         self.assertEqual(response.status_code, 404)
         self.assertEqual(_codes(response), ["not_found"])
+
+    def test_unlinking_the_last_sign_in_method_is_409(self) -> None:
+        # #648: no usable password and the only link.
+        self.user.set_unusable_password()
+        self.user.save()
+        self.api.force_authenticate(self.user)
+        LinkedIdentity.objects.create(user=self.user, provider="steam", uid="s")
+        response = self.api.delete(link_url("steam"))
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            response.json()["errors"],
+            [
+                {
+                    "code": "last_sign_in_method",
+                    "message": "Set a password or link another account before "
+                    "unlinking Steam.",
+                    "field": None,
+                }
+            ],
+        )
+        self.assertTrue(LinkedIdentity.objects.filter(user=self.user).exists())
 
 
 @pytest.mark.parametrize("name", ["discord", "google"])

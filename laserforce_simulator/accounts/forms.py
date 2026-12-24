@@ -3,7 +3,11 @@
 from typing import Any
 
 from django import forms
-from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
+from django.contrib.auth.forms import (
+    PasswordChangeForm,
+    SetPasswordForm,
+    UserCreationForm,
+)
 from django.core.validators import RegexValidator
 from django.db import transaction
 from django.db.models import F
@@ -49,6 +53,53 @@ def clean_username_value(username: str, account: User | None = None) -> str:
     return username
 
 
+def invite_field() -> forms.CharField:
+    """The required Invite code field both sign-up forms share."""
+    return forms.CharField(
+        label="Invite code",
+        error_messages={"required": "An invite code is required to register."},
+    )
+
+
+def clean_invite_code(code: str) -> Invite:
+    """The redeemable ``Invite`` behind ``code``: ``invalid`` for an unknown or
+    used-up code, ``expired`` past ``expires_at``."""
+    invite = Invite.objects.filter(code=code.strip()).first()
+    if invite is None or not invite.uses_left:
+        raise forms.ValidationError(INVALID_INVITE_MESSAGE, code="invalid")
+    if invite.is_expired:
+        raise forms.ValidationError(EXPIRED_INVITE_MESSAGE, code="expired")
+    return invite
+
+
+def check_invite_email(form: forms.BaseForm, cleaned: dict[str, Any]) -> None:
+    """``wrong_email`` on ``invite`` when an email-locked Invite meets another
+    address (regardless of case)."""
+    invite = cleaned.get("invite")
+    email = cleaned.get("email")
+    if invite and email and invite.email and invite.email.lower() != email.lower():
+        form.add_error(
+            "invite",
+            forms.ValidationError(WRONG_EMAIL_INVITE_MESSAGE, code="wrong_email"),
+        )
+
+
+def redeem_invite(invite: Invite, user: User) -> None:
+    """Spend one use of ``invite`` on ``user``. Call inside the atomic block
+    that created ``user``: when the last use is already gone it raises
+    ``invalid``, and the block rolls the Account back.
+
+    The conditional increment means racing redemptions of the last use cannot
+    both win.
+    """
+    claimed = Invite.objects.filter(pk=invite.pk, use_count__lt=F("max_uses")).update(
+        use_count=F("use_count") + 1
+    )
+    if not claimed:
+        raise forms.ValidationError(INVALID_INVITE_MESSAGE, code="invalid")
+    InviteRedemption.objects.create(invite=invite, user=user)
+
+
 class RegisterForm(UserCreationForm):
     """UX-01 — invite-only self-registration: email + password + confirm, plus
     a redeemable ``Invite`` code. ``save`` spends one of the invite's uses and
@@ -67,49 +118,71 @@ class RegisterForm(UserCreationForm):
     password2 = forms.CharField(
         label="Confirm password", strip=False, widget=forms.PasswordInput
     )
-    invite = forms.CharField(
-        label="Invite code",
-        error_messages={"required": "An invite code is required to register."},
-    )
+    invite = invite_field()
 
     def clean_username(self) -> str:
         """Replaces ``UserCreationForm``'s check, which has Django's message."""
         return clean_username_value(self.cleaned_data["username"])
 
     def clean_invite(self) -> Invite:
-        code = self.cleaned_data["invite"].strip()
-        invite = Invite.objects.filter(code=code).first()
-        if invite is None or not invite.uses_left:
-            raise forms.ValidationError(INVALID_INVITE_MESSAGE, code="invalid")
-        if invite.is_expired:
-            raise forms.ValidationError(EXPIRED_INVITE_MESSAGE, code="expired")
-        return invite
+        return clean_invite_code(self.cleaned_data["invite"])
 
     def clean(self) -> dict[str, Any]:
         cleaned = super().clean()
-        invite = cleaned.get("invite")
-        email = cleaned.get("email")
-        if invite and email and invite.email and invite.email.lower() != email.lower():
-            self.add_error(
-                "invite",
-                forms.ValidationError(WRONG_EMAIL_INVITE_MESSAGE, code="wrong_email"),
-            )
+        check_invite_email(self, cleaned)
         return cleaned
 
     @transaction.atomic
     def save(self, commit: bool = True) -> User:
         user = super().save(commit=commit)
         if commit:
-            invite = self.cleaned_data["invite"]
-            # Conditional increment: racing redemptions of the last use cannot
-            # both win; the loser's Account is rolled back with this atomic.
-            claimed = Invite.objects.filter(
-                pk=invite.pk, use_count__lt=F("max_uses")
-            ).update(use_count=F("use_count") + 1)
-            if not claimed:
-                raise forms.ValidationError(INVALID_INVITE_MESSAGE, code="invalid")
-            InviteRedemption.objects.create(invite=invite, user=user)
+            redeem_invite(self.cleaned_data["invite"], user)
         return user
+
+
+def email_taken_message(provider_label: str) -> str:
+    return (
+        "An Account with this email already exists. "
+        f"Sign in with it and link {provider_label} under Account."
+    )
+
+
+class ProviderSignupForm(forms.Form):
+    """UX-03e (#648) - account setup after signing in with an unlinked
+    identity (``POST oauth/complete/``): Username, Email and Invite code.
+
+    The Invite checks and messages are ``RegisterForm``'s. A taken email
+    (regardless of case) is ``email_taken``, telling the person to sign in
+    with that Account and link ``provider_label`` there instead. It saves
+    nothing: ``linking.create_account_from_identity`` makes the Account.
+    """
+
+    username = username_field()
+    email = forms.EmailField(label="Email")
+    invite = invite_field()
+
+    def __init__(self, *args: Any, provider_label: str, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.provider_label = provider_label
+
+    def clean_username(self) -> str:
+        return clean_username_value(self.cleaned_data["username"])
+
+    def clean_email(self) -> str:
+        email = User.objects.normalize_email(self.cleaned_data["email"])
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                email_taken_message(self.provider_label), code="email_taken"
+            )
+        return email
+
+    def clean_invite(self) -> Invite:
+        return clean_invite_code(self.cleaned_data["invite"])
+
+    def clean(self) -> dict[str, Any]:
+        cleaned = super().clean()
+        check_invite_email(self, cleaned)
+        return cleaned
 
 
 class UsernameForm(forms.ModelForm):
@@ -127,6 +200,18 @@ class UsernameForm(forms.ModelForm):
 
     def clean_username(self) -> str:
         return clean_username_value(self.cleaned_data["username"], self.instance)
+
+
+class StyledSetPasswordForm(SetPasswordForm):
+    """UX-03e (#648) - Django's ``SetPasswordForm`` (no current password) with
+    the house labels, for an Account made through a provider."""
+
+    new_password1 = forms.CharField(
+        label="New password", strip=False, widget=forms.PasswordInput
+    )
+    new_password2 = forms.CharField(
+        label="Confirm new password", strip=False, widget=forms.PasswordInput
+    )
 
 
 class StyledPasswordChangeForm(PasswordChangeForm):
