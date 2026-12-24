@@ -34,8 +34,10 @@ from matches.models import (
     Tournament,
     TournamentParticipant,
 )
+from matches.tdf_import import import_tdf
 from matches.tests.conftest import make_team_with_slots
 from matches.tests.league_api_fixtures import confirmed_map
+from matches.tests.tdf_fixtures import TdfBuilder
 from teams.models import Player, Team
 
 _seq = count()
@@ -110,6 +112,24 @@ def seed_round(user, _media: Path) -> None:
     match.game_rounds.filter(round_number=2).delete()
 
 
+_import_day = count(1)
+
+
+def seed_imported_game(user, _media: Path) -> None:
+    # IMPORT-07: one game of two rounds per call, a day apart from the last.
+    day = next(_import_day)
+    for n, start in ((1, "193000"), (2, "193200")):
+        import_tdf(
+            TdfBuilder(
+                centre="0-0",
+                mission=f"Space Marines 5 (fps_sm5, Greybox, round {n})",
+                start=f"2026{day // 28 + 1:02d}{day % 28 + 1:02d}{start}",
+                end_ms=60_000,
+            ).data(),
+            user=user,
+        )
+
+
 def seed_map(_user, _media: Path) -> None:
     confirmed_map(f"Arena-{next(_seq)}")
 
@@ -181,6 +201,7 @@ SEEDERS: dict[str, Seeder] = {
     "players": seed_player,
     "matches": seed_match,
     "rounds": seed_round,
+    "imported-games": seed_imported_game,
     "maps": seed_map,
     "leagues": seed_league,
     "seasons": seed_season,

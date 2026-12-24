@@ -932,6 +932,12 @@ class ActualGameLog(models.Model):
     #: The log's entity id -> Player id, for reading its positions.
     entity_players = models.JSONField(default=dict)
     imported_at = models.DateTimeField(auto_now_add=True)
+    #: IMPORT-07: shared by every log of one Imported game (``imported_games``).
+    game_key = models.CharField(max_length=32, db_index=True, default="")
+    #: The map the log names (record 101, or an ``fps_sm5`` mission line).
+    map_name = models.CharField(max_length=100, blank=True, default="")
+    #: The ``n`` of an ``fps_sm5`` mission line's ``round <n>``; null otherwise.
+    round_in_game = models.PositiveSmallIntegerField(null=True, blank=True)
 
     def __str__(self) -> str:
         return f"Log of Round {self.game_round_id}"

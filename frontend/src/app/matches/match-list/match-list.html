@@ -76,6 +76,56 @@
     }
   </section>
 
+  @let gameMeta = gamePage()?.meta;
+  @if (gameMeta && gameMeta.count > 0) {
+    <section class="history-section" data-section="games">
+      <h2>Imported Games</h2>
+      <mat-table [dataSource]="gamePage()?.items ?? []" class="history-table">
+        <ng-container matColumnDef="game">
+          <mat-header-cell *matHeaderCellDef>Game</mat-header-cell>
+          <mat-cell *matCellDef="let g" class="history-game">
+            <span class="history-game__map" [attr.title]="g.map_name || null">{{
+              g.map_name || '—'
+            }}</span>
+            <span class="history-game__tag">Imported</span>
+          </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="gameRounds">
+          <mat-header-cell *matHeaderCellDef>Rounds</mat-header-cell>
+          <mat-cell *matCellDef="let g">
+            @for (r of g.rounds; track r.id) {
+              <a
+                class="history-game__round"
+                [routerLink]="['/rounds', r.id]"
+                [attr.aria-label]="importedRoundName(r)"
+                ><span class="history-game__label">{{ importedRoundLabel(r) }}</span>
+                <span class="history-table__num">{{ r.red_points }} - {{ r.blue_points }}</span>
+                <app-result-chip [result]="roundResult(r)"
+              /></a>
+            }
+          </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="date">
+          <mat-header-cell *matHeaderCellDef>Date</mat-header-cell>
+          <mat-cell *matCellDef="let g">{{ g.started_at | date: 'MMM d, y HH:mm' }}</mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="gameColumns" />
+        <mat-row *matRowDef="let g; columns: gameColumns" class="history-row history-row--game" />
+      </mat-table>
+      @if (gameMeta.total_pages > 1) {
+        <mat-paginator
+          [length]="gameMeta.count"
+          [pageSize]="gameMeta.page_size"
+          [pageIndex]="gameMeta.page - 1"
+          [hidePageSize]="true"
+          (page)="pageGames($event)"
+          aria-label="Imported Games pages"
+        />
+      }
+    </section>
+  }
+
   <section class="history-section" data-section="rounds">
     <h2>Single Rounds</h2>
     @if (roundPage()?.meta?.count === 0) {

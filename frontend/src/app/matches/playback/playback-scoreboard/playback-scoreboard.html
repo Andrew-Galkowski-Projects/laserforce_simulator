@@ -36,6 +36,11 @@
               @if (row.snap.eliminated) {
                 <span class="sb-out">OUT</span>
               }
+              @if (untracked().has(row.id)) {
+                <span class="sb-nomap" [attr.title]="noMapLabel" [attr.aria-label]="noMapLabel"
+                  >NO MAP</span
+                >
+              }
             </td>
             <td class="sb-dotcol">
               @if (row.respawn; as r) {

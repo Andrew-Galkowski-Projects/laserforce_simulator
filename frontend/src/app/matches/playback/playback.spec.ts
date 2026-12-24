@@ -13,7 +13,7 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { RoundDetail } from '../round-detail/round-detail';
 import { roundDetail } from '../testing/match-fixtures';
-import { roundPlayback } from '../testing/playback-fixtures';
+import { playbackMap, roundPlayback } from '../testing/playback-fixtures';
 import { timeline, timelineEvent } from '../testing/timeline-fixtures';
 import { Playback } from './playback';
 import { PlaybackFeed } from './playback-feed/playback-feed';
@@ -133,6 +133,21 @@ describe('Playback (/rounds/:id/playback)', () => {
       TestBed.resetTestingModule();
       await open(timeline(), roundPlayback({ map: null, map_notice: 'No map: not loaded.' }));
       expect(notice()).toBe('No map: not loaded.');
+    });
+
+    it("hands both boards the map's untracked players, and none when there is no map (IMPORT-10)", async () => {
+      const untracked = (): number[][] =>
+        harness.fixture.debugElement
+          .queryAll(By.directive(PlaybackScoreboard))
+          .map((d) => [...(d.componentInstance as PlaybackScoreboard).untracked()]);
+      await open(timeline(), roundPlayback({ map: playbackMap({ untracked: [101, 202] }) }));
+      expect(untracked()).toEqual([
+        [101, 202],
+        [101, 202],
+      ]);
+      TestBed.resetTestingModule();
+      await open(timeline(), roundPlayback({ map: null, map_notice: 'No map: no positions.' }));
+      expect(untracked()).toEqual([[], []]);
     });
 
     it('lays out the controls, the two boards side by side, the map, then the feed', async () => {

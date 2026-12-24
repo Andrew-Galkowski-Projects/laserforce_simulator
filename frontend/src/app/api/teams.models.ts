@@ -81,5 +81,7 @@ export interface RosterImportResult {
 export interface TeamListParams extends ListParams {
   name?: string;
   include_free_agents?: boolean;
+  /** IMPORT-06: Imported Teams are left out unless this is true. */
+  include_imported?: boolean;
   ordering?: string;
 }

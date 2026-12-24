@@ -417,7 +417,8 @@ The five after CAL-02 came out of the owner's review of a CAL-02 round on the Pl
 map; the order of the three behaviour tasks is the owner's to change.
 
 **Alongside: replays of `fps_sm5` games (owner, 2026-12-20).** IMPORT-01 to IMPORT-04 have
-shipped; the owner's follow-ups (share link, account linking, host upload) are listed after IMPORT-04.
+shipped; the owner's follow-ups (share link, account linking, host upload) and the runthrough's
+IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Later — Phase 3.6 Learned player AI:** AI-01..AI-06; MECH-07, which they build on, has shipped.
 
@@ -1018,8 +1019,149 @@ IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
   sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
   FPS-091) and changes who may see a Round.
 
+**Follow-ups from the runthrough of merged IMPORT-01..04 (owner, 2026-12-21).** Found by importing
+three `fps_sm5` logs (two greybox rounds, one San Marcos game) on a fresh database and walking every
+round screen. Upload, Playback, the round page, charts, logs and access all worked; these are the
+rough edges, most visible first:
+
+- **IMPORT-05 · Heatmap for imported rounds.** The Movement heatmap says "No map — heatmap
+  unavailable." for an imported Round, though Playback draws its arena map and tracks. IMPORT-03 left
+  this screen alone on purpose; build the heatmap from the recorded positions on the arena map.
+  Spec: #636 (one ticket). Grill (owner, 2026-12-22):
+  1. Each recorded position sample (one a tick, after IMPORT-03's clean-up) counts as one tick in
+     the World-grid Cell it falls in, the same Cells Playback draws on. Gaps and jumps add nothing.
+  2. With no usable map, the heatmap shows Playback's own `map_notice` text in place of "No map —
+     heatmap unavailable.". Simulated Rounds keep that text.
+  3. The occupancy is computed from the kept file on each request, like Playback's tracks
+     (ADR-0051): no column, no migration, no backfill.
+  4. Out of scope: the map editor's multi-round heatmap (`/api/maps/<id>/heatmap/`). Imports join it
+     later as IMPORT-12.
+- **IMPORT-12 · Imported rounds in the map editor's heatmap.** Later, its own feature (owner,
+  2026-12-22). The editor's multi-round heatmap sums the stored `cell_occupancy_json` only, so
+  imported Rounds on that map are left out. Decide whether it reads each kept `.tdf` or stores the
+  occupancy at import.
+- **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
+  shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
+  "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden
+  Teams, or none on that list. Spec: #637
+  **Grill (owner, 2026-12-22):** (1) Hide, don't restructure: imports keep sharing one Imported Team
+  per side name (`Team.is_imported`, so players still match across imports); `GET /api/teams/` leaves
+  them out, as it does the Free Agents pools. Their detail and history pages stay reachable from the
+  round page. (2) `GET /api/players/` leaves out players on Imported Teams too (the Players tab).
+  (3) The pickers that read those lists (New Match setup, Batch Simulate, Tournament create) lose them
+  with no change of their own; the Team and Player head-to-head pickers keep them by sending a new
+  opt-in `?include_imported=true` on each list. (4) GLOSSARY gets **Imported Team**. (5) Out of
+  scope: renaming or labelling imported Teams (IMPORT-07), deleting old imported players, `fps_sm5`.
+- **IMPORT-07 · Tell imports apart in Match History.** Every import reads "Red Team vs Blue Team",
+  with no map name and no imported label, and the two rounds of one `fps_sm5` match show as two
+  separate Single Rounds. Show the map and an imported tag, and group the rounds of one match.
+  Spec: #641 (one ticket).
+  **Grill (owner, 2026-12-23), all accepted as recommended:**
+  1. A new **Imported Games** section on Match History, between Matches and Single Rounds: one row
+     per **Imported game** with its map, an `Imported` tag, a link per round (its score and winner)
+     and the date. Imported rounds leave Single Rounds. The server pages by game. The section is
+     hidden while the Account has none. No `Match` row: colour-named Teams make a Match winner
+     meaningless (and IMPORT-06 owns Teams).
+  2. Two logs are one game when: the same Account imported both, both are `fps_sm5` logs (centre
+     `0-0`), their mission lines say `round n` and `round n+1`, their map names match, and round n+1
+     starts 0 to 5 minutes after round n's recorded end (10 s slack for whole-second start times).
+     Upload order does not matter; a round that joins two games merges them. A game never holds two
+     rounds with the same number. A match id written by `fps_sm5` is a later `fps_sm5` task.
+  3. A real arena log is a game of one round, map `—`, still tagged `Imported`; its mission name is
+     never shown as a map.
+  4. Storage (departure, 2026-12-23): instead of an `ImportedGame` model with `manager`, which would
+     be a sixth Ownership root against ADR-0038's five, each `ActualGameLog` gains `game_key` (shared
+     by the rounds of one game), `map_name` and `round_in_game` (the mission line's `n`, or null).
+     Ownership stays on the `GameRound`. One data migration fills them for logs already imported by
+     reading the kept file again.
+  5. Single Rounds and Matches keep their columns; only the new section shows a map.
+  6. Out: `fps_sm5` changes, Teams and players (IMPORT-06), Compare Rounds (IMPORT-08), merging or
+     splitting games by hand, a game detail page, Team match history and head-to-head, the engine.
+  7. GLOSSARY gains **Imported game**; **Imported round** becomes "never part of a Match; part of one
+     Imported game".
+- **IMPORT-08 · Match bots across rounds in Compare Rounds.** `fps_sm5` puts the team colour in a
+  bot's name ("Blue Ammo 11" becomes "Red Ammo 11" after the side swap), so only humans line up and
+  each bot shows "—" on one side. The fix likely belongs in `fps_sm5`'s bot naming; decide which
+  side owns it.
+
+  Spec: #640
+
+  **Grill (owner, 2026-12-22).** Facts: since FPS-120 `fps_sm5` writes a bot by its bare callsign
+  ("Hawk"), the same in both rounds; "Blue Ammo 11" is the scorecard name of a slot with no callsign
+  (`<colour> <role> <player id>`). The entity id `#P<n>` is the same in both rounds of one match but not
+  across matches, so laserforce matches every `fps_sm5` player by callsign (`ids_are_stable` is false
+  for centre `0-0`). Decisions:
+  1. Both sides own a part. `fps_sm5` writes a player id in its `.tdf`; laserforce reads it at import.
+  2. The id goes in the `3` entity-start row's `memberId` column (empty in `fps_sm5` logs today).
+  3. It names one person across matches. The owner's plan is that exporting and viewing replays needs
+     an `fps_sm5` account, so a human's id is their account id. A bot has a fixed id per bot name; an
+     unnamed slot has none.
+  4. laserforce: an `fps_sm5` player with a memberId is matched to a Player by it, stored in
+     `Player.laserforce_id` as `fps_sm5:<memberId>`; without one, by callsign as today. Real Laserforce
+     logs are unchanged (matched by entity id; their memberId is not read).
+  5. An `fps_sm5` log in which two players share a memberId is refused: "Two players in this log share
+     a member id."
+  6. A memberId longer than 42 characters (50 with the prefix) is refused: "A member id is longer than
+     42 characters." No migration.
+  7. Only the exact `fps_sm5` form `<Red|Blue> <Role> <n>` counts as colour-named; `fps_sm5` stops
+     writing the colour there (its task, below). laserforce does not rename.
+  8. Rounds imported before this are left as they are; re-upload to match (ADR-0004).
+  9. Out: any change to Compare Rounds itself, the API, the models, a migration.
+- **IMPORT-09 · Scoring Burst counts the base awards at a wipe.** The event-log highlight "Scoring
+  Burst 10:38 Red 12,312 pts in 30s" was read as including the +10,000 elimination bonus.
+  Spec: #639 (one ticket).
+
+  Grill (2026-12-22). The probe on the San Marcos bot game settled the cause: the 10,000 bonus is on
+  the Match and never on an event; the extra 12,012 are 12 **Base awards** (6 red survivors x
+  neutral + opposing, 1,001 each) at 10:45, just after the wipe. Simulated Rounds do the same
+  (`award_bases` at the wipe tick), so any early wipe can put the burst there. Owner's rulings:
+  1. Keep the awards in the burst (window choice and `points` unchanged, gross) and label them:
+     `Red scoring burst: 12,312 pts in 30s (12,012 from base awards)`. The note appears only when
+     the window holds awards. Thousands separators in the burst label.
+  2. An award is marked by event metadata `"awarded": true`, written by the sim's `award_bases` and
+     by the import's `0B03` rows; the builder reads that, never the description.
+  3. No backfill: stored Rounds keep their old `highlights_json` (ADR-0004). An Imported Round is
+     refreshed by deleting it and uploading it again.
+  4. No new key on the Highlight record, no API shape change, no frontend change.
+  5. GLOSSARY gets **Base award**; **Scoring burst** says awards count and are labelled.
+  Out of scope: the 10,000 bonus in an Imported Round's points; commas in other labels.
+- **IMPORT-10 · Say why a player has no marker.** Older logs record positions for only some players
+  (2 of 12 in the 2026-11-23 greybox logs), so the map shows 2 markers while the scoreboard lists 12,
+  and nothing explains the gap. Add a Playback note naming the players with no recorded positions.
+- **IMPORT-11 · Bigger markers at tablet width.** At 768 px the Playback map fits but its markers are
+  small. Minor.
+
+  **IMPORT-10 and IMPORT-11 grill (owner, 2026-12-22), one feature.** Spec: #638 (one ticket). No
+  ownership, model, migration or engine change.
+  1. The note is a scoreboard tag, not a sentence: a muted grey `NO MAP` pill after the name, styled
+     like `OUT`, labelled "No recorded positions: not shown on the map" (title and screen reader). It
+     shows whether the map panel is open or closed.
+  2. The API sends `map.untracked`, the ids of the Imported round's players with no usable recorded
+     position, in an Imported round's `map` only. The page names nobody: the tag goes on those rows.
+  3. Tags show only when the map is drawn (`map` not null). With no map, the `No map: ...` notice is
+     the explanation and no player is tagged.
+  4. Markers get a minimum size on screen: when CSS scales the image down far enough that a marker
+     would draw below that size, it draws at that size. The minimum sits below what 1280 px draws, so
+     desktop is unchanged: 14 CSS px (measured at 1280: fun_warehouse 14.8, Syracuse 15.7, San
+     Marcos-test 16.0; at 768 San Marcos-test draws 7.5).
+  5. That applies to every Playback map, Imported and simulated.
+  6. Out: the heatmap (IMPORT-05), phone widths, a sentence on the map panel.
+
 **Later, in the `fps_sm5` repo:** its host saves a match file after a game, and a TDF appears only when
 `match_tdf.py` is run by hand. Writing the TDF by itself at match end belongs to that repo.
+
+**Later, in the `fps_sm5` repo: a player id in the `.tdf` (from IMPORT-08, owner 2026-12-22).**
+laserforce matches `fps_sm5` players across rounds and games by callsign, so a slot named by its colour
+("Blue Ammo 11" in round 1, "Red Ammo 11" in round 2) becomes two players, and Compare Rounds shows
+"—" on one side. laserforce (IMPORT-08) now reads the `3` entity-start row's `memberId` column. For
+`fps_sm5`:
+- Write `memberId` for every player whose identity lasts across matches: a human's account id, and a
+  fixed id per bot name. At most 42 characters, and no two players of one log share one (laserforce
+  refuses such a file).
+- **Owner's plan: exporting and viewing replays needs an `fps_sm5` account.** Carry this note into
+  every related `fps_sm5` ticket (FPS-081, FPS-091 and the export task).
+- Name a slot with no callsign without its colour ("Ammo 11", not "Blue Ammo 11"), so its name reads
+  the same in both rounds of a match.
 
 ### LG-06 · Phased Season lifecycle (off-season / regular / tournament)
 

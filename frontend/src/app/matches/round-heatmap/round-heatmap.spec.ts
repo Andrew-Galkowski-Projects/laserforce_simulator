@@ -47,6 +47,7 @@ function heatmapData(overrides: Partial<RoundHeatmapData> = {}): RoundHeatmapDat
       { id: 2, name: 'Bolt', role: 'commander', team_color: 'blue' },
       { id: 4, name: 'Dax', role: 'scout', team_color: 'blue' },
     ],
+    map_notice: null,
     ...overrides,
   };
 }
@@ -223,6 +224,17 @@ describe('Movement heatmap (/rounds/:id/heatmap)', () => {
     expect(text(page())).toContain('No map — heatmap unavailable.');
     expect(page().querySelector('img')).toBeNull();
     expect(page().querySelector('canvas')).toBeNull();
+    http.expectNone(() => true);
+  });
+
+  it("shows an Imported Round's map_notice in place of the generic no-map text", async () => {
+    const notice = 'No map: "Greybox" (greybox) is not loaded in this app.';
+    await open(
+      heatmapData({ has_map: false, arena_map: null, zone_size: null, map_notice: notice }),
+    );
+    expect(text(page())).toContain(notice);
+    expect(text(page())).not.toContain('No map — heatmap unavailable.');
+    expect(page().querySelector('img')).toBeNull();
     http.expectNone(() => true);
   });
 

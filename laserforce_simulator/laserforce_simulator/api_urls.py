@@ -21,6 +21,7 @@ from matches.api_views import (
     SimulateBatchAPIView,
     SimulateBatchStatusAPIView,
 )
+from matches.imported_game_api_views import ImportedGameViewSet
 from matches.league_api_views import LeagueViewSet, SeasonViewSet
 from matches.tournament_api_views.base import TournamentViewSet
 from teams.api_views import PlayerViewSet, TeamViewSet
@@ -30,6 +31,7 @@ router.register("teams", TeamViewSet, basename="team")
 router.register("players", PlayerViewSet, basename="player")
 router.register("matches", MatchViewSet, basename="match")
 router.register("rounds", GameRoundViewSet, basename="gameround")
+router.register("imported-games", ImportedGameViewSet, basename="importedgame")
 router.register("maps", ArenaMapViewSet, basename="arenamap")
 router.register("leagues", LeagueViewSet, basename="league")
 router.register("seasons", SeasonViewSet, basename="season")

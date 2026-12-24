@@ -148,6 +148,29 @@ describe('RoundsService', () => {
     matchRounds.flush({ data: [], meta });
   });
 
+  it('sends the imported filter as false (IMPORT-07)', () => {
+    rounds.list({ imported: false }).subscribe();
+    const req = http.expectOne((r) => r.url === `${BASE}/rounds/`);
+    expect(req.request.params.get('imported')).toBe('false');
+    req.flush({ data: [], meta: { page: 1, page_size: 20, count: 0, total_pages: 1 } });
+  });
+
+  it('lists Imported games, paged by game (IMPORT-07)', async () => {
+    const game = {
+      key: 'k'.repeat(32),
+      map_name: 'Greybox',
+      started_at: '2026-10-05T14:30:00Z',
+      rounds: [{ ...ROUND_LIST_ITEM, round_in_game: 1 }],
+    };
+    const result = firstValueFrom(rounds.importedGames({ page: 2, page_size: 20 }));
+    const req = http.expectOne((r) => r.url === `${BASE}/imported-games/`);
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.get('page')).toBe('2');
+    const meta = { page: 2, page_size: 20, count: 21, total_pages: 2 };
+    req.flush({ data: [game], meta });
+    expect(await result).toEqual({ items: [game], meta });
+  });
+
   it('gets one Round with its player states', async () => {
     const result = firstValueFrom(rounds.get(21));
     const req = http.expectOne(`${BASE}/rounds/21/`);
@@ -362,6 +385,7 @@ describe('RoundsService', () => {
       zone_size: 20,
       cell_occupancy_json: { '11': { '2,3': 40 } },
       player_roster: [{ id: 11, name: 'Ace', role: 'commander', team_color: 'red' }],
+      map_notice: null,
     };
     const result = firstValueFrom(rounds.heatmap(21));
     const req = http.expectOne(`${BASE}/rounds/21/heatmap/`);

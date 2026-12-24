@@ -32,8 +32,15 @@ stored file again: this is how to reach positions and the arena. Match an entity
 `entity_players`, never by name.
 
 **Players and Teams.** A real `#...` id is stable, so it matches on `Player.laserforce_id`; an
-`fps_sm5` id is not, so those match on callsign. Only Players on the Account's own imported Teams
+`fps_sm5` id is not. An `fps_sm5` player with a memberId (the `3` row's tenth column,
+`TdfEntity.member_id`) matches on `laserforce_id == "fps_sm5:<memberId>"`, the same in every log and
+both rounds of a match (IMPORT-08, spec #640); one without matches on callsign, and never takes a
+Player that has a `laserforce_id`. `parse_tdf` refuses an `fps_sm5` log in which two players share a
+memberId or one is longer than 42 characters; a real log's memberId is not read. Only Players on the Account's own imported Teams
 (`Team.is_imported`) are candidates, and missing ones are created on the Team they first appear on.
+IMPORT-06: `GET /api/teams/` and `GET /api/players/` leave Imported Teams and their players out unless
+`?include_imported=true` (sent only by the two head-to-head pickers), so they stay off the Teams page,
+the Players tab and the match / tournament pickers; their detail, history and career reads are open.
 A changed callsign renames nobody. Red / Fire is the red Side, the other team is blue.
 
 **What an Imported round may hold that a simulated one never does:**
@@ -83,6 +90,39 @@ gunicorn stops a request at 30.
 
 **Page.** `/rounds/import` (`frontend/src/app/matches/round-import/`), opened by "Import Game Log" on
 Match History: one file, then the Round's Playback. Leaving the page cancels the upload.
+
+## IMPORT-07 Imported games in Match History
+
+Spec #641. An **Imported game** is the rounds of one `fps_sm5` match, or the one round of a real log.
+There is no model for it: the logs of one game share `ActualGameLog.game_key`, and ownership stays on
+each `GameRound` (ADR-0038 keeps five Ownership roots). `matches/imported_games.py`:
+
+- `log_identity(game) -> LogIdentity(map_name, round_in_game)`. The map is the arena record's name,
+  else the map in an `fps_sm5` mission line `Space Marines 5 (fps_sm5, <map>, round <n>)`, else blank.
+  Only an `fps_sm5` log (centre `0-0`) has a round. `import_tdf` stores both on the log.
+- `join_game(log)` (inside `import_tdf`'s transaction) sets `game_key`. The log joins a neighbour: a
+  log of the same Account and map, round `n - 1` or `n + 1`, where the later round starts from 10 s
+  before (`START_SLACK`) to 5 minutes after (`JOIN_WINDOW`) the earlier one's end (`date_played` plus
+  `duration_ticks`). A game never holds two rounds of one number, and of two fitting neighbours on
+  one side the earliest wins. A round that links two games merges them (a game's rounds are
+  consecutive numbers, so the two never share one). Upload order does not matter. Otherwise the log
+  gets a new `uuid4().hex`.
+- Migration `0070_imported_games` fills the three fields for logs imported before, with its own
+  frozen copy of `log_identity` and the join rule (only `parse_tdf` is shared). It keys logs in start
+  order, so only the round before can join. A change to the live rule leaves the migration alone;
+  `test_the_migration_groups_logs_as_the_import_does` pins that both group a start-ordered upload alike.
+
+`GET /api/imported-games/` (`ImportedGameViewSet` in `matches/imported_game_api_views.py`, over
+`matches/imported_game_services.py`: `imported_game_keys` pages the games, `imported_games` builds
+`ImportedGame` dataclasses, `ImportedGameSerializer` writes them) lists the Account's games newest
+first by first round, then key, paged by game: `{key, map_name, started_at, rounds: [<round list
+fields> + round_in_game]}`, the rounds in round order. It takes no filters or `?ordering=`. `GET /api/rounds/?imported=false` drops Imported rounds (an unknown value
+is ignored, like `single_round`). Match History (`frontend/src/app/matches/match-list/`) shows them in
+an **Imported Games** section between Matches and Single Rounds, hidden while there are none, and
+asks Single Rounds for `imported=false`.
+
+Tests: `test_imported_games.py` (identity, every join condition, the migration's backfill),
+`test_api_imported_games.py`, `match-list.spec.ts`.
 
 Tests: `matches/tests/test_api_round_import.py` (the endpoint and hostile files),
 `matches/tests/test_tdf_parser.py`, `test_tdf_events.py`, `test_tdf_import.py`, over

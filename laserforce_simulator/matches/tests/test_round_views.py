@@ -222,6 +222,80 @@ class TestScoringBurst(unittest.TestCase):
         self.assertNotIn("scoring_burst", kinds)
 
 
+def _award(*, actor_id=1, timestamp=0, event_type="base_capture", awarded=True):
+    """A Base award row (IMPORT-09): 1001 points, marked ``awarded``."""
+    meta = {"base_id": 15, "awarded": True} if awarded else {"base_id": 15}
+    return _ev(
+        event_type,
+        actor_id=actor_id,
+        timestamp=timestamp,
+        points=1001,
+        metadata=meta,
+    )
+
+
+def _burst(events):
+    (rec,) = [h for h in _build(events) if h["kind"] == "scoring_burst"]
+    return rec
+
+
+class TestScoringBurstBaseAwards(unittest.TestCase):
+    """IMPORT-09: a burst counts Base awards and its label says how many."""
+
+    def test_label_names_the_awards_in_the_window(self):
+        events = [
+            _ev("tag", actor_id=1, target_id=2, timestamp=100, points=100),
+            _ev("base_capture", actor_id=3, timestamp=110, points=1001),
+            _award(actor_id=1, timestamp=120),
+            _award(actor_id=3, timestamp=120),
+        ]
+        rec = _burst(events)
+        self.assertEqual(rec["points"], 3103)
+        self.assertEqual(rec["tick"], 100)
+        self.assertEqual(
+            rec["label"],
+            "Red scoring burst: 3,103 pts in 30s (2,002 from base awards)",
+        )
+
+    def test_awards_outside_the_window_give_no_note(self):
+        # The awards' own window (blue, 1001) loses to red's 1200 run.
+        events = [
+            _ev("tag", actor_id=1, target_id=2, timestamp=t, points=100)
+            for t in range(0, 12)
+        ] + [_award(actor_id=2, timestamp=900)]
+        rec = _burst(events)
+        self.assertEqual(rec["team"], "red")
+        self.assertEqual(rec["label"], "Red scoring burst: 1,200 pts in 30s")
+
+    def test_the_same_teams_earlier_award_gives_no_note(self):
+        # Red's own 1001 award at t0 loses to its 1200 run from t500.
+        events = [_award(actor_id=1, timestamp=0)] + [
+            _ev("tag", actor_id=1, target_id=2, timestamp=t, points=100)
+            for t in range(500, 512)
+        ]
+        rec = _burst(events)
+        self.assertEqual(rec["tick"], 500)
+        self.assertEqual(rec["label"], "Red scoring burst: 1,200 pts in 30s")
+
+    def test_an_award_without_the_mark_counts_as_play(self):
+        events = [_award(timestamp=10, awarded=False)]
+        events[0]["description"] = "RedHvy awarded opposing base"
+        self.assertEqual(_burst(events)["label"], "Red scoring burst: 1,001 pts in 30s")
+
+    def test_the_mark_on_another_event_type_is_not_an_award(self):
+        events = [_award(timestamp=10, event_type="tag")]
+        self.assertEqual(_burst(events)["label"], "Red scoring burst: 1,001 pts in 30s")
+
+    def test_no_awards_label_has_separator_and_no_note(self):
+        events = [
+            _ev("tag", actor_id=2, target_id=1, timestamp=t, points=100)
+            for t in range(0, 12)
+        ]
+        self.assertEqual(
+            _burst(events)["label"], "Blue scoring burst: 1,200 pts in 30s"
+        )
+
+
 class TestSortingAndResolution(unittest.TestCase):
     def test_output_sorted_by_tick(self):
         events = [

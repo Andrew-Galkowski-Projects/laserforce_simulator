@@ -76,6 +76,18 @@ class TestImport:
         kinds = [h["kind"] for h in game_round.highlights_json]
         assert "nuke_detonation" in kinds and "first_elimination" in kinds
 
+    def test_a_burst_with_base_awards_says_so(self, user: User) -> None:
+        # IMPORT-09: the wipe's Base awards (0B03) are named in the burst label.
+        b = fps_game()
+        b.event(45_000, "0B03", "#R2", "@B").add((5, 45_000, "#R2", 0, 1001, 1101))
+        b.event(45_000, "0B03", "#R2", "@N").add((5, 45_000, "#R2", 0, 1001, 2102))
+        game_round = import_tdf(b.data(), user=user)
+        (burst,) = [
+            h for h in game_round.highlights_json if h["kind"] == "scoring_burst"
+        ]
+        assert burst["team"] == "red"
+        assert burst["label"].endswith("(2,002 from base awards)")
+
     def test_the_last_snapshots_are_the_logs_own_end_values(self, user: User) -> None:
         game_round = import_tdf(fps_game().data(), user=user)
         log = game_round.actual_game_log
@@ -241,12 +253,99 @@ class TestMatching:
         assert ids[0]["#P1"] != ids[0]["#P2"]
         assert ids[0] == ids[1]
 
-    @pytest.mark.parametrize("centre", ["0-0", "4-43"])
-    def test_matching_costs_no_query_per_player(
-        self, user: User, centre: str, django_assert_max_num_queries
+    def test_fps_sm5_matches_a_colour_named_slot_on_its_member_id(
+        self, user: User
     ) -> None:
-        import_tdf(TdfBuilder(centre=centre).data(), user=user)
-        game = parse_tdf(TdfBuilder(centre=centre).data())
+        # IMPORT-08: round 2 of an fps_sm5 match swaps the sides, and an unnamed
+        # slot's name carries its colour, so only its member id stays the same.
+        first = TdfBuilder(centre="0-0", members={"#B4": "bot-kilo"})
+        first.players[8] = ("#B4", "Blue Ammo 11", 1, 4)
+        first.event(1000, "0206", "#B4", "#R1")
+        second = TdfBuilder(centre="0-0", start="20260405200000")
+        second.players = [
+            (pid, name, 1 - team, code) for pid, name, team, code in second.players
+        ]
+        second.players[8] = ("#B4", "Red Ammo 11", 0, 4)
+        second.members = {"#B4": "bot-kilo"}
+        second.event(1000, "0206", "#B4", "#R1")
+        rounds = [import_tdf(b.data(), user=user) for b in (first, second)]
+        player = self.player_of(rounds[0], "#B4")
+        assert self.player_of(rounds[1], "#B4") == player
+        assert (player.name, player.laserforce_id) == (
+            "Blue Ammo 11",
+            "fps_sm5:bot-kilo",
+        )
+        deltas = build_round_comparison(rounds[0], rounds[1], user)["deltas"]
+        row = next(d for d in deltas if d["player_id"] == player.pk)
+        assert row["role_a"] is not None and row["role_b"] is not None
+        assert all(d["role_a"] and d["role_b"] for d in deltas), deltas
+
+    def test_fps_sm5_member_id_finds_a_renamed_player(self, user: User) -> None:
+        first = import_tdf(
+            TdfBuilder(centre="0-0", members={"#R1": "acct-7"}).data(), user=user
+        )
+        b = TdfBuilder(centre="0-0", start="20260406193000", members={"#P9": "acct-7"})
+        b.players[0] = ("#P9", "New Name", 0, 1)
+        player = self.player_of(import_tdf(b.data(), user=user), "#P9")
+        assert player == self.player_of(first, "#R1")
+        assert player.name == "Commander R"
+
+    def test_fps_sm5_member_id_is_not_matched_by_callsign(self, user: User) -> None:
+        # A callsign-only log never takes a Player that has a member id, and a
+        # member id never takes a callsign-only Player.
+        with_id = import_tdf(
+            TdfBuilder(centre="0-0", members={"#R1": "acct-7"}).data(), user=user
+        )
+        plain = import_tdf(
+            TdfBuilder(centre="0-0", start="20260406193000").data(), user=user
+        )
+        assert self.player_of(plain, "#R1") != self.player_of(with_id, "#R1")
+        assert self.player_of(plain, "#R1").name == "Commander R (2)"
+        again = import_tdf(
+            TdfBuilder(
+                centre="0-0", start="20260407193000", members={"#R1": "acct-8"}
+            ).data(),
+            user=user,
+        )
+        assert self.player_of(again, "#R1") not in {
+            self.player_of(plain, "#R1"),
+            self.player_of(with_id, "#R1"),
+        }
+
+    def test_fps_sm5_member_id_is_not_a_real_entity_id(self, user: User) -> None:
+        real = import_tdf(TdfBuilder().data(), user=user)
+        fps = import_tdf(
+            TdfBuilder(
+                centre="0-0", start="20260406193000", members={"#R1": "#R1"}
+            ).data(),
+            user=user,
+        )
+        assert self.player_of(fps, "#R1") != self.player_of(real, "#R1")
+
+    def test_a_real_logs_member_id_is_ignored(self, user: User) -> None:
+        first = import_tdf(TdfBuilder(members={"#R1": "4-43-1"}).data(), user=user)
+        b = TdfBuilder(start="20260406193000", members={"#Z9": "4-43-1"})
+        b.players[0] = ("#Z9", "Commander R", 0, 1)
+        second = import_tdf(b.data(), user=user)
+        assert self.player_of(second, "#Z9") != self.player_of(first, "#R1")
+        assert self.player_of(first, "#R1").laserforce_id == "#R1"
+
+    def test_a_shared_member_id_saves_nothing(self, user: User) -> None:
+        b = TdfBuilder(centre="0-0", members={"#R1": "acct-7", "#B1": "acct-7"})
+        with pytest.raises(TdfImportError, match="share a member id"):
+            import_tdf(b.data(), user=user)
+        assert not Player.objects.exists()
+
+    @pytest.mark.parametrize(
+        "centre, member", [("0-0", ""), ("4-43", ""), ("0-0", "m")]
+    )
+    def test_matching_costs_no_query_per_player(
+        self, user: User, centre: str, member: str, django_assert_max_num_queries
+    ) -> None:
+        # With a member, every player has one (IMPORT-08).
+        members = {p[0]: f"{member}{p[0]}" for p in TdfBuilder().players if member}
+        import_tdf(TdfBuilder(centre=centre, members=members).data(), user=user)
+        game = parse_tdf(TdfBuilder(centre=centre, members=members).data())
         teams = tdf_import._teams(game, user)
         with django_assert_max_num_queries(1):
             found = tdf_import._players(game, teams, user)

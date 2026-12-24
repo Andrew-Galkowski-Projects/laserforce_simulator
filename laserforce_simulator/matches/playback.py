@@ -150,7 +150,8 @@ def _map_player(ps: PlayerRoundState, scout_nums: dict[int, int]) -> dict:
 
 def _imported_map(game_round: GameRound) -> dict:
     """An Imported round's ``map`` and ``map_notice`` (IMPORT-03): exactly one
-    of them is null. Its players carry a recorded ``track``, not a route."""
+    of them is null. Its players carry a recorded ``track``, not a route, and
+    ``untracked`` names the players with none, who get no marker (IMPORT-10)."""
     found = track_map(ActualGameLog.objects.get(game_round=game_round))
     if isinstance(found, str):
         return {"map": None, "map_notice": found}
@@ -166,6 +167,7 @@ def _imported_map(game_round: GameRound) -> dict:
                 for ps in states
                 if ps.player_id in tracks
             ],
+            "untracked": [ps.player_id for ps in states if ps.player_id not in tracks],
         },
         "map_notice": None,
     }

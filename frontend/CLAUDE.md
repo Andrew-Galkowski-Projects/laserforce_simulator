@@ -172,8 +172,9 @@ src/
                           team-not-found.ts,
                           team-name-form.ts, team-page.scss,
                           team-form.scss; testing/teams-loads.ts (releaseTeamsLoads, specs only)
-    matches/              matches.routes.ts: /matches (match-list: Match History, two server-paged
-                          tables, each row's teams-cell <a> stretched over the row), /matches/new +
+    matches/              matches.routes.ts: /matches (match-list: Match History, server-paged
+                          tables, each row's teams-cell <a> stretched over the row; IMPORT-07's
+                          Imported Games table between them, a link per round, hidden at 0), /matches/new +
                           /rounds/new (setup-form, route data kind 'match' | 'round'; also uses
                           shared/form-errors; pickers via listAll; on success a notify.ts
                           "Match simulated! / Round complete! <winner> won!" or "Tie game.",

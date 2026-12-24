@@ -4,7 +4,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { environment } from '../../../environments/environment';
 
 /** Every resource a Matches-area screen GETs when it loads (the list, the form, the stubs). */
-const LOADED = ['matches/', 'rounds/', 'teams/', 'maps/'].map(
+const LOADED = ['matches/', 'rounds/', 'imported-games/', 'teams/', 'maps/'].map(
   (path) => `${environment.apiBaseUrl}/${path}`,
 );
 

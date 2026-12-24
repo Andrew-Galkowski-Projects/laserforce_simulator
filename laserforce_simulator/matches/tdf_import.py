@@ -17,6 +17,7 @@ from django.db import DataError, transaction
 from accounts.models import User
 from teams.models import Player, Team
 
+from .imported_games import join_game, log_identity
 from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
 from .sim_helpers.highlights import build_highlights
 from .sim_helpers.role_constants import ROLE_STATS
@@ -27,6 +28,9 @@ from .tdf_parser import Side, TdfEntity, TdfError, TdfGame, parse_tdf
 
 _NAME_LENGTH = 100
 _BATCH = 500
+#: Prefixes an ``fps_sm5`` member id in ``Player.laserforce_id``, so it never
+#: equals a real log's entity id (IMPORT-08).
+_FPS_SM5_MEMBER = "fps_sm5:"
 
 
 class TdfImportError(Exception):
@@ -81,8 +85,11 @@ def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
         (GameEvent(game_round=game_round, **row) for row in record.rows),
         batch_size=_BATCH,
     )
-    ActualGameLog.objects.create(
+    identity = log_identity(game)
+    log = ActualGameLog.objects.create(
         game_round=game_round,
+        map_name=identity.map_name,
+        round_in_game=identity.round_in_game,
         content=gzip.compress(data),
         sha256=digest,
         filename=filename[-255:],
@@ -91,6 +98,7 @@ def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
         has_counters=game.has_counters,
         entity_players={entity: ref.id for entity, ref in refs.items()},
     )
+    join_game(log)
     return game_round
 
 
@@ -113,8 +121,9 @@ def _teams(game: TdfGame, user: User) -> dict[Side, Team]:
 def _players(game: TdfGame, teams: dict[Side, Team], user: User) -> dict[str, Player]:
     """Each player entity's Player, matched among the Account's imported ones.
 
-    A matched Player keeps their name and Team, and two entities of one game are
-    never the same Player.
+    A real log matches by entity id; an ``fps_sm5`` one by member id when the
+    player has one (IMPORT-08), else by callsign. A matched Player keeps their
+    name and Team, and two entities of one game are never the same Player.
     """
     known = list(
         Player.objects.filter(team__manager=user, team__is_imported=True).order_by("id")
@@ -123,7 +132,10 @@ def _players(game: TdfGame, teams: dict[Side, Team], user: User) -> dict[str, Pl
     for entity in game.players:
         team = teams[game.sides[entity.team]]
         if game.ids_are_stable:
-            player = _player_by_id(known, entity, team)
+            player = _player_by_id(known, entity.id, entity, team)
+        elif entity.member_id:
+            key = f"{_FPS_SM5_MEMBER}{entity.member_id}"
+            player = _player_by_id(known, key, entity, team)
         else:
             used = {p.pk for p in chosen.values()}
             player = _player_by_callsign(known, entity, team, used)
@@ -134,14 +146,16 @@ def _players(game: TdfGame, teams: dict[Side, Team], user: User) -> dict[str, Pl
     return chosen
 
 
-def _player_by_id(known: list[Player], entity: TdfEntity, team: Team) -> Player:
-    """The Player with this id, or an unsaved new one."""
-    same = next((p for p in known if p.laserforce_id == entity.id), None)
+def _player_by_id(
+    known: list[Player], key: str, entity: TdfEntity, team: Team
+) -> Player:
+    """The Player whose ``laserforce_id`` is ``key``, or an unsaved new one."""
+    same = next((p for p in known if p.laserforce_id == key), None)
     if same is not None:
         return same
     taken = {p.name for p in known if p.team_id == team.pk}
     name = next(n for n in _names(entity) if n not in taken)
-    return Player(team=team, name=name, laserforce_id=entity.id)
+    return Player(team=team, name=name, laserforce_id=key)
 
 
 def _player_by_callsign(

@@ -185,6 +185,84 @@ class TestPlayerFilterSet(_FilterTestCase):
 
 
 # ---------------------------------------------------------------------------
+# IMPORT-06: Imported Teams and their players are off the lists by default
+# ---------------------------------------------------------------------------
+
+
+class TestImportedTeamsOffTheLists(_FilterTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.sandbox = Team.objects.create(name="Sandbox", manager=self.user_a)
+        self.imported = Team.objects.create(
+            name="Red Team", manager=self.user_a, is_imported=True
+        )
+        self.home = Player.objects.create(team=self.sandbox, name="Home")
+        self.guest = Player.objects.create(team=self.imported, name="Guest")
+        self.pool = Team.objects.create(name="Spring Pool", manager=self.user_a)
+        league = League.objects.create(name="Spring", manager=self.user_a)
+        league.free_agent_pool = self.pool
+        league.save(update_fields=["free_agent_pool"])
+
+    def test_team_list_leaves_out_imported_teams(self) -> None:
+        names = self.names("/api/teams/")
+        self.assertIn("Sandbox", names)
+        self.assertNotIn("Red Team", names)
+
+    def test_include_imported_true_lists_them(self) -> None:
+        names = self.names("/api/teams/", {"include_imported": "true"})
+        self.assertIn("Red Team", names)
+        self.assertIn("Sandbox", names)
+
+    def test_include_imported_false_leaves_them_out(self) -> None:
+        names = self.names("/api/teams/", {"include_imported": "false"})
+        self.assertNotIn("Red Team", names)
+
+    def test_include_imported_does_not_bring_back_free_agent_pools(self) -> None:
+        names = self.names("/api/teams/", {"include_imported": "true"})
+        self.assertNotIn("Spring Pool", names)
+        both = {"include_imported": "true", "include_free_agents": "true"}
+        self.assertIn("Spring Pool", self.names("/api/teams/", both))
+
+    def test_include_free_agents_does_not_bring_back_imported_teams(self) -> None:
+        names = self.names("/api/teams/", {"include_free_agents": "true"})
+        self.assertNotIn("Red Team", names)
+
+    def test_player_list_leaves_out_imported_players(self) -> None:
+        names = self.names("/api/players/")
+        self.assertIn("Home", names)
+        self.assertNotIn("Guest", names)
+
+    def test_player_include_imported_true_lists_them(self) -> None:
+        names = self.names("/api/players/", {"include_imported": "true"})
+        self.assertIn("Guest", names)
+        self.assertIn("Home", names)
+
+    def test_player_team_filter_alone_does_not_list_imported(self) -> None:
+        self.assertEqual(self.names("/api/players/", {"team": self.imported.pk}), [])
+        with_flag = {"team": self.imported.pk, "include_imported": "true"}
+        self.assertEqual(self.names("/api/players/", with_flag), ["Guest"])
+
+    def test_detail_reads_stay_open(self) -> None:
+        team = self.api.get(f"/api/teams/{self.imported.pk}/")
+        self.assertEqual(team.status_code, 200)
+        player = self.api.get(f"/api/players/{self.guest.pk}/")
+        self.assertEqual(player.status_code, 200)
+
+    def test_another_accounts_imported_rows_stay_404(self) -> None:
+        other = APIClient()
+        other.force_login(self.user_b)
+        team = other.get(f"/api/teams/{self.imported.pk}/")
+        self.assertEqual(team.status_code, 404)
+        player = other.get(f"/api/players/{self.guest.pk}/")
+        self.assertEqual(player.status_code, 404)
+
+    def test_include_imported_never_lists_another_accounts_import(self) -> None:
+        Team.objects.create(name="Their Import", manager=self.user_b, is_imported=True)
+        names = self.names("/api/teams/", {"include_imported": "true"})
+        self.assertNotIn("Their Import", names)
+
+
+# ---------------------------------------------------------------------------
 # Player ordering (§5.10)
 # ---------------------------------------------------------------------------
 

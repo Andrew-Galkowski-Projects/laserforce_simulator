@@ -49,10 +49,15 @@ class GameRoundFilterSet(filters.FilterSet):
     # ANG-06c — ``?single_round=true`` keeps only Single Rounds (no Match),
     # ``false`` only a Match's Rounds.
     single_round = filters.BooleanFilter(field_name="match", lookup_expr="isnull")
+    # IMPORT-07 — ``?imported=false`` drops Imported rounds (Match History's
+    # Single Rounds), ``true`` keeps only them.
+    imported = filters.BooleanFilter(
+        field_name="actual_game_log", lookup_expr="isnull", exclude=True
+    )
 
     class Meta:
         model = GameRound
-        fields = ["match", "arena_map", "single_round"]
+        fields = ["match", "arena_map", "single_round", "imported"]
 
 
 class GameEventFilterSet(filters.FilterSet):

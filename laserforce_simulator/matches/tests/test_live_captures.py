@@ -507,6 +507,19 @@ class TestCaptureRecordsTheBase:
         assert [m["base_id"] for m in captures] == [15, 14]
         assert all("base_type" not in m for m in captures)
 
+    def test_awarded_captures_are_marked_awarded(self) -> None:
+        # IMPORT-09: the Scoring burst label reads this mark.
+        ctx = _logged()
+        award_bases(_placed("commander"), NOW, ctx=ctx)
+        assert [m.get("awarded") for m in _captures(ctx)] == [True, True]
+
+    def test_an_active_capture_is_not_marked_awarded(self) -> None:
+        ctx = _logged()
+        assert capture_base(
+            _placed("commander", ENEMY_RANGE[0]), 14, NOW, _bases(), ctx=ctx
+        )
+        assert "awarded" not in _captures(ctx)[0]
+
     @pytest.mark.parametrize("base_id, cell", [(14, ENEMY_RANGE[0]), (15, (2, 2))])
     def test_it_draws_no_random_number(self, base_id: int, cell: Cell) -> None:
         cmdr = _placed("commander", cell)

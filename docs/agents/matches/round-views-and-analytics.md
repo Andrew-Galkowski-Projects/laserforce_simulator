@@ -21,7 +21,7 @@ Per-round **Cell occupancy** snapshots ship via two surfaces driven from a singl
 
 **`_flush_to_db` integration.** Sits in `flush_to_db` (`matches/simulation/persistence.py`; called by `BatchSimulator._flush_to_db` in `matches/simulation/entrypoints.py`) **immediately after** the per-player `movement` `GameEvent` flush block and **before** the final `return game_round`, **gated on `movement_ctx is not None`** (no map ⇒ no A* adjacency ⇒ the column stays `null`). Spawn cell sources from `p.movement_trail[0][0]` when the trail is non-empty, else `(p.cell_row, p.cell_col)`; players with neither (defensive — e.g. `p.player_id is None`) are skipped. The snapshot is persisted by a **second** `game_round.save(update_fields=["cell_occupancy_json"])` — the earlier `_flush_to_db` save triggers winner calculation; the second save is intentional and cheap. `movement_ctx.get_adjacency()` and `movement_ctx.elevation_grid` are read off the **existing** `MapContext` accessors — **no new `MapContext` accessor** and **no new `_flush_to_db` kwarg** (`movement_ctx` is the already-existing SIM-09 kwarg). RES-04 does **not** add a per-tick cost — the reconstruction runs once per player at round end.
 
-**Per-round payload.** `matches.services.build_heatmap(game_round)` (upgrades the round to `full` fidelity) backs `GET /api/rounds/<id>/heatmap/`: `cell_occupancy_json`, `player_roster` (list of `{id, name, role, team_color}` dicts ordered red-then-blue, role-then-name), `has_map`, `arena_map`, `zone_size`. Filtering by player / role / team is **client-side** (see **ANG-06-10** below); no server round-trip per filter change. The original PLAN.md "per-zone bar chart fallback" is **dropped** because MAP-01..09 are complete (the 3-zone fallback survives only as a compatibility shim for rounds the user explicitly creates without a map — RES-04 simply does not render a heatmap there).
+**Per-round payload.** `matches.services.build_heatmap(game_round)` (upgrades the round to `full` fidelity) backs `GET /api/rounds/<id>/heatmap/`: `cell_occupancy_json`, `player_roster` (list of `{id, name, role, team_color}` dicts ordered red-then-blue, role-then-name), `has_map`, `arena_map`, `zone_size`, `map_notice` (IMPORT-05; `null` except below). **Imported rounds (IMPORT-05, spec #636):** the map keys come from Playback's `track_map` (`matches/playback_tracks.py`), read from the kept file on each request and never stored: `arena_map` is the log's own Arena map, `zone_size` its World grid's `cell_px`, and `cell_occupancy_json` is `track_occupancy(tracks, zone_size)`, one tick per recorded sample in the Cell its pixel falls in (`y_px // zone_size`, `x_px // zone_size`; gaps and jumps add nothing). With no usable map, `has_map` is false, `cell_occupancy_json` is `{}` and `map_notice` is Playback's notice text. The map editor's multi-round aggregate leaves imported rounds out (IMPORT-12). Filtering by player / role / team is **client-side** (see **ANG-06-10** below); no server round-trip per filter change. The original PLAN.md "per-zone bar chart fallback" is **dropped** because MAP-01..09 are complete (the 3-zone fallback survives only as a compatibility shim for rounds the user explicitly creates without a map — RES-04 simply does not render a heatmap there).
 
 **Multi-round aggregate** lives **inside the map editor** as a mode alongside Zones & Bases and Sight Lines (see [`core/CLAUDE.md`](../../../laserforce_simulator/core/CLAUDE.md)). `core.services.aggregate_map_heatmap` backs `GET /api/maps/<id>/heatmap/` (`HeatmapParamsForm`: required `zone_size` int, optional `team_color` ∈ {`"red"`, `"blue"`}); **only rounds visible to the requester** — `owned_game_round_q(request.user)`: own + Unmanaged + own / Unmanaged Match / League — are aggregated, with `round_count` the scoped count. Filtering is **server-side on `team_color` only** — the service joins `GameRound.cell_occupancy_json` against `PlayerRoundState.team_color` to drop non-matching players, then sums the remaining `"r,c"` → ticks entries. Response shape `{"cell_occupancy": {"r,c": int}, "zone_size": int, "rows": int, "cols": int, "round_count": int}` with cells whose final sum is `0` omitted (matches the per-round file format). The editor exposes **no** per-player or per-role filters — those are single-round only.
 
@@ -45,7 +45,7 @@ The **Points-Over-Time** overlay is `points_series` = one entry **per shared tea
 
 Per-round **Highlight** auto-flagging (GLOSSARY.md) persisted to `GameRound.highlights_json` (see the **`GameRound`** paragraph above for the field, migration `0027`, and null-no-backfill semantics) and served as `highlights` (`highlights_json or []`) by `GET /api/rounds/<id>/timeline/` (see **ANG-06e** below).
 
-**Pure builder.** `matches/sim_helpers/highlights.py::build_highlights(events, result, *, round_ticks, name_by_id, team_by_id) -> list[dict]` is the detection seam — **pure Python, no Django imports, no I/O, consumes no RNG**. `events` is the **in-memory event buffer** (NOT ORM rows); `result` is the round result dict; `round_ticks` is `TICKS_PER_ROUND` (1800); `name_by_id` / `team_by_id` are id→name / id→team maps passed in so the builder emits NAME strings + a per-event team while staying pure (an absent id resolves to `None`). Returns a flat list sorted by tick ascending, each record the fixed 7-key shape `{kind, tick, team, actor, target, points, label}`. **Six kinds:** `nuke_detonation` (discriminated by `event_type=="special"` + `metadata["targets"]` + `points_awarded==500`; the activation row — `points==0` & `metadata["fires_at"]` — is **not** flagged), `nuke_cancelled`, `medic_reset`, `first_elimination` (first elimination by tick → one record), `team_elimination` (from `result["red_eliminated"]`/`["blue_eliminated"]` + `["eliminated_at"]`, **NOT** the `dead` event), `scoring_burst` (the **Scoring burst** — forward `[t, t+60)` 60-tick window with maximum single-team gross points → one record; none when the round had no point events). **Base captures are deliberately not a highlight kind** (routine point-grabs — left to the events-log timeline); their `points_awarded` still feed the `scoring_burst` sum.
+**Pure builder.** `matches/sim_helpers/highlights.py::build_highlights(events, result, *, round_ticks, name_by_id, team_by_id) -> list[dict]` is the detection seam — **pure Python, no Django imports, no I/O, consumes no RNG**. `events` is the **in-memory event buffer** (NOT ORM rows); `result` is the round result dict; `round_ticks` is `TICKS_PER_ROUND` (1800); `name_by_id` / `team_by_id` are id→name / id→team maps passed in so the builder emits NAME strings + a per-event team while staying pure (an absent id resolves to `None`). Returns a flat list sorted by tick ascending, each record the fixed 7-key shape `{kind, tick, team, actor, target, points, label}`. **Six kinds:** `nuke_detonation` (discriminated by `event_type=="special"` + `metadata["targets"]` + `points_awarded==500`; the activation row — `points==0` & `metadata["fires_at"]` — is **not** flagged), `nuke_cancelled`, `medic_reset`, `first_elimination` (first elimination by tick → one record), `team_elimination` (from `result["red_eliminated"]`/`["blue_eliminated"]` + `["eliminated_at"]`, **NOT** the `dead` event), `scoring_burst` (the **Scoring burst** — forward `[t, t+60)` 60-tick window with maximum single-team gross points → one record; none when the round had no point events). **Base captures are deliberately not a highlight kind** (routine point-grabs — left to the events-log timeline); their `points_awarded` still feed the `scoring_burst` sum. **IMPORT-09:** the burst label is `"{Red|Blue} scoring burst: {gross:,} pts in 30s"`, and when the chosen window holds **Base awards** (a `base_capture` row with `metadata["awarded"] is True`, written by `combat.award_bases` and by an Imported Round's TDF `0B03`) it adds `" ({awards:,} from base awards)"`. Awards still count toward `points` and the window choice; only the label names them, since an early wipe usually puts the burst on the survivors' awards. Stored `highlights_json` is not rebuilt.
 
 **`record_down` chokepoint.** The shared life-loss chokepoint is `sim_helpers.down.record_down(player, tick, ctx)` — see the **Shot resolver consolidation** section below for the lift. It emits `nuke_cancelled` at the down/disarm tick for a Commander with a live pending nuke and sets `PendingNuke.cancel_logged=True` while **leaving the nuke in `pending_nukes`** (MECH-05 reaction/drain unchanged; drain-else emits only when `not cancel_logged`), and increments the transient `PlayerState.down_chain_count` **before** stamping `last_downed_time` when `not is_active_at(second)`, emitting `medic_reset` once when the chain reaches 2 for a `medic`. (Pre-consolidation this was `BatchSimulator._record_down`, a static→instance method reading `self._event_log` / `self._pending_nukes` stashed in `_simulate_round`; both the method and the self-stash are gone.)
 
@@ -261,6 +261,14 @@ after LFstats's Replay tab, within ADR-0043.
     the Django templates), tinted in the Side colour by `matches/shared/role-icon.ts`
     (`tintPixels`: line art takes the colour, the white fill stays; `tintedRoleIcon` caches per
     role + colour), with no ring, at 1.5 times the old ring (`playback-markers.ts` `markerSize`).
+    IMPORT-11 (spec #638): the marker never draws under `MIN_MARKER_CSS_PX` (14) on screen.
+    `markerSize(zone, scale)` takes `displayScale(displayed, natural)`, the image's width on screen
+    over its natural width (1 while either is 0), and grows the marker when CSS shrinks the image
+    past that. A ResizeObserver on the `<img>` keeps the displayed width, so a resize redraws.
+    14 sits below every marker measured at 1280 px (fun_warehouse 14.8, Syracuse 15.7, San
+    Marcos-test 16.0), so desktop is unchanged; at 768 px San Marcos-test goes from 7.5 to 14.
+    The marker, its gauges and bar, the Tag lines' icon trim and the Locks' reticles and marks
+    scale with it (`Scene.size`). Bases, trails and Tag line widths keep their zone sizes.
     A deactivated player's icon takes `--lf-map-marker-off` (one grey in both themes: the map
     image is white in both) at 0.35 opacity (`markerLook`). A dot stands in until the PNG loads
     (`roleIconLoads` redraws). The Scout badge sits at the icon's bottom-right.
@@ -353,7 +361,8 @@ Tests:
   events, and the special-kind check.
 - `test_api_round_playback.py`: shape, map, ownership, fidelity and query count.
 - `test_playback_map.py`: the map and its order, and each role's limits (RV-07a).
-- `test_playback_tracks.py`: an Imported round's tracks, notices and query count (IMPORT-03).
+- `test_playback_tracks.py`: an Imported round's tracks, notices and query count (IMPORT-03), and
+  `map.untracked` (IMPORT-10).
 - The Vitest specs beside each component.
 
 ### Imported rounds on the Playback map (IMPORT-03, spec #633)
@@ -370,6 +379,11 @@ Glossary: **Position track**. The payload is ADR-0044's, with `track` in place o
     drops its sample.
   - A player with no usable sample is not in `map.players`. Name, Side and role are the Round's; the
     entity is matched through `ActualGameLog.entity_players`.
+  - IMPORT-10 (spec #638): `map.untracked` lists those players' ids, in `_map_states` order (older
+    `fps_sm5` logs record positions for only some players). It is absent on a Simulated round's
+    `map`. The Playback page hands it to both scoreboards, which put a muted `NO MAP` pill (`.sb-nomap`,
+    after `OUT`) on each such row, titled and labelled "No recorded positions: not shown on the map".
+    With `map` null, the `map_notice` explains it and nobody is tagged.
   - Points are image pixels from `world_to_map`, not clamped and not snapped to Cells: a player can
     stand on a low wall.
 - **Client**: `playerPath(player, zone)` (`playback-routes.ts`) hides which kind a map player is
@@ -471,7 +485,8 @@ action row after Charts. Both load the Round with
   occupancy of roster players passing Player / Role / Team (AND; a player id not on the roster is
   ignored); `heatCells` / `heatColour` from `maps/heatmap/heat-cells.ts`
   paint it with the `--lf-map-heat-*` tokens. A picker change redraws with no request. No map:
-  "No map — heatmap unavailable." and no image or canvas; null `zone_size` gives the bare map.
+  the payload's `map_notice` (an Imported Round's reason, IMPORT-05), else "No map — heatmap
+  unavailable.", and no image or canvas; null `zone_size` gives the bare map.
 - **Export file name:** Round detail's Export PDF saves under the server's `Content-Disposition`
   name (`round-<id>-<red>-vs-<blue>.pdf`), via `ApiClient.getFile` and the
   `CORS_EXPOSE_HEADERS` setting (see `api.md`, CORS), falling back to `round-<id>.pdf`.

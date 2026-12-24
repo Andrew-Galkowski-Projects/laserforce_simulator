@@ -148,6 +148,17 @@ class TestCodes:
         assert "shots_remaining" not in awarded["metadata"]
         assert awarded["description"] == "Commander R awarded opposing base"
 
+    def test_only_an_awarded_base_is_marked_awarded(self) -> None:
+        # IMPORT-09: the Scoring burst label reads this mark.
+        record = build(
+            TdfBuilder()
+            .event(1000, "0204", "#R1", "@N")
+            .event(2000, "0B03", "#R1", "@B")
+        )
+        taken, awarded = record.rows
+        assert "awarded" not in taken["metadata"]
+        assert awarded["metadata"]["awarded"] is True
+
     def test_a_missile_names_friendly_fire(self) -> None:
         record = build(
             TdfBuilder()

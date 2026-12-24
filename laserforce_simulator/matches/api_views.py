@@ -288,6 +288,7 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
                 "zone_size": payload["zone_size"],
                 "cell_occupancy_json": payload["cell_occupancy_json"],
                 "player_roster": payload["player_roster"],
+                "map_notice": payload["map_notice"],
             }
         )
 

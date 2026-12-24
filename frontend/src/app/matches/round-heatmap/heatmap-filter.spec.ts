@@ -21,6 +21,7 @@ function heatmap(): RoundHeatmap {
       { id: 2, name: 'Bolt', role: 'commander', team_color: 'blue' },
       { id: 4, name: 'Dax', role: 'scout', team_color: 'blue' },
     ],
+    map_notice: null,
   };
 }
 

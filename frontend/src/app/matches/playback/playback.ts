@@ -113,6 +113,11 @@ export class Playback {
       ),
   );
 
+  /** IMPORT-10: the players the map draws no marker for; none when there is no map. */
+  protected readonly untracked = computed<ReadonlySet<number>>(
+    () => new Set(this.load.record()?.playback.map?.untracked ?? []),
+  );
+
   /** The Round's length in ticks (1800, less for a game cut short), 0 before the load. */
   protected readonly duration = computed(() => this.load.record()?.playback.duration_ticks ?? 0);
 

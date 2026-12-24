@@ -26,8 +26,16 @@ The recording of a game that was really played, kept unchanged as the `.tdf` fil
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).
 
 **Imported round**:
-A **Round** read from an **Actual game log** (`is_simulated = False`). It is always standalone, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
+A **Round** read from an **Actual game log** (`is_simulated = False`). It is never part of a **Match** but always part of one **Imported game**, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.
 _Avoid_: calling it a real round (an `fps_sm5` game is imported too); replaying one from an **RNG seed** (it has none).
+
+**Imported game**:
+One played game read from one or more **Actual game logs**: the consecutive rounds of one `fps_sm5` match, or the single round of a real arena log. The import groups them (`ActualGameLog.game_key`); Match History lists one row per Imported game.
+_Avoid_: calling it a **Match** (it has no Match row, winner or rounds won).
+
+**Imported Team**:
+A **Team** made by importing an **Actual game log** (`Team.is_imported`). It holds the players of every log that named that side, so a player is matched again in the next import. It is left off the Teams and Players lists and every Team or Player picker except head-to-head (IMPORT-06), and stays reachable from its **Imported rounds**. It is never a valid **Roster**, and it is never simulated.
+_Avoid_: listing it with the sandbox Teams, or reading its "Incomplete" roster as a broken Team.
 
 **Round report**:
 The single-**Round** PDF export at `GET /api/rounds/<id>/report/` (RV-03) — round summary, scoreboards, per-player table, and resource summary, generated server-side with ReportLab. A **Simulated round** is stamped with a "[Simulated]" watermark; charts are deliberately *not* in the first cut (deferred — see PLAN.md).
@@ -548,7 +556,11 @@ A **Medic** that is **Down**ed **two or more times in one unbroken recovery chai
 _Avoid_: counting the Medic's round-cumulative `times_tagged_in_reset_window` as a reset chain — the chain is one unbroken recovery, not a round total.
 
 **Scoring burst**:
-The 30-second (60-tick) sliding window in which a **single Team** scored the most cumulative points — the measure behind the "largest 30-second point swing" **Highlight**. Gross single-team points, *not* a change in the red−blue lead (a deliberate RV-02 choice: a burst is the biggest scoring run, not a momentum reversal).
+The 30-second (60-tick) sliding window in which a **single Team** scored the most cumulative points — the measure behind the "largest 30-second point swing" **Highlight**. Gross single-team points, *not* a change in the red−blue lead (a deliberate RV-02 choice: a burst is the biggest scoring run, not a momentum reversal). **Base awards** count toward it, and a burst whose window holds any says so in its label ("12,312 pts in 30s (12,012 from base awards)", IMPORT-09), since an early wipe usually puts the burst on them.
+
+**Base award**:
+An uncaptured base given to each surviving player of a **Team** when the other Team is wiped out early: +1,001 points per base (neutral and opposing), no **SP**, logged as a `base_capture` event with metadata `"awarded": true` ("X awarded opposing base"). The simulator's `award_bases` and an Imported Round's TDF code `0B03` both write it. Not the 10,000-point elimination bonus, which is on the **Match** and never on an event.
+_Avoid_: calling the award total "the elimination bonus"; reading an award as a capture by shooting.
 
 **Tag ratio**:
 A **Player**'s career **Tag**-balance summary: `sum(tags_made) / max(sum(times_tagged), 1)` aggregated across every **Round** the Player appeared in. The career-page analogue of the colloquial "K/D ratio" — "kill" is not domain language here, so the label is **Tag ratio**. Symmetric (Tags landed vs Tags taken), drawn from two stored `PlayerRoundState` counters, and combines cleanly across rounds as sum/sum (not a mean of per-round ratios, which would over-weight low-volume rounds).
