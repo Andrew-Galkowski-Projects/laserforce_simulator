@@ -92,6 +92,31 @@ share one link; it stops working once it is used up or expired. The invite list 
 (`3 / 10`) and status, and each invite's page lists who signed up with it. An email-locked invite
 is always single-use.
 
+## Sign in with Discord, Google or Steam
+
+Each provider is off until you configure it, and you can turn them on one at a time. A signed-in
+person links a provider under **Account** (`/account`); a configured provider is listed there.
+The Desktop App never shows them. Nothing here changes who may register: sign-up stays
+invite-only. Use your Funnel URL for `<host>` below, e.g. `laserforce.tail1234.ts.net`.
+
+**Discord.** In the [Discord Developer Portal](https://discord.com/developers/applications),
+create an application. Under *OAuth2*, add the redirect URI
+`https://<host>/api/accounts/oauth/discord/callback/`, then copy the *Client ID* and *Client
+Secret* into `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` in `.env.selfhost`.
+
+**Google.** In the [Google Cloud console](https://console.cloud.google.com/apis/credentials),
+set up the OAuth consent screen, then *Create credentials > OAuth client ID* of type *Web
+application*. Add the authorized redirect URI `https://<host>/api/accounts/oauth/google/callback/`,
+then copy the client id and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+**Steam.** Steam needs no app registration. Its realm is `https://<host>/`, and its return URL is
+`https://<host>/api/accounts/oauth/steam/callback/`.
+
+After editing `.env.selfhost`, run `dc up -d` so the app container reads the new values. A provider
+is listed only when both its id and its secret are set. The redirect URI is built from the
+request, and Funnel's `X-Forwarded-Proto` makes it `https`; it must match the registered one
+exactly, trailing slash included.
+
 ## Day two
 
 | Task | Command |

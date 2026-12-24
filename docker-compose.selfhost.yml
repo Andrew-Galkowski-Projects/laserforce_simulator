@@ -40,6 +40,11 @@ services:
       R2_SECRET_KEY: ${R2_SECRET_KEY:-}
       R2_ENDPOINT_URL: ${R2_ENDPOINT_URL:-}
       R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+      # UX-03: sign in with Discord / Google; empty hides the provider.
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Without R2, Django serves uploaded map images from the media volume.
       SERVE_MEDIA: "True"
       DATABASE_URL: postgres://laserforce:${POSTGRES_PASSWORD}@db:5432/laserforce
