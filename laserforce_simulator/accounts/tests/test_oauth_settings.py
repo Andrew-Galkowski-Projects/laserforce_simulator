@@ -45,3 +45,22 @@ def test_unset_credentials_are_empty(monkeypatch: pytest.MonkeyPatch) -> None:
     hosted = _fresh_settings(monkeypatch)
     for name in NAMES:
         assert getattr(hosted, name) == ""
+
+
+# UX-03b (#645): Steam is switched on by a flag; its Web API key is optional.
+
+
+def test_steam_settings_come_from_the_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("STEAM_LINKING", "True")
+    monkeypatch.setenv("STEAM_WEB_API_KEY", "env-steam-key")
+    hosted = _fresh_settings(monkeypatch)
+    assert hosted.STEAM_LINKING is True
+    assert hosted.STEAM_WEB_API_KEY == "env-steam-key"
+
+
+def test_steam_is_off_and_keyless_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("STEAM_LINKING", raising=False)
+    monkeypatch.delenv("STEAM_WEB_API_KEY", raising=False)
+    hosted = _fresh_settings(monkeypatch)
+    assert hosted.STEAM_LINKING is False
+    assert hosted.STEAM_WEB_API_KEY == ""

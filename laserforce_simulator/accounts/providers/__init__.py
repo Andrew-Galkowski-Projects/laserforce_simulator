@@ -1,4 +1,5 @@
-"""UX-03 (ADR-0052) - the provider layer: Discord and Google (OAuth2).
+"""UX-03 (ADR-0052) - the provider layer: Discord and Google (OAuth2),
+Steam (OpenID 2.0).
 
 The public seam is ``ProviderIdentity``, ``ProviderError``,
 ``configured_providers``, ``provider_name``, ``authorization_url`` and
@@ -16,12 +17,13 @@ from collections.abc import Mapping
 
 from django.conf import settings
 
-from . import discord, google, network
+from . import discord, google, network, steam
 from .base import Provider, ProviderError, ProviderIdentity
 
 _REGISTERED: tuple[Provider, ...] = (
     discord.PROVIDER,
     google.PROVIDER,
+    steam.PROVIDER,
 )
 _PROVIDERS: dict[str, Provider] = {provider.id: provider for provider in _REGISTERED}
 

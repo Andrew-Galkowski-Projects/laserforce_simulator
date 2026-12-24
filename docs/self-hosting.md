@@ -110,12 +110,14 @@ application*. Add the authorized redirect URI `https://<host>/api/accounts/oauth
 then copy the client id and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 **Steam.** Steam needs no app registration. Its realm is `https://<host>/`, and its return URL is
-`https://<host>/api/accounts/oauth/steam/callback/`.
+`https://<host>/api/accounts/oauth/steam/callback/`. Set `STEAM_LINKING=True` to turn it on. A
+linked Steam account shows its SteamID64; to show the persona name instead, set
+`STEAM_WEB_API_KEY` to a [Steam Web API key](https://steamcommunity.com/dev/apikey) (optional).
 
 After editing `.env.selfhost`, run `dc up -d` so the app container reads the new values. A provider
-is listed only when both its id and its secret are set. The redirect URI is built from the
-request, and Funnel's `X-Forwarded-Proto` makes it `https`; it must match the registered one
-exactly, trailing slash included.
+is listed only when both its id and its secret are set (Steam: when `STEAM_LINKING` is `True`).
+The redirect URI is built from the request, and Funnel's `X-Forwarded-Proto` makes it `https`; it
+must match the registered one exactly, trailing slash included.
 
 ## Day two
 

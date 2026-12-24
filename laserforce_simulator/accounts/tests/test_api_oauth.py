@@ -27,10 +27,16 @@ from accounts.oauth_flow import NONCE_COOKIE, STATE_SALT
 from accounts.tests.provider_fakes import (
     DISCORD_TOKEN_URL,
     DISCORD_USER,
+    STEAM_ID,
+    STEAM_LOGIN_URL,
     FakeNetwork,
     discord_replies,
     google_replies,
     http_error,
+    persona,
+    steam_params,
+    steam_replies,
+    steam_summaries_url,
     with_providers,
 )
 from accounts.providers import network
@@ -429,6 +435,116 @@ class CallbackTests(_Base):
     @override_settings(DISCORD_CLIENT_SECRET="")
     def test_an_unconfigured_provider_is_404(self) -> None:
         self.assertEqual(self._callback(code="c").status_code, 404)
+
+
+# --- Steam (UX-03b, #645) --------------------------------------------------
+
+STEAM_CALLBACK = "http://testserver/api/accounts/oauth/steam/callback/"
+
+
+@with_providers
+@override_settings(STEAM_LINKING=True, STEAM_WEB_API_KEY="")
+class SteamCallbackTests(_Base):
+    """The whole round trip: start, Steam's redirect back, the callback."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.network.replies.update(steam_replies())
+
+    def _return_to(self) -> str:
+        """Start a Steam link; the ``openid.return_to`` Steam is sent to."""
+        response = self.api.post(start_url("steam"), {"purpose": "link"}, format="json")
+        assert response.status_code == 200, response.content
+        query = parse_qs(urlsplit(response.json()["data"]["url"]).query)
+        return query["openid.return_to"][0]
+
+    def _callback(self, params: dict[str, str]) -> Any:
+        return self.api.get(callback_url("steam"), params)
+
+    def _assert_refused(self, response: Any, code: str = "provider") -> None:
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], f"/account?error={code}&provider=steam")
+        self.assertFalse(LinkedIdentity.objects.exists())
+        self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
+
+    def test_steam_is_listed(self) -> None:
+        data = APIClient().get(PROVIDERS_URL).json()["data"]
+        self.assertEqual(data[-1], {"id": "steam", "name": "Steam"})
+
+    def test_the_return_to_is_our_callback_with_the_state(self) -> None:
+        return_to = self._return_to()
+        self.assertTrue(return_to.startswith(f"{STEAM_CALLBACK}?state="))
+
+    def test_links_the_steam_id(self) -> None:
+        response = self._callback(steam_params(self._return_to()))
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/account?linked=steam")
+        link = LinkedIdentity.objects.get()
+        self.assertEqual(
+            (link.user, link.provider, link.uid, link.display_name),
+            (self.user, "steam", STEAM_ID, STEAM_ID),
+        )
+        check = self.network.calls[-1]
+        self.assertEqual((check["method"], check["url"]), ("POST", STEAM_LOGIN_URL))
+        self.assertEqual(check["data"]["openid.mode"], "check_authentication")
+        self.assertNotIn("state", check["data"])
+
+    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
+    def test_links_with_the_persona_name(self) -> None:
+        self.network.replies[("GET", steam_summaries_url())] = persona("Gabe")
+        self._callback(steam_params(self._return_to()))
+        self.assertEqual(LinkedIdentity.objects.get().display_name, "Gabe")
+
+    @override_settings(STEAM_WEB_API_KEY="test-steam-key")
+    def test_a_persona_failure_still_links_with_the_steam_id(self) -> None:
+        self.network.replies[("GET", steam_summaries_url())] = http_error(
+            steam_summaries_url(), 500
+        )
+        response = self._callback(steam_params(self._return_to()))
+        self.assertEqual(response["Location"], "/account?linked=steam")
+        self.assertEqual(LinkedIdentity.objects.get().display_name, STEAM_ID)
+
+    # hostile inputs, one condition each
+
+    def test_cancel_is_cancelled(self) -> None:
+        params = steam_params(self._return_to())
+        params = {
+            "state": params["state"],
+            "openid.ns": params["openid.ns"],
+            "openid.mode": "cancel",
+        }
+        self._assert_refused(self._callback(params), "cancelled")
+
+    def test_a_foreign_op_endpoint_is_refused(self) -> None:
+        params = steam_params(
+            self._return_to(), op_endpoint="https://evil.example/openid/login"
+        )
+        self._assert_refused(self._callback(params))
+
+    def test_a_return_to_on_another_host_is_refused(self) -> None:
+        return_to = self._return_to()
+        evil = return_to.replace("http://testserver/", "https://evil.example/")
+        params = steam_params(return_to, return_to=evil)
+        self._assert_refused(self._callback(params))
+
+    def test_a_16_digit_claimed_id_is_refused(self) -> None:
+        claimed = f"https://steamcommunity.com/openid/id/{STEAM_ID[:-1]}"
+        params = steam_params(self._return_to(), claimed_id=claimed)
+        self._assert_refused(self._callback(params))
+
+    def test_a_claimed_id_on_another_host_is_refused(self) -> None:
+        claimed = f"https://evil.example/openid/id/{STEAM_ID}"
+        params = steam_params(self._return_to(), claimed_id=claimed)
+        self._assert_refused(self._callback(params))
+
+    def test_is_valid_false_is_refused(self) -> None:
+        self.network.replies.update(steam_replies(is_valid="false"))
+        self._assert_refused(self._callback(steam_params(self._return_to())))
+
+    @override_settings(STEAM_LINKING=False)
+    def test_steam_switched_off_is_404(self) -> None:
+        response = self.api.get(callback_url("steam"), {"state": "s"})
+        self.assertEqual(response.status_code, 404)
 
 
 # --- links -----------------------------------------------------------------
