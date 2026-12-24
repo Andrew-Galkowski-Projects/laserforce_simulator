@@ -103,10 +103,11 @@ src/
     shell/                layout B: header (title linking to `/`, the Play menu, the Tools /
                           Help menus of disabled Soon items from stub-menus.ts (TOOLS_MENU,
                           HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
-                          Self-insert when linked, Change password, Sign out; the email, or its
+                          Self-insert when linked, Account (UX-03), Change password, Sign out;
+                          the email, or its
                           initial below 600px) + mat-sidenav (side >= 768px, over drawer below);
                           toolbar colours via mat.toolbar-overrides. DESK-01: when `desktop` is
-                          set, the menu drops Change password / Sign out, the Account button
+                          set, the menu drops Account / Change password / Sign out, the Account button
                           hides while no Self-insert is linked, and `desktop_notice` shows as a
                           dismissible alert above the page. DESK-04: the Help menu's first item
                           is the disabled `APP_TITLE desktop_version` line, and the Shell asks
@@ -117,8 +118,15 @@ src/
     register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, register
                           then login, /login + REGISTERED_STATE if that sign-in fails
     account/              password-change/ (/account/password: inline notice, resetForm, stays
-                          signed in)
-    shared/               cross-feature helpers: save-blob.ts (saveBlob: a Blob as a named
+                          signed in); account-page/ (UX-03, /account: h1 Account over its
+                          cards) and linked-accounts/ (the Linked accounts card: a row per
+                          configured provider, Link -> start + BROWSER_LOCATION.assign, Unlink
+                          behind ConfirmDialog, ?linked= / ?error= messages, hidden with no
+                          provider; api/linked-accounts.service.ts); testing/account-loads.ts
+                          (releaseAccountLoads, PROVIDERS, DISCORD_LINK; specs only)
+    shared/               cross-feature helpers: browser-location.ts (BROWSER_LOCATION: the
+                          page's location.assign, to leave for a provider; specs provide a
+                          fake, UX-03), save-blob.ts (saveBlob: a Blob as a named
                           download; csv-import's template CSV, round-detail's Export PDF),
                           confirm-dialog.ts (ConfirmDialog; optional `details` lines under the
                           message, ANG-06-14), form-errors.ts (applyApiErrors,
@@ -317,8 +325,11 @@ src/
     shared/testing/       spec helpers: poll-timers.ts (POLL_TIMERS), spaced-text.ts (spacedText)
     auth/                 auth.service.ts, auth.interceptor.ts, auth.initializer.ts,
                           auth.guard.ts (authGuard, signedOutGuard, HOME_URL; hostedOnlyGuard:
-                          /account/password goes home in the Desktop App, DESK-01),
-                          auth.tokens.ts (TOKEN_PATH, SKIP_AUTH_REFRESH), user.ts
+                          /account and /account/password go home in the Desktop App, DESK-01),
+                          auth.tokens.ts (TOKEN_PATH, OAUTH_PATH: UX-03's accounts/oauth/ calls
+                          also carry credentials, for the oauth_nonce cookie; SKIP_AUTH_REFRESH),
+                          oauth-messages.ts (UX-03: oauthErrorMessage(code, provider) for a
+                          callback's ?error=, providerName), user.ts
     theme/                theme-tokens.ts (LF_TOKENS) + theme.spec.ts
 ```
 

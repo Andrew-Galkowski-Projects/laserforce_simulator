@@ -186,8 +186,8 @@ decision. There are two kinds:
   gated instead by the settings-level `IsAuthenticated`, which returns a **401 JSON** body
   (`WWW-Authenticate: Bearer`, ADR-0041) rather than the middleware's HTML **302** to the login page.
   Logging out of the browser session still locks the API. Only the `ANONYMOUS_API_VIEWS` allowlist
-  (`RegisterAPIView` and the three JWT token views, each `permission_classes = [AllowAny]`) is
-  anonymous-allowed.
+  (`RegisterAPIView`, the three JWT token views and UX-03's three OAuth views, each
+  `permission_classes = [AllowAny]`) is anonymous-allowed.
 - **DESK-01:** the guard walks the Desktop App's URLconf (`desktop_app.urls`) too. Its allowlist is
   `ANONYMOUS_API_VIEWS` plus `desktop_app.launch_code.DesktopLoginView`, the Launch code sign-in
   (see [`../desktop_app/CLAUDE.md`](../desktop_app/CLAUDE.md)).
@@ -230,8 +230,9 @@ change page lists its redemptions in a read-only inline. Tests: `accounts/tests/
 
 ## Forms (`accounts/forms.py`)
 
-**There is NO password reset** — deferred with OAuth for want of a mail provider. **Recovery is
-`manage.py changepassword`.**
+**There is NO password reset**, for want of a mail provider. **Recovery is
+`manage.py changepassword`.** (UX-03 lifted the OAuth half of that old deferral: see
+[Linked identities](#linked-identities-ux-03-adr-0052).)
 
 Two classes, both bound by the Accounts API below:
 
@@ -295,6 +296,60 @@ no session. Full contract: `docs/agents/matches/api.md` **ANG-03**; decision:
 `ANONYMOUS_API_VIEWS`. The cookie is `Secure` when `settings.REFRESH_COOKIE_SECURE` (default
 `True`; the Desktop App sets `False`) and `DEBUG` is off; `set_refresh_cookie(response, refresh)`
 is public so the Launch code view sets the same cookie (DESK-01). A password change does **not** revoke outstanding refresh tokens (deferred).
+
+## Linked identities (UX-03, ADR-0052)
+
+An Account can link one Discord, one Google and (#645) one Steam identity: a **Linked identity**
+(GLOSSARY). Custom code on stdlib `urllib`, not `django-allauth`
+([ADR-0052](../../docs/adr/0052-linked-identities-custom-oauth-and-openid-flow.md)). UX-03a built
+linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #643.
+
+- **`LinkedIdentity`** (`models.py`): `user` (CASCADE, `related_name="linked_identities"`),
+  `provider` (`PROVIDER_CHOICES`, in the fixed order `discord` / `google` / `steam`), `uid` (the
+  provider's stable id), `display_name`, `linked_at`. Unique on `(provider, uid)` and
+  `(user, provider)`. No provider tokens and no `manager` column: a row is only ever reached
+  through `request.user`. Admin lists it (`LinkedIdentityAdmin`). Migration `0005_linkedidentity`.
+- **Provider layer** (`providers/`): `ProviderIdentity` (frozen: `provider`, `uid`,
+  `display_name`, `email`, the email only when the provider says it is verified),
+  `ProviderError(code)` (`cancelled` / `provider`), `configured_providers()` (a provider needs its
+  `<P>_CLIENT_ID` and `<P>_CLIENT_SECRET` settings; always `[]` when `DESKTOP_APP`),
+  `provider_name`, `authorization_url(provider, state, redirect_uri)` and
+  `fetch_identity(provider, params, redirect_uri)`. Discord and Google share
+  `oauth2.OAuth2Provider`. **Adding a provider** is its own module with a `PROVIDER` object of
+  the `base.Provider` shape, plus one line in `providers/__init__.py::_REGISTERED`, whose order
+  is every list's order.
+- **`providers/network.py::http_json`** is the **only** network call (10 s timeout, form-encoded
+  `data`, a JSON object or key-value lines back). Provider modules call it as
+  `network.http_json(...)`, so tests replace that one name: `tests/provider_fakes.py::FakeNetwork`
+  records each call and answers canned replies. No test reaches a provider.
+- **Linking services** (`linking.py`): `account_for(identity)`, `link_identity(user, identity)`
+  (idempotent, refreshes `display_name`; `ProviderAlreadyLinked` for a second uid at a provider;
+  `IdentityLinkedElsewhere` for another Account's identity, enforced by the `(provider, uid)`
+  constraint, so a race is refused the same way) and `unlink(user, provider)` (raises
+  `LinkedIdentity.DoesNotExist`). **No matching by email anywhere** (decision 13).
+- **Flow state** (`oauth_flow.py`): `new_flow` signs `{provider, purpose, user, nonce}` with its
+  own salt (`STATE_SALT`, 600 s) and the nonce also goes in the httpOnly `oauth_nonce` cookie
+  (`Path=/api/accounts/oauth/`, `SameSite=Lax`, max-age 600, `Secure` under the refresh cookie's
+  rule). `read_state` raises `FlowExpired` unless the signature is good and fresh, the provider is
+  the path's, and the cookie holds the nonce.
+- **API** (`oauth_api_views.py`, routed in `api_urls.py`):
+
+| Method | Path | URL name | Behaviour |
+|---|---|---|---|
+| GET | `accounts/oauth/providers/` | `api_accounts_oauth_providers` | Anonymous. `[{"id", "name"}]` in `configured_providers()` order. |
+| POST | `accounts/oauth/<provider>/start/` | `api_accounts_oauth_start` | `AllowAny`. Binds `OAuthStartParamsForm` (`purpose`: only `link` until #647; `required` / `invalid_choice`). Unknown or unconfigured provider 404; `link` while anonymous 401. `{"url"}` plus the `oauth_nonce` cookie. |
+| GET | `accounts/oauth/<provider>/callback/` | `api_accounts_oauth_callback` | Anonymous, **no authentication class**: the Account comes from the state. Always a 302 to a fixed path, never a URL from the request: `/account?linked=<p>`, `/account?error=<code>&provider=<p>` (`expired`, `cancelled`, `provider`, `linked_elsewhere`, `already_linked`), `/login?error=expired` when the state's user is gone or inactive. Unknown or unconfigured provider 404. Always deletes `oauth_nonce`. The redirect URI is `request.build_absolute_uri(reverse(...))`, `https` behind Funnel. |
+| GET | `accounts/links/` | `api_accounts_links` | `[{"provider", "display_name", "linked_at"}]` of `request.user`, in provider order. |
+| DELETE | `accounts/links/<provider>/` | `api_accounts_link` | 204; no link there (or no such provider) 404 `not_found`. |
+
+  The three anonymous views are in the login-exemption guard's `ANONYMOUS_API_VIEWS`, and
+  `links/` has its own N+1 guard in `api/tests/test_list_query_counts.py`.
+- **Settings:** `DISCORD_CLIENT_ID` / `_SECRET` and `GOOGLE_CLIENT_ID` / `_SECRET` from the
+  environment, default `""` (`tests/test_oauth_settings.py`). Registration steps:
+  `docs/self-hosting.md` *Sign in with Discord, Google or Steam*.
+- **SPA:** `/account` (`account/account-page/`, desktop-guarded) holds the Linked accounts card
+  (`account/linked-accounts/`); see [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md).
+- Tests: `test_linking.py`, `test_providers.py`, `test_api_oauth.py`, `test_oauth_settings.py`.
 
 ## Stamping — where `manager` is set
 
@@ -387,7 +442,7 @@ Link and unlink go through `PUT` / `DELETE /api/accounts/me/self-insert/` (see
 
 ## Migrations
 
-Six files; only `0004_invite_max_uses_expiry` has a `RunPython`:
+Seven files; only `0004_invite_max_uses_expiry` has a `RunPython`:
 
 - `accounts/migrations/0001_initial.py` — `CreateModel` for `User` with
   `managers = [("objects", accounts.models.UserManager())]`; dep
@@ -407,6 +462,8 @@ Six files; only `0004_invite_max_uses_expiry` has a `RunPython`:
 - `accounts/migrations/0004_invite_max_uses_expiry.py` — adds `max_uses` / `use_count` / `expires_at`,
   creates `InviteRedemption`, **one `RunPython`** copying used invites into redemptions, then drops
   `used_by` / `used_at`. Reversing it restores the columns empty (the copy's reverse is a no-op).
+- `accounts/migrations/0005_linkedidentity.py` (**UX-03a**) — one `CreateModel` (`LinkedIdentity`)
+  with its two unique constraints; dep `accounts.0004_invite_max_uses_expiry`.
 
 `core` is untouched and stays at `0004_map05_cell_ranking_and_strong_spots`.
 
