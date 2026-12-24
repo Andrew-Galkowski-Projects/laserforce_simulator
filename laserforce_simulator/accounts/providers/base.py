@@ -45,8 +45,11 @@ class ProviderError(Exception):
 class Provider(Protocol):
     """One provider module's ``PROVIDER``."""
 
-    id: str
-    name: str
+    @property
+    def id(self) -> str: ...
+
+    @property
+    def name(self) -> str: ...
 
     def is_configured(self) -> bool: ...
 
