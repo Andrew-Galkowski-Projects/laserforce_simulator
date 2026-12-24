@@ -44,7 +44,6 @@ ROOTS_AND_RELATED_NAMES: tuple[tuple[type[models.Model], str], ...] = (
 #: §6 — the reusable valid create-League payload (mirrors test_league_create).
 VALID_LEAGUE_PAYLOAD: dict[str, str] = {
     "league_name": "Ownership League",
-    "season_name": "Season 1",
     "start_date": "2026-06-01",
     "num_teams": "4",
     "schedule_format": "single_round_robin",

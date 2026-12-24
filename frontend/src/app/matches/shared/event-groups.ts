@@ -21,7 +21,7 @@ export interface EventGroup {
   types: readonly TimelineEventType[];
 }
 
-/** The groups in display order. Every one of the 19 timeline types is in exactly one. */
+/** The groups in display order. Every one of the 20 timeline types is in exactly one. */
 export const EVENT_GROUPS: readonly EventGroup[] = [
   { key: 'tag', label: 'Tag', token: '--lf-ev-tag', types: ['tag', 'team_hit'] },
   {
@@ -52,7 +52,12 @@ export const EVENT_GROUPS: readonly EventGroup[] = [
     types: ['resupply_ammo', 'resupply_lives', 'combo_resupply', 'medic_reset'],
   },
   { key: 'base', label: 'Base', token: '--lf-ev-base', types: ['base_capture', 'base_hit'] },
-  { key: 'movement', label: 'Movement', token: '--lf-ev-movement', types: ['movement'] },
+  {
+    key: 'movement',
+    label: 'Movement',
+    token: '--lf-ev-movement',
+    types: ['movement', 'game_start'],
+  },
 ];
 
 /** The groups that start unchecked on the Event log: only Movement. */

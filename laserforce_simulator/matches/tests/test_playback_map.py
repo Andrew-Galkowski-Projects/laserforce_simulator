@@ -103,6 +103,34 @@ class TestBuildPlaybackMap(TestCase):
         gr, _r, _b = _round(None, None, prefix="PbNoMap")
         self.assertIsNone(build_playback_map(gr))
 
+    def test_the_opening_event_gives_the_spawn(self) -> None:
+        """MECH-15: the logged spawn Cell wins over the first move's start."""
+        arena_map, zone_size = _make_arena_map("PbStart")
+        gr, red_players, _b = _round(arena_map, zone_size, prefix="PbStart")
+        for role, cell in (("commander", (0, 1)), ("medic", (2, 2))):
+            PlayerRoundState.objects.create(
+                game_round=gr,
+                player=red_players[role],
+                team_color="red",
+                role=role,
+                cell_row=3,
+                cell_col=3,
+                starting_lives=15,
+                starting_shots=30,
+            )
+            GameEvent.objects.create(
+                game_round=gr,
+                timestamp=0,
+                event_type="game_start",
+                actor=red_players[role],
+                metadata={"cell_row": cell[0], "cell_col": cell[1]},
+            )
+        _move(gr, red_players["commander"], 5, (0, 2), (0, 3))
+        result = build_playback_map(gr)
+        assert result is not None
+        spawns = {p["role"]: (p["spawn"], len(p["moves"])) for p in result["players"]}
+        self.assertEqual(spawns, {"commander": ([0, 1], 1), "medic": ([2, 2], 0)})
+
     def test_reconstructs_corridor_faithful_routes(self) -> None:
         arena_map, zone_size = _make_arena_map("PbRoutes")
         gr, red_players, _b = _round(arena_map, zone_size, prefix="PbRoutes")

@@ -128,6 +128,9 @@ def _compute_team_overall(team: Team) -> float:
     return sum(p.overall_rating for p in actives) / len(actives)
 
 
+#: A new League's first Season; the rollover names the next ones "Season N" too.
+FIRST_SEASON_NAME = "Season 1"
+
 # LG-06g — sortable Standings columns. Every column (the 9 LG-01 columns
 # plus the 8 form / side-detail columns) is sortable; the API param Form
 # validates the key and sorting runs on the materialised rows. It never
@@ -732,7 +735,6 @@ def template_to_form_data(
         "difficulty": difficulty,
         # CRE-02 — the chooser has no spread selector; templates are always Even.
         "league_spread": "even",
-        "season_name": "Season 1",
         "start_date": timezone.localdate().isoformat(),
         "num_teams": str(template.num_teams),
         "schedule_format": "single_round_robin",
@@ -836,7 +838,7 @@ def create_league_and_season(
     )
     season = Season.objects.create(
         league=league,
-        name=cleaned["season_name"],
+        name=FIRST_SEASON_NAME,
         start_date=cleaned["start_date"],
         state="draft",
         schedule_format=cleaned["schedule_format"],

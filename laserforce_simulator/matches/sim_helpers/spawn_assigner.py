@@ -49,6 +49,44 @@ def _overflow(
     return None
 
 
+def spread_shared_cells(
+    players: list,
+    adj: dict[tuple[int, int], list[tuple[int, int]]],
+) -> None:
+    """MOVE-05: move every player who starts on another's Cell to the nearest free
+    Cell by walking distance, in roster order (no RNG). The pool's overflow and a
+    map with no spawn pool put several players on the base Cell. A player on a
+    Cell that is not floor stays: it has no neighbours to move to."""
+    taken: set[tuple[int, int]] = set()
+    for player in players:
+        if player.cell_row is None:
+            continue
+        cell = (player.cell_row, player.cell_col)
+        if cell in taken and cell in adj:
+            cell = _nearest_free(cell, adj, taken)
+            player.cell_row, player.cell_col = cell
+        taken.add(cell)
+
+
+def _nearest_free(
+    start: tuple[int, int],
+    adj: dict[tuple[int, int], list[tuple[int, int]]],
+    taken: set[tuple[int, int]],
+) -> tuple[int, int]:
+    """The free Cell the fewest steps from *start*; *start* when there is none."""
+    queue = deque([start])
+    seen = {start}
+    while queue:
+        cell = queue.popleft()
+        if cell not in taken:
+            return cell
+        for neighbour in adj[cell]:
+            if neighbour not in seen:
+                seen.add(neighbour)
+                queue.append(neighbour)
+    return start
+
+
 def assign_spawn_cells(
     roster_roles: list[str],
     team_color: str,

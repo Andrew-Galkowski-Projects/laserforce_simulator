@@ -163,7 +163,7 @@ schedule format, bare `member_night` is a valid token that may sit anywhere. The
 = forms.ChoiceField(choices=DIFFICULTY_CHOICES, initial="medium", required=False,
 widget=forms.Select(attrs={"id": "league-create-difficulty", "class": "form-select"}),
 label="Difficulty")` with `DIFFICULTY_CHOICES = (("easy","Easy"),("medium","Medium"),
-("hard","Hard"))`, inserted **after `manager_team_name` / before `season_name`** in
+("hard","Hard"))`, inserted **after `manager_team_name` / before `start_date`** in
 the pinned field order. **Real, shared** (consumed by BOTH the chooser-assembled form
 and the Advanced form), **transient** (consumed at create time only) — **NO
 `League.difficulty` field, NO migration**. `required=False` is locked so existing
@@ -189,7 +189,7 @@ one place; behaviour unchanged — it is the **same** ranking FIN-03 already use
 Difficulty PICKS the team; a non-blank `manager_team_name` RENAMES that picked team —
 **they compose**. The template path assembles form data via `template_to_form_data(
 template, *, league_name, difficulty) -> dict` (merges the template row ∪ `league_name`
-∪ `difficulty` ∪ static defaults — `manager_team_name=""`, `season_name="Season 1"`,
+∪ `difficulty` ∪ static defaults — `manager_team_name=""`,
 `start_date=localdate`, `schedule_format="single_round_robin"`, `map_pool` omitted,
 booleans pass python `True`/`False`) so it reuses the Advanced validation +
 `phase_composer.parse_phase_composition` verbatim.

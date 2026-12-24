@@ -244,18 +244,6 @@ class CreateLeagueForm(forms.Form):
         ),
         label="League spread",
     )
-    season_name = forms.CharField(
-        max_length=100,
-        initial="Season 1",
-        widget=forms.TextInput(
-            attrs={
-                "id": "league-create-season-name",
-                "class": "form-control",
-                "autocomplete": "off",
-            }
-        ),
-        label="Season name",
-    )
     start_date = forms.DateField(
         initial=timezone.localdate,
         widget=forms.DateInput(
@@ -324,8 +312,8 @@ class CreateLeagueForm(forms.Form):
         label="Stat standard deviation",
     )
     # LG-01j — per-Season arena map configuration. Two new fields appended
-    # to the locked LG-01b 7-field block; total field count is now 9 in
-    # the locked order league_name → season_name → start_date → num_teams
+    # to the locked LG-01b 7-field block; total field count is now 8 in
+    # the locked order league_name → start_date → num_teams
     # → schedule_format → mean → std_dev → map_mode → map_pool.
     map_mode = forms.ChoiceField(
         choices=Season._meta.get_field("map_mode").choices,
