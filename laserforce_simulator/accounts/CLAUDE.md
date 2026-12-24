@@ -315,7 +315,16 @@ linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #6
   `<P>_CLIENT_ID` and `<P>_CLIENT_SECRET` settings; always `[]` when `DESKTOP_APP`),
   `provider_name`, `authorization_url(provider, state, redirect_uri)` and
   `fetch_identity(provider, params, redirect_uri)`. Discord and Google share
-  `oauth2.OAuth2Provider`. **Adding a provider** is its own module with a `PROVIDER` object of
+  `oauth2.OAuth2Provider`. **Steam** (`steam.py`, #645) is OpenID 2.0: configured by
+  `STEAM_LINKING`; the realm is the redirect URI's site root and `openid.return_to` is the callback
+  URL carrying `state` (Steam echoes it, so the shared callback view serves it). `fetch_identity`
+  maps `openid.mode=cancel` to `cancelled`; it refuses (`provider`) unless the mode is `id_res`,
+  `op_endpoint` is Steam's, `return_to` starts with the callback URL and `claimed_id` fully matches
+  `https://steamcommunity.com/openid/id/<17 digits>`, then posts every `openid.*` param back with
+  `openid.mode=check_authentication` and needs `is_valid:true`. uid = the SteamID64; display name =
+  `GetPlayerSummaries`' `personaname` when `STEAM_WEB_API_KEY` is set, else (and on any failure
+  there) the SteamID64; email always `None`. Tests: `test_provider_steam.py`, and
+  `SteamCallbackTests` in `test_api_oauth.py`. **Adding a provider** is its own module with a `PROVIDER` object of
   the `base.Provider` shape, plus one line in `providers/__init__.py::_REGISTERED`, whose order
   is every list's order.
 - **`providers/network.py::http_json`** is the **only** network call (10 s timeout, form-encoded
@@ -345,11 +354,13 @@ linking; sign-in and sign-up through a provider follow in #646 to #648. Spec: #6
   The three anonymous views are in the login-exemption guard's `ANONYMOUS_API_VIEWS`, and
   `links/` has its own N+1 guard in `api/tests/test_list_query_counts.py`.
 - **Settings:** `DISCORD_CLIENT_ID` / `_SECRET` and `GOOGLE_CLIENT_ID` / `_SECRET` from the
-  environment, default `""` (`tests/test_oauth_settings.py`). Registration steps:
+  environment, default `""`; `STEAM_LINKING` (bool, default `False`) and `STEAM_WEB_API_KEY`
+  (default `""`) the same (`tests/test_oauth_settings.py`). Registration steps:
   `docs/self-hosting.md` *Sign in with Discord, Google or Steam*.
 - **SPA:** `/account` (`account/account-page/`, desktop-guarded) holds the Linked accounts card
   (`account/linked-accounts/`); see [`frontend/CLAUDE.md`](../../frontend/CLAUDE.md).
-- Tests: `test_linking.py`, `test_providers.py`, `test_api_oauth.py`, `test_oauth_settings.py`.
+- Tests: `test_linking.py`, `test_providers.py`, `test_provider_steam.py`, `test_api_oauth.py`,
+  `test_oauth_settings.py`.
 
 ## Stamping — where `manager` is set
 

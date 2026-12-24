@@ -45,6 +45,9 @@ services:
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      # UX-03b: Steam is off unless STEAM_LINKING is True; the key is optional.
+      STEAM_LINKING: ${STEAM_LINKING:-False}
+      STEAM_WEB_API_KEY: ${STEAM_WEB_API_KEY:-}
       # Without R2, Django serves uploaded map images from the media volume.
       SERVE_MEDIA: "True"
       DATABASE_URL: postgres://laserforce:${POSTGRES_PASSWORD}@db:5432/laserforce
