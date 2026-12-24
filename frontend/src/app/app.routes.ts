@@ -58,6 +58,13 @@ export const routes: Routes = [
         loadChildren: () => import('./players/players.routes').then((m) => m.PLAYERS_ROUTES),
       },
       {
+        path: 'account',
+        loadComponent: () =>
+          import('./account/account-page/account-page').then((m) => m.AccountPage),
+        canActivate: [hostedOnlyGuard],
+        title: `Account - ${APP_TITLE}`,
+      },
+      {
         path: 'account/password',
         loadComponent: () =>
           import('./account/password-change/password-change').then((m) => m.PasswordChange),

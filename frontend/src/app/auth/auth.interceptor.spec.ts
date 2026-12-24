@@ -78,6 +78,18 @@ describe('authInterceptor', () => {
       await result;
     });
 
+    it('is sent with credentials to the OAuth endpoints, which set the nonce cookie', async () => {
+      // UX-03: `oauth/<provider>/start/` sets `oauth_nonce` (Path=/api/accounts/oauth/); a
+      // cross-origin dev server keeps it only for a credentialed request.
+      await holdToken('acc-1');
+      const result = firstValueFrom(api.post('accounts/oauth/discord/start/', {}));
+      const req = http.expectOne(`${BASE}/accounts/oauth/discord/start/`);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer acc-1');
+      expect(req.request.withCredentials).toBe(true);
+      req.flush({ data: { url: 'https://discord.com/x' }, meta: {} });
+      await result;
+    });
+
     it('is never sent to the token endpoints', async () => {
       await holdToken('acc-1');
       const result = firstValueFrom(auth.refresh());

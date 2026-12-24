@@ -7,6 +7,7 @@ import { config } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { DESKTOP_USER, SELF_INSERT, USER, signIn } from '../api/testing/auth-fixtures';
 import { User } from '../auth/user';
+import { releaseAccountLoads } from '../account/testing/account-loads';
 import { releaseLeaguesLoads } from '../leagues/testing/leagues-loads';
 import { releaseMatchesLoads } from '../matches/testing/matches-loads';
 import { releaseMapsLoads } from '../maps/testing/maps-loads';
@@ -126,10 +127,11 @@ describe('App shell (layout B)', () => {
     expect(header()?.textContent).not.toContain('ann@example.com');
   });
 
-  it('offers Change password and Sign out, but no Self-insert items when none is linked', async () => {
+  it('offers Account, Change password and Sign out, but no Self-insert items when none is linked', async () => {
     await open('/teams');
     await openAccountMenu();
     expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
+      'Account',
       'Change password',
       'Sign out',
     ]);
@@ -141,6 +143,7 @@ describe('App shell (layout B)', () => {
     expect(menuItems().map((item) => item.textContent?.trim())).toEqual([
       'My player',
       'Unlink Self-insert',
+      'Account',
       'Change password',
       'Sign out',
     ]);
@@ -155,6 +158,15 @@ describe('App shell (layout B)', () => {
     menuItem('My player')?.click();
     await harness.fixture.whenStable();
     expect(routerUrl()).toBe('/teams/3/players/9');
+  });
+
+  it('opens the Account screen from the menu', async () => {
+    await open('/teams');
+    await openAccountMenu();
+    menuItem('Account')?.click();
+    await harness.fixture.whenStable();
+    releaseAccountLoads();
+    expect(routerUrl()).toBe('/account');
   });
 
   it('opens Change password from the menu', async () => {
@@ -343,6 +355,15 @@ describe('App shell (layout B)', () => {
       await answerUpdate(null);
       expect(routerUrl()).toBe('/');
       expect(shell().textContent).not.toContain('Change password');
+    });
+
+    it('sends /account to the landing page, asking for no linked accounts', async () => {
+      await open('/account', 1280, DESKTOP_USER);
+      releaseLeaguesLoads();
+      await answerUpdate(null);
+      expect(routerUrl()).toBe('/');
+      http.expectNone(`${BASE}/accounts/oauth/providers/`);
+      http.expectNone(`${BASE}/accounts/links/`);
     });
 
     it('shows the reset notice above the page until it is dismissed', async () => {

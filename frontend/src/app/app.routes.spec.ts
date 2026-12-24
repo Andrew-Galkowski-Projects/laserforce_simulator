@@ -8,7 +8,9 @@ import { signIn } from './api/testing/auth-fixtures';
 import { releaseTeamsLoads } from './teams/testing/teams-loads';
 import { routes } from './app.routes';
 import { authInterceptor } from './auth/auth.interceptor';
+import { AccountPage } from './account/account-page/account-page';
 import { PasswordChange } from './account/password-change/password-change';
+import { releaseAccountLoads } from './account/testing/account-loads';
 import { PlayerCareer } from './players/player-career/player-career';
 import { PlayerList } from './players/player-list/player-list';
 import { RoleBenchmarks } from './players/role-benchmarks/role-benchmarks';
@@ -201,6 +203,23 @@ describe('app routes', () => {
       expect(harness.fixture.debugElement.query(By.directive(PasswordChange))).not.toBeNull();
       expect(harness.fixture.debugElement.query(By.directive(Shell))).not.toBeNull();
       expect(TestBed.inject(Title).getTitle()).toBe('Change password - Laserforce Simulator');
+    });
+
+    it('resolves /account inside the shell when signed in, with its title', async () => {
+      await signIn();
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/account');
+      releaseAccountLoads();
+      expect(routerUrl()).toBe('/account');
+      expect(harness.fixture.debugElement.query(By.directive(AccountPage))).not.toBeNull();
+      expect(harness.fixture.debugElement.query(By.directive(Shell))).not.toBeNull();
+      expect(TestBed.inject(Title).getTitle()).toBe('Account - Laserforce Simulator');
+    });
+
+    it('sends a signed-out visit to /account to /login with a returnUrl', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/account');
+      expect(routerUrl()).toBe('/login?returnUrl=%2Faccount');
     });
 
     it('sends a signed-out visit to /account/password to /login with a returnUrl', async () => {
