@@ -50,6 +50,7 @@ describe('Register page', () => {
 
   const FILLED = {
     invite: 'ABC123',
+    username: 'new_one-7',
     email: 'new@example.com',
     password1: 'Secret-123',
     password2: 'Secret-123',
@@ -189,6 +190,7 @@ describe('Register page', () => {
     await harness.navigateByUrl('/register');
     await submit({});
     expect(field('invite').textContent).toContain('An invite code is required to register.');
+    expect(field('username').textContent).toContain('Choose a username.');
     expect(field('email').textContent).toContain('Enter your email.');
     expect(field('password1').textContent).toContain('Enter a password.');
     expect(field('password2').textContent).toContain('Enter the password again.');
@@ -226,5 +228,46 @@ describe('Register page', () => {
     expect(input('email').type).toBe('email');
     expect(input('password1').type).toBe('password');
     expect(input('password2').type).toBe('password');
+  });
+
+  it('asks for a Username right after the invite code, with the server rule on the input', async () => {
+    await harness.navigateByUrl('/register');
+    const names = [...page().querySelectorAll('input')].map((el) =>
+      el.getAttribute('formcontrolname'),
+    );
+    expect(names.slice(0, 2)).toEqual(['invite', 'username']);
+    expect(field('username').textContent).toContain('Username');
+    const username = input('username');
+    expect(username.required).toBe(true);
+    expect(username.getAttribute('minlength')).toBe('3');
+    expect(username.getAttribute('maxlength')).toBe('30');
+    expect(username.getAttribute('pattern')).toBe('[A-Za-z0-9_\\-]{3,30}');
+    expect(
+      field('username').querySelector('.mat-mdc-form-field-subscript-dynamic-size'),
+    ).not.toBeNull();
+  });
+
+  it('refuses a malformed Username with the server message and sends nothing', async () => {
+    await harness.navigateByUrl('/register');
+    for (const bad of ['bo b', 'bo', 'b'.repeat(31)]) {
+      await submit({ ...FILLED, username: bad });
+      expect(field('username').textContent).toContain('Use 3 to 30 letters, digits, _ or -.');
+    }
+    http.expectNone(`${BASE}/accounts/register/`);
+  });
+
+  it('shows a taken Username under its field', async () => {
+    await harness.navigateByUrl('/register');
+    await submit();
+    http.expectOne(`${BASE}/accounts/register/`).flush(
+      {
+        errors: [{ code: 'unique', message: 'That username is taken.', field: 'username' }],
+        meta: {},
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await harness.fixture.whenStable();
+    expect(field('username').textContent).toContain('That username is taken.');
+    expect(page().querySelector('[role="alert"]')).toBeNull();
   });
 });

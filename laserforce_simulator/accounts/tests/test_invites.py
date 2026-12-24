@@ -30,8 +30,10 @@ PASSWORD = "Str0ng-Passphrase-9"
 
 
 def _data(code: str, email: str = "invitee@example.com") -> dict[str, str]:
+    # UX-03 (#646): the Username is required; each email's local part is unique.
     return {
         "email": email,
+        "username": email.split("@")[0],
         "password1": PASSWORD,
         "password2": PASSWORD,
         "invite": code,

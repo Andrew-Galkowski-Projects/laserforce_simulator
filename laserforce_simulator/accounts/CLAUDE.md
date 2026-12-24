@@ -18,11 +18,17 @@ Vocabulary, straight from GLOSSARY.md — get these three apart before editing a
 
 **`User`** — the **Account**. An `AbstractUser` subclass, email-first:
 
-- `username = None` — the field is dropped entirely.
+- `username` (**UX-03, #646**) — the optional **Username** (GLOSSARY), its public name:
+  `CharField(max_length=30, null=True, blank=True)` with a `RegexValidator` on
+  `USERNAME_PATTERN` (`^[A-Za-z0-9_-]{3,30}$`, message `USERNAME_INVALID_MESSAGE`, "Use 3 to 30
+  letters, digits, _ or -."), and `Meta.constraints` holds `UniqueConstraint(Lower("username"),
+  name="user_username_ci_unique")` whose `violation_error_message` is `USERNAME_TAKEN_MESSAGE`
+  ("That username is taken."). The constants live in `accounts/models.py`. Accounts made before
+  UX-03 keep `NULL`, and any number of NULLs coexist. It **never signs anyone in**.
 - `email = models.EmailField("email address", unique=True)`.
 - `USERNAME_FIELD = "email"`, `REQUIRED_FIELDS = []`, `__str__` returns the email.
-- No profile fields **except** one: `self_insert` (**UX-02**), a nullable `OneToOneField` to
-  `teams.Player` appended as the **last** field after `email` — see
+- No profile fields **except** two: `username` above, and `self_insert` (**UX-02**), a nullable
+  `OneToOneField` to `teams.Player` appended as the **last** field after `email` — see
   [Self-insert (UX-02)](#self-insert-ux-02) below. `groups` / `user_permissions` come from
   `AbstractUser` unchanged (no `related_name` collisions).
 
@@ -33,8 +39,11 @@ positional argument**: `create_user(email, password=None, **extra)` and
 `create_superuser` call whose `is_staff` / `is_superuser` are forced to `False`.
 
 **`accounts/admin.py::UserAdmin`** subclasses `django.contrib.auth.admin.UserAdmin` but **re-declares
-`fieldsets` / `add_fieldsets` / `ordering`** — the parent's cannot be reused verbatim once `username`
-is gone. Registering it is what satisfies the PLAN requirement that *admins can remove accounts*:
+`fieldsets` / `add_fieldsets` / `ordering`** — the parent's assume `username` is the sign-in field.
+UX-03 lists and searches `username` and edits it under Personal info. Its `form` is
+**`AccountChangeForm`**: Django's `UserChangeForm` maps `username` to `UsernameField`, whose
+`to_python` calls `len()` and crashes on the `None` a blank optional Username cleans to, so
+`field_classes` maps it to a plain `CharField` (a blank saves as `NULL`). Registering it is what satisfies the PLAN requirement that *admins can remove accounts*:
 removal is the built-in Admin delete action, and `manager`'s `SET_NULL` is what makes that safe.
 
 ## The `manager` FK — five Ownership roots, one rule
@@ -234,10 +243,19 @@ change page lists its redemptions in a read-only inline. Tests: `accounts/tests/
 `manage.py changepassword`.** (UX-03 lifted the OAuth half of that old deferral: see
 [Linked identities](#linked-identities-ux-03-adr-0052).)
 
-Two classes, both bound by the Accounts API below:
+Three classes, all bound by the Accounts API below, and the shared Username pieces (UX-03, #646):
 
-- **`RegisterForm(UserCreationForm)`** — `Meta.model = User`, `fields = ("email",)`.
-  **Invite-only** self-registration: email + password + confirm + `invite` (a code). Password
+- **`username_field()`** builds the required `username` form field: label "Username", the model's
+  regex and message, and deliberately **no `max_length`** (the pattern caps it, and a second
+  validator would add Django's length message beside the house one).
+  **`clean_username_value(username, account=None)`** raises `USERNAME_TAKEN_MESSAGE` (code
+  `unique`) when another Account holds the name **regardless of case** (`username__iexact`),
+  excluding `account`, so an Account may change only the case of its own name. Each form's
+  `clean_username` calls it. The constraint backs it. #648's `ProviderSignupForm` reuses both.
+- **`RegisterForm(UserCreationForm)`** — `Meta.model = User`, `fields = ("email", "username")`.
+  **Invite-only** self-registration: email + **username (required, UX-03)** + password + confirm +
+  `invite` (a code). Its `clean_username` replaces `UserCreationForm`'s, which has Django's
+  message. Password
   matching and `AUTH_PASSWORD_VALIDATORS` come from `UserCreationForm`; email uniqueness from the
   model's `unique=True`. `clean_invite` returns the `Invite` row, or `INVALID_INVITE_MESSAGE` for a
   missing / unknown / used-up code and `EXPIRED_INVITE_MESSAGE` past `expires_at`; `clean` adds `WRONG_EMAIL_INVITE_MESSAGE` on `invite` when an
@@ -245,6 +263,8 @@ Two classes, both bound by the Accounts API below:
   use with a conditional `UPDATE ... SET use_count = use_count + 1 WHERE use_count < max_uses`
   (racing sign-ups for the last use cannot both win; the loser's Account rolls back), then writes
   the `InviteRedemption`.
+- **`UsernameForm(ModelForm)`** (UX-03) — `fields = ("username",)`, bound with
+  `instance=request.user` by `PATCH me`; the username is required.
 - **`StyledPasswordChangeForm(PasswordChangeForm)`** — `PasswordChangeForm` with the house labels;
   only the validation is load-bearing.
 
@@ -254,19 +274,23 @@ Four plain `APIView`s under `/api/accounts/`, routed as explicit `path()`s in
 `laserforce_simulator/api_urls.py` and following
 [ADR-0039](../../docs/adr/0039-rest-api-envelope-and-form-bound-writes.md) (envelope, Form-bound
 writes, errors always raised). The output shape is **`MeSerializer`** (`accounts/serializers.py`):
-`{id, email, date_joined, is_staff, self_insert, desktop, desktop_notice, desktop_version}`, where `self_insert` is
+`{id, email, date_joined, is_staff, self_insert, desktop, desktop_notice, desktop_version, username,
+has_password}`, where `self_insert` is
 `PlayerSerializer` output of `get_self_insert(user)` or `null` — the raw column is never
 serialized, so a drifted link reads `null`. **DESK-01:** `desktop` is `settings.DESKTOP_APP`
 (`false` Hosted; the SPA hides Sign out and Change password when it is set) and `desktop_notice`
 the Desktop App's reset notice (`desktop_app.notice`), always `null` Hosted. **DESK-04:**
 `desktop_version` is the Desktop build's label (`v0.1.0`, `latest abc1234`, `dev`; from
-`desktop_app.build_info`), always `null` Hosted. The Desktop-only `GET
+`desktop_app.build_info`), always `null` Hosted. **UX-03:** `username` is the Username or `null`,
+and `has_password` is `has_usable_password()` (false for an Account made through a provider until
+it sets one). The Desktop-only `GET
 /api/accounts/desktop-update/` (the Update notice) is documented in `desktop_app/CLAUDE.md`.
 
 | Method | Path | URL name | Behaviour |
 |---|---|---|---|
 | GET | `accounts/me/` | `api_accounts_me` | 200 `me` |
-| POST | `accounts/register/` | `api_accounts_register` | Binds `RegisterForm` (so `invite` is required: 400 on `field: "invite"` when missing / invalid); 201 `me` of the new Account. **Does not log in** (the client then calls `POST /api/token/`); an authenticated caller keeps its own session. |
+| PATCH | `accounts/me/` | `api_accounts_me` | **UX-03:** `{"username": ...}` bound by **`UsernameForm`** (`instance=request.user`; other keys are dropped); 200 `me`. 400 on `field: "username"`: `required` (missing or blank), `invalid` ("Use 3 to 30 letters, digits, _ or -.") or `unique` ("That username is taken.", any case; a case-only change of your own name is allowed). |
+| POST | `accounts/register/` | `api_accounts_register` | Binds `RegisterForm` (so `invite` and, since UX-03, `username` are required: 400 on `field: "invite"` / `"username"` when missing / invalid, with the messages above for `username`); 201 `me` of the new Account. **Does not log in** (the client then calls `POST /api/token/`); an authenticated caller keeps its own session. |
 | POST | `accounts/me/password/` | `api_accounts_password` | Binds `StyledPasswordChangeForm(request.user, ...)`; 204, then `update_session_auth_hash` so the session survives. |
 | PUT | `accounts/me/self-insert/` | `api_accounts_self_insert` | `{"player": <int>}`, bound through **`SelfInsertParamsForm`** (`accounts/api_forms.py`); 200 `me`. An integer string (`"5"`) is accepted; a missing `player` ⇒ 400 `required`, and `null` / a bool / a fractional float / a list / a non-numeric string ⇒ 400 `invalid`, both on `field: "player"`; a non-object body ⇒ 400 `parse_error`; missing or cross-Account Player ⇒ 404 (`get_owned_or_404`); Unmanaged Team ⇒ 400 `not_eligible` with `NOT_ELIGIBLE_MESSAGE`, nothing written. |
 | DELETE | `accounts/me/self-insert/` | `api_accounts_self_insert` | 204, idempotent; clears a drifted link too. |
@@ -464,7 +488,7 @@ Link and unlink go through `PUT` / `DELETE /api/accounts/me/self-insert/` (see
 
 ## Migrations
 
-Seven files; only `0004_invite_max_uses_expiry` has a `RunPython`:
+Eight files; only `0004_invite_max_uses_expiry` has a `RunPython`:
 
 - `accounts/migrations/0001_initial.py` — `CreateModel` for `User` with
   `managers = [("objects", accounts.models.UserManager())]`; dep
@@ -486,6 +510,10 @@ Seven files; only `0004_invite_max_uses_expiry` has a `RunPython`:
   `used_by` / `used_at`. Reversing it restores the columns empty (the copy's reverse is a no-op).
 - `accounts/migrations/0005_linkedidentity.py` (**UX-03a**) — one `CreateModel` (`LinkedIdentity`)
   with its two unique constraints; dep `accounts.0004_invite_max_uses_expiry`.
+- `accounts/migrations/0006_user_username.py` (**UX-03c**, #646) — `AddField` (`user.username`,
+  nullable, so existing rows get `NULL`) then `AddConstraint` (`user_username_ci_unique` on
+  `Lower("username")`); deps `accounts.0005_linkedidentity` (plus the `auth` / `teams` leaves the
+  autodetector recorded).
 
 `core` is untouched and stays at `0004_map05_cell_ranking_and_strong_spots`.
 

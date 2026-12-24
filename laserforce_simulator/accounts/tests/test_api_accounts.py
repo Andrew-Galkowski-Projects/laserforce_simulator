@@ -21,7 +21,11 @@ from rest_framework.test import APIClient
 
 from accounts.forms import RegisterForm
 from desktop_app.notice import set_notice
-from accounts.models import Invite
+from accounts.models import (
+    USERNAME_INVALID_MESSAGE,
+    USERNAME_TAKEN_MESSAGE,
+    Invite,
+)
 from accounts.models import User as UserModel
 from conftest import get_shared_manager
 from teams.models import Player, Team
@@ -62,12 +66,28 @@ class MeTests(_Base):
                 "desktop",
                 "desktop_notice",
                 "desktop_version",
+                # UX-03 (#646).
+                "username",
+                "has_password",
             },
         )
         self.assertEqual(data["id"], self.user.pk)
         self.assertEqual(data["email"], self.user.email)
         self.assertFalse(data["is_staff"])
         self.assertIsNone(data["self_insert"])
+
+    def test_me_username_is_null_until_set(self) -> None:
+        self.assertIsNone(self.api.get(ME_URL).json()["data"]["username"])
+        self.user.username = "Shared_1"
+        self.user.save()
+        self.assertEqual(self.api.get(ME_URL).json()["data"]["username"], "Shared_1")
+
+    def test_me_has_password_follows_a_usable_password(self) -> None:
+        self.assertIs(self.api.get(ME_URL).json()["data"]["has_password"], True)
+        self.user.set_unusable_password()
+        self.user.save()
+        self.api.force_login(self.user)
+        self.assertIs(self.api.get(ME_URL).json()["data"]["has_password"], False)
 
     def test_hosted_me_is_not_desktop_and_has_no_notice(self) -> None:
         data = self.api.get(ME_URL).json()["data"]
@@ -146,12 +166,69 @@ _GOOD_PASSWORD = "Sturdy-Passw0rd-42"
 def _register_body(email: str = "new@example.com", **overrides: str) -> dict[str, str]:
     body = {
         "email": email,
+        "username": "newbie",
         "password1": _GOOD_PASSWORD,
         "password2": _GOOD_PASSWORD,
         "invite": Invite.objects.create().code,
     }
     body.update(overrides)
     return body
+
+
+def _field_errors(response: Any, field: str) -> list[str]:
+    return [e["message"] for e in response.json()["errors"] if e["field"] == field]
+
+
+# UX-03 (#646) - the Username fixtures the spec names.
+_MALFORMED_USERNAMES = {"a space": "bo b", "2 chars": "bo", "31 chars": "b" * 31}
+_VALID_USERNAME = "Bob_the-1"
+
+
+class RegisterUsernameTests(TestCase):
+    """UX-03 (#646) - register asks for a required Username."""
+
+    def setUp(self) -> None:
+        self.api = APIClient()
+
+    def test_register_stores_the_username(self) -> None:
+        body = _register_body(username=_VALID_USERNAME)
+        response = self.api.post(REGISTER_URL, body, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.json()["data"]["username"], _VALID_USERNAME)
+        user = User.objects.get(email="new@example.com")
+        self.assertEqual(user.username, _VALID_USERNAME)
+
+    def test_missing_username_is_400_required(self) -> None:
+        body = _register_body()
+        del body["username"]
+        response = self.api.post(REGISTER_URL, body, format="json")
+        self.assertEqual(response.status_code, 400)
+        codes = [
+            e["code"] for e in response.json()["errors"] if e["field"] == "username"
+        ]
+        self.assertEqual(codes, ["required"])
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
+
+    def test_username_taken_regardless_of_case_is_refused(self) -> None:
+        User.objects.create_user("bob@example.com", username="Bob")
+        response = self.api.post(
+            REGISTER_URL, _register_body(username="bob"), format="json"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(_field_errors(response, "username"), [USERNAME_TAKEN_MESSAGE])
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
+
+    def test_malformed_usernames_are_refused_with_one_message(self) -> None:
+        for label, bad in _MALFORMED_USERNAMES.items():
+            with self.subTest(fixture=label):
+                response = self.api.post(
+                    REGISTER_URL, _register_body(username=bad), format="json"
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    _field_errors(response, "username"), [USERNAME_INVALID_MESSAGE]
+                )
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
 
 class RegisterTests(TestCase):
@@ -216,6 +293,80 @@ class RegisterTests(TestCase):
         response = self.api.post(REGISTER_URL, _register_body(), format="json")
         self.assertEqual(response.status_code, 201)
         self.assertEqual(self.api.get(ME_URL).json()["data"]["id"], me.pk)
+
+
+class PatchMeUsernameTests(TestCase):
+    """UX-03 (#646) - ``PATCH /api/accounts/me/`` binds ``UsernameForm``."""
+
+    def setUp(self) -> None:
+        self.user = User.objects.create_user("me@example.com", "pw-Me-12345")
+        self.api = APIClient()
+        self.api.force_login(self.user)
+
+    def _patch(self, body: Any) -> Any:
+        return self.api.patch(ME_URL, body, format="json")
+
+    def test_setting_a_username_is_200_me(self) -> None:
+        response = self._patch({"username": _VALID_USERNAME})
+        self.assertEqual(response.status_code, 200)
+        data = response.json()["data"]
+        self.assertEqual(data["username"], _VALID_USERNAME)
+        self.assertEqual(data["email"], "me@example.com")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, _VALID_USERNAME)
+
+    def test_changing_only_the_case_of_your_own_name_is_allowed(self) -> None:
+        self.user.username = "bob"
+        self.user.save()
+        response = self._patch({"username": "Bob"})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "Bob")
+
+    def test_a_name_taken_regardless_of_case_is_400(self) -> None:
+        User.objects.create_user("bob@example.com", username="Bob")
+        response = self._patch({"username": "bob"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(_field_errors(response, "username"), [USERNAME_TAKEN_MESSAGE])
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.username)
+
+    def test_malformed_usernames_are_400(self) -> None:
+        for label, bad in _MALFORMED_USERNAMES.items():
+            with self.subTest(fixture=label):
+                response = self._patch({"username": bad})
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    _field_errors(response, "username"), [USERNAME_INVALID_MESSAGE]
+                )
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.username)
+
+    def test_username_is_required(self) -> None:
+        self.user.username = "Keeper"
+        self.user.save()
+        for body in ({}, {"username": ""}):
+            with self.subTest(body=body):
+                response = self._patch(body)
+                self.assertEqual(response.status_code, 400)
+                codes = [
+                    e["code"]
+                    for e in response.json()["errors"]
+                    if e["field"] == "username"
+                ]
+                self.assertEqual(codes, ["required"])
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "Keeper")
+
+    def test_patch_changes_nothing_but_the_username(self) -> None:
+        response = self._patch({"username": "Solo", "email": "evil@example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "me@example.com")
+
+    def test_anonymous_patch_is_401(self) -> None:
+        response = APIClient().patch(ME_URL, {"username": "Ghost"}, format="json")
+        self.assertEqual(response.status_code, 401)
 
 
 PASSWORD_URL = reverse("api_accounts_password")

@@ -5,7 +5,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { config } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { DESKTOP_USER, SELF_INSERT, USER, signIn } from '../api/testing/auth-fixtures';
+import { DESKTOP_USER, NAMED_USER, SELF_INSERT, USER, signIn } from '../api/testing/auth-fixtures';
 import { User } from '../auth/user';
 import { releaseAccountLoads } from '../account/testing/account-loads';
 import { releaseLeaguesLoads } from '../leagues/testing/leagues-loads';
@@ -128,6 +128,26 @@ describe('App shell (layout B)', () => {
     await open('/teams', 599);
     expect(button('Account')).toBeDefined();
     expect(header()?.textContent).not.toContain('ann@example.com');
+  });
+
+  it("shows the Username in place of the email, keeping the email as the button's title", async () => {
+    await open('/teams', 1280, NAMED_USER);
+    const account = button('Account');
+    expect(account?.textContent?.trim()).toBe('annie_k');
+    expect(header()?.textContent).not.toContain('ann@example.com');
+    expect(account?.getAttribute('title')).toBe('ann@example.com');
+  });
+
+  it("takes the icon's initial from the Username below 600px", async () => {
+    await open('/teams', 599, { ...NAMED_USER, username: 'zed' });
+    const account = button('Account');
+    expect(account?.textContent?.trim()).toBe('Z');
+    expect(account?.getAttribute('title')).toBe('ann@example.com');
+  });
+
+  it("takes the icon's initial from the email when there is no Username", async () => {
+    await open('/teams', 599);
+    expect(button('Account')?.textContent?.trim()).toBe('A');
   });
 
   it('offers Account, Change password and Sign out, but no Self-insert items when none is linked', async () => {

@@ -605,7 +605,7 @@ _Avoid_: choosing or adjusting any number by looking at the Test set.
 ### Accounts and ownership
 
 **Account**:
-A registered human identity that logs in — `accounts.User`, a custom `AbstractUser` with `username = None` and a unique `email` as `USERNAME_FIELD` (UX-01). Self-registration is invite-only (an **Invite**: a code created in Django Admin, single-use by default, optionally with several uses, an expiry, or a lock to one email); account removal is a Django Admin action.
+A registered human identity that logs in — `accounts.User`, a custom `AbstractUser` with a unique `email` as `USERNAME_FIELD` (UX-01), and an optional **Username** for its public name (UX-03). Self-registration is invite-only (an **Invite**: a code created in Django Admin, single-use by default, optionally with several uses, an expiry, or a lock to one email); account removal is a Django Admin action.
 _Avoid_: calling an Account an **Owner** (the **Owner** is the fictional boss who judges the **Manager**, never a login); using "user" as a domain noun where the **Manager** relationship is meant.
 
 **Linked identity**:

@@ -26,7 +26,7 @@ class LinkedIdentitySerializer(serializers.ModelSerializer):
 
 class MeSerializer(serializers.ModelSerializer):
     """``{id, email, date_joined, is_staff, self_insert, desktop, desktop_notice,
-    desktop_version}``.
+    desktop_version, username, has_password}``.
 
     ``self_insert`` is the resolved link (``get_self_insert``) as full
     ``PlayerSerializer`` output, or ``None``; the raw column is never
@@ -37,12 +37,17 @@ class MeSerializer(serializers.ModelSerializer):
     always ``None`` on the Hosted deploy. DESK-04: ``desktop_version`` is the
     build's label (``BuildInfo.label``: ``v0.1.0``, ``latest abc1234``,
     ``dev``), ``None`` on the Hosted deploy.
+
+    UX-03 (#646): ``username`` (the Username, or ``None``) and
+    ``has_password`` (``has_usable_password()``; false for an Account made
+    through a provider until it sets one).
     """
 
     self_insert = serializers.SerializerMethodField()
     desktop = serializers.SerializerMethodField()
     desktop_notice = serializers.SerializerMethodField()
     desktop_version = serializers.SerializerMethodField()
+    has_password = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -55,8 +60,13 @@ class MeSerializer(serializers.ModelSerializer):
             "desktop",
             "desktop_notice",
             "desktop_version",
+            "username",
+            "has_password",
         ]
         read_only_fields = fields
+
+    def get_has_password(self, user: User) -> bool:
+        return user.has_usable_password()
 
     def get_self_insert(self, user: User) -> dict[str, Any] | None:
         player = get_self_insert(user)

@@ -24,7 +24,7 @@ from laserforce_simulator.api.forms import plain_form_data
 from teams.models import Player
 
 from .api_forms import SelfInsertParamsForm
-from .forms import RegisterForm, StyledPasswordChangeForm
+from .forms import RegisterForm, StyledPasswordChangeForm, UsernameForm
 from .permissions import get_owned_or_404
 from .self_insert import (
     NOT_ELIGIBLE_MESSAGE,
@@ -37,10 +37,22 @@ from .serializers import MeSerializer
 
 @method_decorator(login_not_required, name="dispatch")
 class MeAPIView(views.APIView):
-    """GET /api/accounts/me/ -> the logged-in Account in the ``me`` shape."""
+    """GET /api/accounts/me/ -> the logged-in Account in the ``me`` shape.
+
+    PATCH (UX-03, #646) binds ``UsernameForm``: 200 ``me``, or 400 on
+    ``field: "username"`` (``required`` / ``invalid`` / ``unique``).
+    """
 
     def get(self, request: Request) -> Response:
         return Response(MeSerializer(request.user).data)
+
+    def patch(self, request: Request) -> Response:
+        form = UsernameForm(
+            data=plain_form_data(UsernameForm, request.data),
+            instance=request.user,
+        )
+        validate_form_or_raise(form)
+        return Response(MeSerializer(form.save()).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
