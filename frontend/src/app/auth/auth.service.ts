@@ -96,6 +96,13 @@ export class AuthService {
     return this.api.post<void>('accounts/me/password/', body);
   }
 
+  /** UX-03: sets the Username (`PATCH accounts/me/`); the returned Account becomes `currentUser`. */
+  setUsername(username: string): Observable<User> {
+    return this.api
+      .patch<User>('accounts/me/', { username })
+      .pipe(tap((user) => this.user.set(user)));
+  }
+
   /** Links `playerId` as the Self-insert; the Account the server returns becomes `currentUser`. */
   linkSelfInsert(playerId: number): Observable<User> {
     return this.api

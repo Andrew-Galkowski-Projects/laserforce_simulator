@@ -22,6 +22,8 @@ const USER: User = {
   desktop: false,
   desktop_notice: null,
   desktop_version: null,
+  username: null,
+  has_password: true,
 };
 
 describe('AuthService', () => {
@@ -109,6 +111,7 @@ describe('AuthService', () => {
   it('register creates the Account but does not sign in', async () => {
     const body = {
       email: 'new@example.com',
+      username: 'new_one',
       password1: 'Secret-123',
       password2: 'Secret-123',
       invite: 'ABC',
@@ -124,6 +127,17 @@ describe('AuthService', () => {
     expect(auth.accessToken()).toBeNull();
     expect(auth.currentUser()).toBeNull();
     expect(auth.isSignedIn()).toBe(false);
+  });
+
+  it('setUsername PATCHes me and keeps the returned Account as currentUser', async () => {
+    await signIn();
+    const result = firstValueFrom(auth.setUsername('Ann_1'));
+    const req = http.expectOne(`${BASE}/accounts/me/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ username: 'Ann_1' });
+    req.flush({ data: { ...USER, username: 'Ann_1' }, meta: {} });
+    await result;
+    expect(auth.currentUser()?.username).toBe('Ann_1');
   });
 
   describe('refresh', () => {

@@ -5,7 +5,8 @@ import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../../environments/environment';
-import { signIn } from '../../api/testing/auth-fixtures';
+import { NAMED_USER, USER, signIn } from '../../api/testing/auth-fixtures';
+import { User } from '../../auth/user';
 import { LinkedIdentity, OAuthProvider } from '../../api/linked-accounts.models';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
@@ -219,5 +220,125 @@ describe('Account page: Linked accounts', () => {
     await harness.fixture.whenStable();
     expect(alert()).toBe('Could not reach the server.');
     expect(rows()).toEqual([]);
+  });
+});
+
+describe('Account page: Username', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+
+  async function open(user: User = USER): Promise<void> {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    await signIn(user);
+    harness = await RouterTestingHarness.create();
+    const nav = harness.navigateByUrl('/account');
+    await harness.fixture.whenStable();
+    http.expectOne(PROVIDERS_URL).flush({ data: PROVIDERS, meta: {} });
+    http.expectOne(LINKS_URL).flush({ data: [], meta: {} });
+    await nav;
+    await harness.fixture.whenStable();
+  }
+
+  afterEach(() => http.verify());
+
+  const page = (): HTMLElement => harness.routeNativeElement as HTMLElement;
+  const squash = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
+  const card = (): HTMLElement | null => page().querySelector('.username-card');
+  const field = (): HTMLElement | null => card()?.querySelector('mat-form-field') ?? null;
+  // jsdom has no matchMedia, so the header shows the narrow icon: the name's initial.
+  const headerButton = (): HTMLElement | null =>
+    (harness.fixture.nativeElement as HTMLElement).querySelector(
+      'header button[aria-label="Account"]',
+    );
+
+  function input(): HTMLInputElement {
+    const el = card()?.querySelector<HTMLInputElement>('input[formcontrolname="username"]');
+    if (!el) throw new Error('no username input');
+    return el;
+  }
+
+  async function save(value: string): Promise<void> {
+    input().value = value;
+    input().dispatchEvent(new Event('input'));
+    const button = [...(card()?.querySelectorAll('button') ?? [])].find(
+      (b) => squash(b.textContent) === 'Save',
+    );
+    if (!button) throw new Error('no Save button');
+    button.click();
+    await harness.fixture.whenStable();
+  }
+
+  it('shows a Username card above Linked accounts, holding the current Username', async () => {
+    await open(NAMED_USER);
+    expect(squash(card()?.querySelector('h2')?.textContent)).toBe('Username');
+    const headings = [...page().querySelectorAll('h2')].map((h) => squash(h.textContent));
+    expect(headings).toEqual(['Username', 'Linked accounts']);
+    expect(input().value).toBe('annie_k');
+    expect(input().required).toBe(true);
+    expect(input().getAttribute('minlength')).toBe('3');
+    expect(input().getAttribute('maxlength')).toBe('30');
+    expect(input().getAttribute('pattern')).toBe('[A-Za-z0-9_\\-]{3,30}');
+  });
+
+  it('starts empty for an Account with no Username', async () => {
+    await open();
+    expect(input().value).toBe('');
+  });
+
+  it('saves with PATCH me and the header shows the new Username', async () => {
+    await open();
+    await save('New_Name-1');
+    const req = http.expectOne(`${BASE}/accounts/me/`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ username: 'New_Name-1' });
+    req.flush({ data: { ...USER, username: 'New_Name-1' }, meta: {} });
+    await harness.fixture.whenStable();
+    expect(squash(card()?.querySelector('[role="status"]')?.textContent)).toBe('Username saved.');
+    expect(squash(headerButton()?.textContent)).toBe('N');
+    expect(headerButton()?.getAttribute('title')).toBe(USER.email);
+  });
+
+  it('shows a taken Username under the field and keeps the header', async () => {
+    await open();
+    await save('Bob');
+    http.expectOne(`${BASE}/accounts/me/`).flush(
+      {
+        errors: [{ code: 'unique', message: 'That username is taken.', field: 'username' }],
+        meta: {},
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await harness.fixture.whenStable();
+    expect(squash(field()?.textContent)).toContain('That username is taken.');
+    expect(card()?.querySelector('[role="status"]')).toBeNull();
+    expect(squash(headerButton()?.textContent)).toBe('A');
+  });
+
+  it('refuses a malformed or empty Username without sending', async () => {
+    await open();
+    for (const bad of ['bo b', 'bo', 'b'.repeat(31)]) {
+      await save(bad);
+      expect(squash(field()?.textContent)).toContain('Use 3 to 30 letters, digits, _ or -.');
+    }
+    await save('');
+    expect(squash(field()?.textContent)).toContain('Choose a username.');
+    http.expectNone(`${BASE}/accounts/me/`);
+  });
+
+  it('shows an error that belongs to no field in its alert line', async () => {
+    await open();
+    await save('Fine_name');
+    http.expectOne(`${BASE}/accounts/me/`).error(new ProgressEvent('error'), { status: 0 });
+    await harness.fixture.whenStable();
+    expect(squash(card()?.querySelector('[role="alert"]')?.textContent)).toBe(
+      'Could not reach the server.',
+    );
   });
 });

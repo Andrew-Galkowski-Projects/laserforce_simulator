@@ -8,6 +8,15 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import { APP_TITLE } from '../app-title';
 import { HOME_URL } from '../auth/auth.guard';
 import { AuthService } from '../auth/auth.service';
+import {
+  USERNAME_MAX,
+  USERNAME_MIN,
+  USERNAME_PATTERN,
+  USERNAME_REQUIRED_MESSAGE,
+  USERNAME_RULE_MESSAGE,
+  USERNAME_VALIDATORS,
+  breaksUsernameRule,
+} from '../auth/username';
 import { REGISTERED_STATE } from '../login/login';
 import { applyApiErrors } from '../shared/form-errors';
 
@@ -32,6 +41,14 @@ export class Register {
   private readonly router = inject(Router);
 
   protected readonly title = APP_TITLE;
+  protected readonly username = {
+    min: USERNAME_MIN,
+    max: USERNAME_MAX,
+    pattern: USERNAME_PATTERN,
+    ruleMessage: USERNAME_RULE_MESSAGE,
+    requiredMessage: USERNAME_REQUIRED_MESSAGE,
+    breaksRule: breaksUsernameRule,
+  };
   protected readonly errors = signal<string[]>([]);
   protected readonly busy = signal(false);
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -39,6 +56,7 @@ export class Register {
       inject(ActivatedRoute).snapshot.queryParamMap.get('invite') ?? '',
       [Validators.required],
     ],
+    username: ['', USERNAME_VALIDATORS],
     email: ['', [Validators.required]],
     password1: ['', [Validators.required]],
     password2: ['', [Validators.required]],

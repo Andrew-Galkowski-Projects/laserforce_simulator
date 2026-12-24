@@ -27,7 +27,7 @@
         [attr.title]="user()?.email"
         [matMenuTriggerFor]="account"
       >
-        <span class="shell__user">{{ user()?.email }}</span>
+        <span class="shell__user">{{ displayName() }}</span>
       </button>
     } @else {
       <button

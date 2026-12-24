@@ -104,8 +104,8 @@ src/
                           Help menus of disabled Soon items from stub-menus.ts (TOOLS_MENU,
                           HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
                           Self-insert when linked, Account (UX-03), Change password, Sign out;
-                          the email, or its
-                          initial below 600px) + mat-sidenav (side >= 768px, over drawer below);
+                          the Username, else the email (UX-03; the button's title stays the
+                          email), or that text's initial below 600px) + mat-sidenav (side >= 768px, over drawer below);
                           toolbar colours via mat.toolbar-overrides. DESK-01: when `desktop` is
                           set, the menu drops Account / Change password / Sign out, the Account button
                           hides while no Self-insert is linked, and `desktop_notice` shows as a
@@ -115,11 +115,14 @@ src/
                           (Download + its own Dismiss) under the reset notice; Hosted never asks
     login/                sign-in form; returnUrl honoured only when it is an in-app path;
                           LoginNavigationState / REGISTERED_STATE ("Account created" notice)
-    register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, register
+    register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, then the
+                          Username (UX-03), register
                           then login, /login + REGISTERED_STATE if that sign-in fails
     account/              password-change/ (/account/password: inline notice, resetForm, stays
                           signed in); account-page/ (UX-03, /account: h1 Account over its
-                          cards) and linked-accounts/ (the Linked accounts card: a row per
+                          cards), username-card/ (the Username card, first: one field + Save,
+                          AuthService.setUsername = PATCH accounts/me/, so the header updates)
+                          and linked-accounts/ (the Linked accounts card: a row per
                           configured provider, Link -> start + BROWSER_LOCATION.assign, Unlink
                           behind ConfirmDialog, ?linked= / ?error= messages, hidden with no
                           provider; api/linked-accounts.service.ts); testing/account-loads.ts
@@ -329,7 +332,10 @@ src/
                           auth.tokens.ts (TOKEN_PATH, OAUTH_PATH: UX-03's accounts/oauth/ calls
                           also carry credentials, for the oauth_nonce cookie; SKIP_AUTH_REFRESH),
                           oauth-messages.ts (UX-03: oauthErrorMessage(code, provider) for a
-                          callback's ?error=, providerName), user.ts
+                          callback's ?error=, providerName), username.ts (UX-03: the Username
+                          rule as USERNAME_VALIDATORS, the `pattern` attribute (`-` escaped for
+                          the `v` flag) and the messages; Register, the Username card and #648's
+                          setup screen share it), user.ts
     theme/                theme-tokens.ts (LF_TOKENS) + theme.spec.ts
 ```
 
@@ -405,7 +411,8 @@ Built in ANG-05 (spec #257). The server contract is ADR-0039 (envelope) and ADR-
     `refresh()`, and `restoreSession()`. ANG-06 item 7 added `changePassword` (204; the token and
     `currentUser` stay), `linkSelfInsert(playerId)` (the returned Account becomes `currentUser`;
     called by player detail's This is me, ANG-06-8) and `unlinkSelfInsert()` (clears `self_insert` on
-    `currentUser` only after the 204).
+    `currentUser` only after the 204). UX-03 added `setUsername(username)` (`PATCH accounts/me/`;
+    the returned Account becomes `currentUser`, so the header shows the new name).
   - `authInterceptor` adds `Bearer` to `apiBaseUrl` calls except `token/*`, and sets
     `withCredentials` only on `token/*`, where the refresh cookie's `Path=/api/token/` applies.
   - On a 401 it does one shared refresh and replays the request once. A failed refresh, or a second
