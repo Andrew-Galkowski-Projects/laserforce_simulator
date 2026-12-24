@@ -290,6 +290,10 @@ def build_double_elim_bracket(
         # Major round winner -> next minor round slot "a".
         return ("losers", m + 1, j), "a"
 
+    # An LB-R1 node whose two feeders are both Byes gets no Team, ever: an empty
+    # Bye, so nothing waits for it (see ``_resolve_bye_chain_de``).
+    wb_r1_byes = {s.position for s in wb_specs if s.bracket_round == 1 and s.is_bye}
+
     lb_last = 2 * total_rounds - 2  # the LB final round (>= 2 since N >= 4)
     lb_specs: list[BracketNodeSpec] = []
     for m in sorted(lb_round_count):
@@ -303,7 +307,7 @@ def build_double_elim_bracket(
                     team_b_id=None,
                     seed_a=None,
                     seed_b=None,
-                    is_bye=False,
+                    is_bye=m == 1 and {2 * j, 2 * j + 1} <= wb_r1_byes,
                     advances_to=(adv[1], adv[2]),
                     advances_to_slot=slot,
                     winner_id=None,
@@ -981,7 +985,7 @@ def _resolve_bye_chain_de(nodes: list[dict]) -> list[dict]:
 
     def feeder_is_dead(parent_key, slot):
         """True iff the only feeder of parent_key's ``slot`` is a WB Bye (a node
-        with no loser) — i.e. that slot can never fill."""
+        with no loser) or an empty LB Bye — i.e. that slot can never fill."""
         ptype, pbr, ppos = parent_key
         feeders = []
         for nd in by_key.values():
@@ -1009,12 +1013,14 @@ def _resolve_bye_chain_de(nodes: list[dict]) -> list[dict]:
             return False
         # The slot can never fill iff EVERY feeder is dead: a loser-drop feeder
         # whose source is a Bye (no loser) is dead; a winner feeder that is a Bye
-        # is NOT dead (the bye's team auto-advances and fills the slot).
+        # is NOT dead (the bye's team auto-advances and fills the slot) unless it
+        # is an empty Bye (an LB node fed by two WB Byes).
         for kind, nd in feeders:
-            if kind == "loser":
-                if not nd.get("is_bye"):
-                    return False
-            else:
+            if not nd.get("is_bye"):
+                return False
+            if kind == "winner" and (
+                nd.get("team_a_id") is not None or nd.get("team_b_id") is not None
+            ):
                 return False
         return True
 

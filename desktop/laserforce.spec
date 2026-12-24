@@ -52,6 +52,13 @@ for image in ("Syracuse_Laser_Tag_Map_cropped.png", "San_Marcos_Laser_Tag_Map.jp
     datas.append(
         (os.path.join(ROOT, "Screenshots_and_video_examples", image), "default_maps")
     )
+# LG-02x-3: the past events matches.tournament_templates reads beside itself.
+datas.append(
+    (
+        os.path.join(PROJECT, "matches", "data", "tournament_templates.json"),
+        os.path.join("matches", "data"),
+    )
+)
 # DESK-04: the build record, written by desktop/write_build_info.py from
 # build.ps1, at <_MEIPASS>\build_info.json (LF_DESKTOP_BUILD_INFO). A KeyError
 # here means PyInstaller ran without build.ps1.

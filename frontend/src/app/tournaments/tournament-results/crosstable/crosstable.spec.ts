@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CrosstableRow } from '../../../api/tournaments.models';
-import { RED, playedLeg, twoTeamCrosstable } from '../results-fixtures';
+import { NO_LEGS, RED, playedLeg, twoTeamCrosstable } from '../results-fixtures';
 import { Crosstable } from './crosstable';
 
 describe('Crosstable', () => {
@@ -64,6 +64,7 @@ describe('Crosstable', () => {
   it('shows both legs of a cell, leg 1 first', async () => {
     const rows = twoTeamCrosstable();
     rows[0].cells[1] = {
+      ...NO_LEGS,
       opponent_team_id: 12,
       leg1: playedLeg(),
       leg2: playedLeg({
@@ -84,6 +85,19 @@ describe('Crosstable', () => {
       '/matches/70',
       '/matches/71',
     ]);
+  });
+
+  it('shows the third and fourth legs too (triple round robin, Split pool)', async () => {
+    const rows = twoTeamCrosstable();
+    rows[0].cells[1] = {
+      ...NO_LEGS,
+      opponent_team_id: 12,
+      leg3: playedLeg({ match_id: 72 }),
+      leg4: playedLeg({ match_id: 73 }),
+    };
+    const el = await render(rows);
+    const links = [...bodyCells(el, 0)[1].querySelectorAll('a')];
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['/matches/72', '/matches/73']);
   });
 
   it('shows a Team-less row head as a dash', async () => {

@@ -37,6 +37,15 @@ export type SeriesLength = 1 | 3 | 5;
 /** `RRDE_COMBOS` values: `"<wb>/<lb>"` advancers for Round robin -> double elimination. */
 export type RrdeCombo = '4/0' | '4/2' | '8/0' | '8/4' | '16/0' | '16/8';
 
+/** `TournamentCreateForm.rrde_combo`: a fixed combo, or every Team (not offered to a Season phase). */
+export type TournamentCombo = RrdeCombo | 'all';
+
+/** `Tournament.RR_LEGS_CHOICES` keys: the round robins the whole field plays. */
+export type RoundRobinLegs = 1 | 2 | 3;
+
+/** `Tournament.SPLIT_POOL_CHOICES` keys: how the standings are cut for the Split pool. */
+export type SplitPool = '' | 'halves' | 'alternating';
+
 /** `{id, name}`: a Season (`season_ref`). */
 export interface SeasonRef {
   id: number;
@@ -61,10 +70,14 @@ export interface Tournament {
   semifinal_series_length: SeriesLength;
   quarterfinal_series_length: SeriesLength;
   earlier_series_length: SeriesLength;
+  /** RR->DE only; 0 = every Team until lock. */
   wb_advancers: number;
   lb_advancers: number;
   /** 0 = auto until lock. */
   swiss_rounds: number;
+  /** The two round-robin formats only; the default 2 elsewhere. */
+  rr_legs: RoundRobinLegs;
+  split_pool: SplitPool;
   /** The Account id; null for an Unmanaged row. */
   manager: number | null;
   /** ISO 8601 datetime. */
@@ -147,11 +160,16 @@ export interface CrosstableLeg {
   match_id: number | null;
 }
 
-/** A row Team's cell against one opponent: both legs of the double round robin. */
+/**
+ * A row Team's cell against one opponent. Legs 1 and 3 sit on one side of the diagonal, 2 and 4 on
+ * the other; an odd last leg shows on both.
+ */
 export interface CrosstableCell {
   opponent_team_id: number;
   leg1: CrosstableLeg | null;
   leg2: CrosstableLeg | null;
+  leg3: CrosstableLeg | null;
+  leg4: CrosstableLeg | null;
 }
 
 /** One crosstable row, in Standings order; `cells[i]` is null on the diagonal. */
@@ -228,13 +246,26 @@ export interface TournamentCreateInput {
   teams?: number[];
   generate_count?: number;
   generate_ppt?: number;
-  rrde_combo?: RrdeCombo;
+  rrde_combo?: TournamentCombo;
+  rr_legs?: RoundRobinLegs;
+  split_pool?: SplitPool;
   swiss_rounds?: number;
   role_assignment_mode?: RoleAssignmentMode;
   final_series_length?: SeriesLength;
   semifinal_series_length?: SeriesLength;
   quarterfinal_series_length?: SeriesLength;
   earlier_series_length?: SeriesLength;
+}
+
+/** A row of `GET tournaments/templates/`: a past event, newest first. */
+export interface TournamentTemplate {
+  key: string;
+  name: string;
+  year: number;
+  host: string;
+  /** How the event ran, in one sentence. */
+  description: string;
+  team_names: string[];
 }
 
 /** `PoolGenerateForm` fields for `POST tournaments/{id}/pool/generate/`. */

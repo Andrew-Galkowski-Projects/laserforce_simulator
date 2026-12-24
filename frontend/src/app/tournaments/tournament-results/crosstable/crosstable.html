@@ -48,11 +48,10 @@
           @for (cell of row.cells; track $index) {
             <td [class.crosstable__diagonal]="!cell">
               @if (cell) {
-                @if (cell.leg1; as leg) {
-                  <ng-container *ngTemplateOutlet="legLine; context: { $implicit: leg }" />
-                }
-                @if (cell.leg2; as leg) {
-                  <ng-container *ngTemplateOutlet="legLine; context: { $implicit: leg }" />
+                @for (leg of [cell.leg1, cell.leg2, cell.leg3, cell.leg4]; track $index) {
+                  @if (leg) {
+                    <ng-container *ngTemplateOutlet="legLine; context: { $implicit: leg }" />
+                  }
                 }
               }
             </td>

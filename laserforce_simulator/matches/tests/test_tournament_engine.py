@@ -861,6 +861,26 @@ class TestPlayNextNodeDoubleElimDrop(TestCase):
         self.assertEqual(slot_team.id, node.winner_id)
 
 
+class TestDoubleElimWithManyByesFinishes(TestCase):
+    """Regression: with 5, 9, 10 or 11 Teams two Winners-bracket Byes feed one
+    Losers-bracket node, which stayed empty for ever and stalled the bracket."""
+
+    def test_drains_to_a_champion(self) -> None:
+        from matches.tournament_engine import play_next_node
+
+        for n in (5, 9, 10, 11):
+            with self.subTest(n=n):
+                t = _de_active_tournament(n, name=f"DEByes{n}")
+                with patch.object(BatchSimulator, "ROUND_TICKS", _FAST_TICKS):
+                    # A double elimination has at most 2N - 1 Matches.
+                    for _ in range(2 * n):
+                        if play_next_node(t) is None:
+                            break
+                t.refresh_from_db()
+                self.assertEqual(t.state, "completed")
+                self.assertFalse(t.nodes.filter(winner=None, is_bye=False).exists())
+
+
 class TestPlayNextNodeGrandFinalReset(TestCase):
     """The Bracket reset, both branches.
 

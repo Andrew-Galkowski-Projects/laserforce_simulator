@@ -109,6 +109,7 @@ DRF endpoints registered under `/api/`, enveloped per **API conventions** above.
 | `GET` / `PATCH /api/leagues/<id>/teams/<team_id>/finances/`; `GET /api/leagues/<id>/finances/` | — (builder dicts) | **ANG-01e.** PATCH binds `TeamFinancesForm`; 409 `finance_disabled` / `team_not_editable` before 400 |
 | `GET /api/tournaments/` | `TournamentSerializer` | **ANG-01f.** Owned + Unmanaged. Filters (`TournamentFilterSet`): `state`, `format`, `team_assembly` (bad choice ⇒ 400), `embedded` (strict bool, junk ⇒ 400). Ordering `name`, `created_at`, `id`; default / tiebreak `-id` |
 | `POST /api/tournaments/` | — (detail payload) | **ANG-01f.** Binds `TournamentCreateForm(user=)` ⇒ **201**, `manager` = requester |
+| `GET /api/tournaments/templates/`; `POST …/from-template/` | — (dicts / detail payload) | **LG-02x-3.** The past events, newest first (`{key, name, year, host, description, team_names}`, not paginated); POST `{template}` ⇒ **201**, unknown key ⇒ 400 `invalid_choice` |
 | `GET /api/tournaments/<id>/` | — (detail payload) | **ANG-01f.** `build_tournament_detail`; PUT / PATCH / DELETE ⇒ 405 |
 | `PUT …/seeds/` · `POST …/lock/` · `POST …/import-participants/` | — (detail payload) | **ANG-01f.** Setup-only (409 `tournament_not_setup`); import is multipart ⇒ 201, `roster_invalid` |
 | `GET …/pool/`; `POST …/pool/players/` · `/pool/generate/` · `/pool/import/`; `DELETE …/pool/players/<player_id>/` | — (pool entries) | **ANG-01f.** GET paginated; POSTs ⇒ **201** with only the new entries; DELETE ⇒ 204 |
@@ -510,6 +511,7 @@ re-exports**: import from each submodule, and **patch `matches.tournament_servic
   node shape.
 - `seeding` — `team_mean_rating(team)`, `mean_ratings_by_team(team_ids)` (the talent seed order).
 - `create` — `TournamentCreateForm(data, *, user)`, `create_tournament(form, *, user)`.
+- `templates` — `TournamentTemplateForm`, `create_tournament_from_template(template, *, user)` (LG-02x-3).
 - `setup` — `SeedsForm(data, *, tournament)`, `apply_seeds`, `lock_tournament`, `import_participants`.
 - `draw` — `require_pool_setup(t)` (`require_setup`, then a preset Tournament ⇒ Django
   `ValidationError` "This Tournament does not use a Player-pool draw."), `PoolAddPlayersForm`,
@@ -530,7 +532,8 @@ a **present bad value is rejected**, never defaulted or clamped.
   `teams` (the requester's own + Unmanaged regular Teams with a valid Roster; another Account's Team is
   `invalid_choice`), `generate_count` (≥ 0), `generate_ppt` (≥ 6: a smaller value is now **400
   `min_value`** — it used to be clamped to 6), `rrde_combo` (`4/0`, `4/2`, `8/0`, `8/4`, `16/0`,
-  `16/8`), `swiss_rounds` (≥ 0), `role_assignment_mode`, and the four series lengths (1 / 3 / 5). A
+  `16/8`, or `all`), `rr_legs` (1 / 2 / 3, default 2), `split_pool` (`""` / `halves` / `alternating`),
+  `swiss_rounds` (≥ 0), `role_assignment_mode`, and the four series lengths (1 / 3 / 5). A
   preset Tournament needs ≥ 4 Teams counting generated ones (`too_few_teams`, field `teams`); a
   Player-pool draw ignores `teams` / `generate_*`.
 - `SeedsForm` — `seeds` is a `{team_id: seed}` map covering exactly the current participants with
@@ -552,7 +555,7 @@ guards (409), then the Form (400), then the service — views raise, never build
 - **Create** — `TournamentCreateForm` ⇒ **201** with the detail payload, `manager` = requester.
 - **Detail** — `tournament_fields` (`id, name, format, format_label, state, team_assembly,
   role_assignment_mode, champion` ref, `embedded, season` ref or null, the four series lengths,
-  `wb_advancers, lb_advancers, swiss_rounds, manager, created_at`) + `participants` (`[{team, seed}]`
+  `wb_advancers, lb_advancers, swiss_rounds, rr_legs, split_pool, manager, created_at`) + `participants` (`[{team, seed}]`
   by seed), `brackets` (`[{bracket_type, rounds: [{bracket_round, nodes}]}]` for each non-empty group of
   round_robin / swiss / winners / losers / grand_final; nodes = the `node_payload` keys `position,
   team_a, team_b, seed_a, seed_b, is_bye, wins_a, wins_b, series_length, winner, games`),

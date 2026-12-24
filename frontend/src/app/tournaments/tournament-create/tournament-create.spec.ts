@@ -66,6 +66,8 @@ function detail(id: number): TournamentDetail {
     wb_advancers: 0,
     lb_advancers: 0,
     swiss_rounds: 0,
+    rr_legs: 2,
+    split_pool: '',
     manager: 1,
     created_at: '2026-10-27T09:05:00Z',
     participants: [],
@@ -162,7 +164,9 @@ describe('Create Tournament (/tournaments/new)', () => {
     return found;
   }
 
+  /** The Teams load; the past-event picker's own load (its spec covers it) is answered here. */
   function teamsRequest(): TestRequest {
+    http.expectOne(`${BASE}/tournaments/templates/`).flush({ data: [], meta: {} });
     return http.expectOne((req) => req.method === 'GET' && req.url === `${BASE}/teams/`);
   }
 
@@ -255,7 +259,7 @@ describe('Create Tournament (/tournaments/new)', () => {
       );
     });
 
-    it('offers the six RR -> DE advancer combos, 4 WB / 0 LB first', async () => {
+    it('offers the six RR -> DE advancer combos and every Team, 4 WB / 0 LB first', async () => {
       await open();
       await choose('Bracket format', 'Round robin → Double elimination');
       expect(await (await select('Advancers (Winners / Losers bracket)')).getValueText()).toBe(
@@ -268,10 +272,28 @@ describe('Create Tournament (/tournaments/new)', () => {
         '8 WB, 4 LB',
         '16 WB, 0 LB',
         '16 WB, 8 LB',
+        'Every team in the WB',
       ]);
       expect(text(page())).toContain(
         'Top RR-ranked teams seed the Winners bracket; the next seed the Losers bracket.',
       );
+    });
+
+    it('offers the pool play choices, double round robin with no split first', async () => {
+      await open();
+      await choose('Bracket format', 'Round robin');
+      expect(await (await select('Round robins')).getValueText()).toBe('Double round robin');
+      expect(await optionTexts('Round robins')).toEqual([
+        'Single round robin',
+        'Double round robin',
+        'Triple round robin',
+      ]);
+      expect(await (await select('Split pool')).getValueText()).toBe('No split pool');
+      expect(await optionTexts('Split pool')).toEqual([
+        'No split pool',
+        'Top half / bottom half',
+        'Odd ranks / even ranks',
+      ]);
     });
 
     it('offers the two role-assignment modes for a Player pool, Random first', async () => {
@@ -360,6 +382,21 @@ describe('Create Tournament (/tournaments/new)', () => {
       expect(await hasField('Swiss rounds')).toBe(false);
     });
 
+    it('shows the pool play fields for the two round-robin formats only', async () => {
+      await open();
+      for (const [format, shown] of [
+        ['Single elimination', false],
+        ['Round robin', true],
+        ['Swiss', false],
+        ['Round robin → Double elimination', true],
+        ['Double elimination', false],
+      ] as const) {
+        await choose('Bracket format', format);
+        expect(await hasField('Round robins')).toBe(shown);
+        expect(await hasField('Split pool')).toBe(shown);
+      }
+    });
+
     it('Player pool switches the format to RR -> DE, hides teams / generate, shows role mode', async () => {
       await open();
       await choose('Team assembly', 'Player pool draw');
@@ -436,12 +473,38 @@ describe('Create Tournament (/tournaments/new)', () => {
         team_assembly: 'player_pool',
         role_assignment_mode: 'per_tier',
         rrde_combo: '8/4',
+        rr_legs: 2,
+        split_pool: '',
         final_series_length: 1,
         semifinal_series_length: 1,
         quarterfinal_series_length: 1,
         earlier_series_length: 1,
       });
       req.flush({ data: detail(43), meta: {} }, { status: 201, statusText: 'Created' });
+      await stable();
+      releaseTournamentsLoads();
+    });
+
+    it('round robin: the round robins and the Split pool', async () => {
+      await open();
+      await type('name', 'Pool Night');
+      await type('generate_count', '6');
+      await choose('Bracket format', 'Round robin');
+      await choose('Round robins', 'Single round robin');
+      await choose('Split pool', 'Top half / bottom half');
+      await submit();
+      const req = createRequest();
+      expect(req.request.body).toEqual({
+        name: 'Pool Night',
+        format: 'round_robin',
+        team_assembly: 'preset',
+        teams: [],
+        generate_count: 6,
+        generate_ppt: 6,
+        rr_legs: 1,
+        split_pool: 'halves',
+      });
+      req.flush({ data: detail(45), meta: {} }, { status: 201, statusText: 'Created' });
       await stable();
       releaseTournamentsLoads();
     });

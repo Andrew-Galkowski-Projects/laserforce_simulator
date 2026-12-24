@@ -948,3 +948,24 @@ Found while tracing how the sim uses each stat. Not yet acted on.
   records enemy lives in memory, but nothing reads them back.
 - The `player_state.py` comment says `resupply_efficiency` "doubles speed for Medic/Ammo".
   This is not implemented.
+
+## Tournament templates (LG-02x-3)
+
+`laserforce_simulator/matches/data/tournament_templates.json` holds 13 past events: Nationals 2012,
+Internationals 2014, 2015, 2017, 2019, 2023, 2024, 2025 and 2026, WCT 2022, ECT 2025, Europe
+Championship 2026 and Loveland Random Draw 2026.
+
+- **Rebuild:** `python scripts/lfstats_import/tournament_templates.py <lfstats_dir> <out.json>`.
+  `<lfstats_dir>` holds saved connector answers (`comp/<slug>.json`, `games/<slug>.json`; the script's
+  docstring says which calls). They are not in the repo. Tests:
+  `laserforce_simulator/test_lfstats_tournament_templates.py`.
+- **Format:** read from each event's schedule and written by hand in `EVENTS`. Every real match was
+  two games, so it is one app Match. All the finals were double elimination, best of 1.
+- **Games used:** the latest 100 games of each event at most (one connector page).
+- **Starters:** the six Players with the most games in the six positions. Mercenaries only fill a
+  Team that has fewer than six members.
+- **Rating:** the Player's MVP per game over the event's average for that position, plus three
+  average games, then `50 + 25 * log2(ratio)`, clamped to 20-85. So 50 is an average Player at that event,
+  and ratings of two events are not comparable. The roster CSV's stats are not used, because it covers
+  only some of the Players at most events and would favour them.
+- **Real people:** only the callsign, positions and rating are stored.

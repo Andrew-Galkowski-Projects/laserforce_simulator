@@ -10,12 +10,17 @@ locked at ``.claude/worktrees/lg-01-seam-contract.md`` (§2a, §6a). Uses
 
 from __future__ import annotations
 
+from collections import Counter
+
 from django.test import SimpleTestCase
 
 from matches.schedule_generator import (
     SCHEDULE_FORMATS,
     ScheduleFixture,
     generate_schedule,
+    pool_fixtures,
+    split_pool_fixtures,
+    split_pools,
 )
 from laserforce_simulator.testing import run_project_python
 
@@ -496,3 +501,62 @@ class TestDoubleRoundRobinGlobalCalendar(SimpleTestCase):
         a = _double_rr([5, 1, 3, 7])
         b = _double_rr([1, 3, 5, 7])
         self.assertEqual(a, b)
+
+
+# ---------------------------------------------------------------------------
+# LG-02x-3 — Tournament pool play: 1 to 3 round robins, then a Split pool.
+# ---------------------------------------------------------------------------
+
+
+def _pair_counts(fixtures: list[ScheduleFixture]) -> Counter[frozenset[int]]:
+    return Counter(frozenset({f.team_a_id, f.team_b_id}) for f in fixtures)
+
+
+class TestPoolFixtures(SimpleTestCase):
+    def test_two_legs_are_the_single_round_robin_schedule(self) -> None:
+        # The Tournament default: every existing Tournament keeps its fixtures.
+        for n in (4, 5, 8):
+            ids = list(range(1, n + 1))
+            self.assertEqual(pool_fixtures(ids, 2), generate_schedule(ids))
+
+    def test_every_pair_meets_once_per_leg(self) -> None:
+        for n in (4, 5, 6):
+            for legs in (1, 2, 3):
+                with self.subTest(n=n, legs=legs):
+                    fixtures = pool_fixtures(list(range(1, n + 1)), legs)
+                    counts = _pair_counts(fixtures)
+                    self.assertEqual(len(counts), n * (n - 1) // 2)
+                    self.assertEqual(set(counts.values()), {legs})
+
+    def test_no_team_plays_twice_in_a_matchday(self) -> None:
+        by_day: dict[int, list[int]] = {}
+        for f in pool_fixtures([1, 2, 3, 4, 5], 3):
+            by_day.setdefault(f.matchday, []).extend([f.team_a_id, f.team_b_id])
+        self.assertEqual(sorted(by_day), list(range(1, 16)))
+        for teams in by_day.values():
+            self.assertEqual(len(teams), len(set(teams)))
+
+    def test_unknown_leg_count_raises(self) -> None:
+        for legs in (0, 4):
+            with self.assertRaises(ValueError):
+                pool_fixtures([1, 2, 3, 4], legs)
+
+
+class TestSplitPools(SimpleTestCase):
+    def test_halves_and_alternating(self) -> None:
+        ranked = [9, 3, 7, 1, 5]
+        self.assertEqual(split_pools(ranked, "halves"), ([9, 3, 7], [1, 5]))
+        self.assertEqual(split_pools(ranked, "alternating"), ([9, 7, 5], [3, 1]))
+
+    def test_unknown_split_raises(self) -> None:
+        with self.assertRaises(ValueError):
+            split_pools([1, 2, 3, 4], "")
+
+    def test_split_fixtures_play_both_pools_side_by_side(self) -> None:
+        fixtures = split_pool_fixtures(
+            [8, 7, 6, 5, 4, 3, 2, 1], "halves", after_matchday=7
+        )
+        self.assertEqual(len(fixtures), 12)
+        self.assertEqual({f.matchday for f in fixtures}, {8, 9, 10})
+        for pair in _pair_counts(fixtures):
+            self.assertTrue(pair <= {5, 6, 7, 8} or pair <= {1, 2, 3, 4})

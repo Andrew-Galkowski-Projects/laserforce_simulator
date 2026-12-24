@@ -1,4 +1,6 @@
 <h1>Create Tournament</h1>
+<app-past-event />
+<h2>Or set up your own</h2>
 <section class="create">
   <form [formGroup]="form" (ngSubmit)="create()" novalidate>
     @if (loadError(); as message) {
@@ -157,6 +159,37 @@
         </mat-form-field>
       }
     </div>
+
+    @if (showPoolPlay()) {
+      <div class="create__row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Round robins</mat-label>
+          <mat-select formControlName="rr_legs">
+            @for (choice of legsChoices; track choice.value) {
+              <mat-option [value]="choice.value">{{ choice.label }}</mat-option>
+            }
+          </mat-select>
+          @if (form.controls.rr_legs.getError('server'); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Split pool</mat-label>
+          <mat-select formControlName="split_pool">
+            @for (choice of splitChoices; track choice.value) {
+              <mat-option [value]="choice.value">{{ choice.label }}</mat-option>
+            }
+          </mat-select>
+          <mat-hint
+            >After the round robins, the standings split in two and each half plays one more round
+            robin.</mat-hint
+          >
+          @if (form.controls.split_pool.getError('server'); as message) {
+            <mat-error>{{ message }}</mat-error>
+          }
+        </mat-form-field>
+      </div>
+    }
 
     @if (showSeries()) {
       <div class="create__row">

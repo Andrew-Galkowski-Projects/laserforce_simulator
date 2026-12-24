@@ -404,7 +404,8 @@ PLAYER_NAMES: list[str] = [
 
 # LG-00 — themed laser-tag team names used by Team generation in `teams.services`.
 # Pure data; consumed by the service (NOT by the pure `player_generator` module).
-# Length must stay 30–50 and entries must be unique non-empty strings.
+# Entries must be unique non-empty strings. League and Tournament creation pop
+# from the end, so the real Nats names after the invented ones are used first.
 TEAM_NAMES: tuple[str, ...] = (
     "Red Phoenix",
     "Blue Vipers",
@@ -446,4 +447,48 @@ TEAM_NAMES: tuple[str, ...] = (
     "Aurora Aces",
     "Ember Enforcers",
     "Zenith Zealots",
+    # Real teams at past Nationals and Internationals (LFstats, 2015 to 2026).
+    "Armageddon",
+    "Detroit B.C.",
+    "Geddon",
+    "Sacland",
+    "Brisbane Bees",
+    "Brisbane Hellcats",
+    "Brisbane Heretics",
+    "Golden Oldies",
+    "NZ Against All Odds",
+    "Oakleigh Raiders",
+    "Sacramento Star Guardians",
+    "Team Mana",
+    "USA Golden Freedom Eagles",
+    "Brisbane Drop Bears",
+    "Loveland Lady Killers",
+    "Loveland Lightning",
+    "Not Dead Yet",
+    "Sewer-Cuse",
+    "Oakleigh Hybrid",
+    "USA fEast",
+    "California Inner Peace",
+    "Cedar City Sentinels",
+    "Five Nights at Loveland",
+    "Los Angeles Phaser Department",
+    "Loveland Phoenix",
+    "Motor City Mutts",
+    "St George Sunbeams",
+    "All American Supercharged",
+    "BDRL",
+    "BrisBOOM",
+    "International Men of Mystery",
+    "Laserforce Crew",
+    "Loveland Curveballs",
+    "Altitude Issues",
+    "Armagedd You",
+    "HYBRIS",
+    "Hidden Valley Sanch",
+    "Loveland Reloaded",
+    "No Lives From Jackal",
+    "Sweets And Savory",
+    "Team Olympus",
+    "The Expendables",
+    "Utah Heatseekers",
 )

@@ -1,5 +1,7 @@
 import gzip
 import math
+from typing import TYPE_CHECKING
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
@@ -10,6 +12,9 @@ from matches.sim_helpers.time_constants import (
     TICK_SECONDS,
 )
 from matches.tdf_parser import TdfGame, parse_tdf
+
+if TYPE_CHECKING:
+    from matches.schedule_generator import ScheduleFixture
 
 # The participant floor every shipped bracket format needs — the engine raises
 # "A tournament requires at least 4 participants." below it (``bracket.py``
@@ -3138,12 +3143,32 @@ class Tournament(models.Model):
     # ``rrde_combo`` select is the single source of valid shape combos; the
     # model holds the resolved ints (mirrors ``BracketNode.series_length``).
     # Meaningful only for ``format == "round_robin_double_elim"``; 0 otherwise.
+    # LG-02x-3 — ``wb_advancers == 0`` there means every Team: resolved at lock
+    # to the participant count and written back (frozen), like ``swiss_rounds``.
     wb_advancers = models.PositiveSmallIntegerField(default=0)
     lb_advancers = models.PositiveSmallIntegerField(default=0)
     # LG-02c (Swiss) — total number of Swiss rounds. 0 = auto (resolved at lock
     # to ceil(log2(N)), clamped to [1, N-1], then written back here — frozen).
     # No choices. Meaningful only for format == "swiss"; 0 otherwise.
     swiss_rounds = models.PositiveSmallIntegerField(default=0)
+    # LG-02x-3 — pool play of the two round-robin formats: how many round robins
+    # the whole field plays, then an optional **Split pool** (one more round
+    # robin inside each half of the standings, still counted in them).
+    # Create-time only; ignored by every other format.
+    RR_LEGS_CHOICES = (
+        (1, "Single round robin"),
+        (2, "Double round robin"),
+        (3, "Triple round robin"),
+    )
+    SPLIT_POOL_CHOICES = (
+        ("", "No split pool"),
+        ("halves", "Top half / bottom half"),
+        ("alternating", "Odd ranks / even ranks"),
+    )
+    rr_legs = models.PositiveSmallIntegerField(choices=RR_LEGS_CHOICES, default=2)
+    split_pool = models.CharField(
+        max_length=16, choices=SPLIT_POOL_CHOICES, blank=True, default=""
+    )
     # LG-02x-1 (Random Draw) — an ORTHOGONAL team-assembly axis (NOT a new
     # ``format``). ``preset`` (default) is byte-unchanged: participants are
     # chosen Teams. ``player_pool`` (a **Player-pool draw**; ANG-01f renamed it
@@ -3242,19 +3267,21 @@ class Tournament(models.Model):
             raise ValidationError("A tournament requires at least 4 participants.")
 
         # LG-02c — round-robin (incl. the RR seeding stage of RR->DE): a flat set
-        # of BracketNode rows, one per fixture from the FULL (double round-robin)
-        # output of generate_schedule. No advancement (advances_to /
-        # loser_advances_to stay None), no bye chain. For RR->DE the DE finals
-        # are NOT built here — they are deferred until the last RR node resolves
-        # (see ``build_de_finals_if_rr_finished``).
+        # of BracketNode rows, one per fixture of the ``rr_legs`` round robins.
+        # No advancement (advances_to / loser_advances_to stay None), no bye
+        # chain. The Split pool and the RR->DE finals are NOT built here — they
+        # are deferred until the last RR node resolves (see
+        # ``_build_split_pool_if_due`` / ``build_de_finals_if_rr_finished``).
         if self.format in ("round_robin", "round_robin_double_elim"):
-            from .schedule_generator import generate_schedule
+            from .schedule_generator import pool_fixtures
 
             # RR->DE lock-time COUNT validation: the SHAPE (power-of-two wb,
             # lb in {0, wb//2}) is enforced by the create form; the COUNT fit
             # (wb <= n and wb + lb <= n) is validated here.
             if self.format == "round_robin_double_elim":
                 n = len(participants)
+                if self.wb_advancers == 0:
+                    self.wb_advancers, self.lb_advancers = n, 0
                 if self.wb_advancers > n:
                     raise ValidationError("wb_advancers exceeds participant count.")
                 if self.wb_advancers + self.lb_advancers > n:
@@ -3262,32 +3289,12 @@ class Tournament(models.Model):
                         "wb_advancers + lb_advancers exceeds participant count."
                     )
 
-            team_ids = [p.team_id for p in participants]
-            fixtures = generate_schedule(team_ids)  # full double RR
-            seed_by_team = {p.team_id: p.seed for p in participants}
-            team_by_id = {p.team_id: p.team for p in participants}
-            # position = 0-based index within each matchday, in schedule order.
-            pos_by_matchday: dict[int, int] = {}
-            for fixture in fixtures:
-                pos = pos_by_matchday.get(fixture.matchday, 0)
-                BracketNode.objects.create(
-                    tournament=self,
-                    bracket_round=fixture.matchday,
-                    position=pos,
-                    bracket_type="round_robin",
-                    team_a=team_by_id[fixture.team_a_id],
-                    team_b=team_by_id[fixture.team_b_id],
-                    seed_a=seed_by_team[fixture.team_a_id],
-                    seed_b=seed_by_team[fixture.team_b_id],
-                    is_bye=False,
-                    advances_to_slot=None,
-                    loser_advances_to_slot=None,
-                    winner=None,
-                    series_length=1,
-                )
-                pos_by_matchday[fixture.matchday] = pos + 1
+            self._persist_rr_fixtures(
+                pool_fixtures([p.team_id for p in participants], self.rr_legs),
+                participants,
+            )
             self.state = "active"
-            self.save(update_fields=["state"])
+            self.save(update_fields=["state", "wb_advancers", "lb_advancers"])
             return
 
         # LG-02c (Swiss) — even-N only, no byes ever; resolve + clamp + freeze
@@ -3379,6 +3386,60 @@ class Tournament(models.Model):
         self.state = "active"
         self.save(update_fields=["state"])
 
+    def _persist_rr_fixtures(
+        self,
+        fixtures: "list[ScheduleFixture]",
+        participants: "list[TournamentParticipant]",
+    ) -> None:
+        """One flat, edge-less Bo1 round-robin node per fixture; ``position`` is
+        the 0-based index within the matchday, in schedule order."""
+        entry_by_team = {p.team_id: p for p in participants}
+        pos_by_matchday: dict[int, int] = {}
+        for fixture in fixtures:
+            position = pos_by_matchday.get(fixture.matchday, 0)
+            entry_a = entry_by_team[fixture.team_a_id]
+            entry_b = entry_by_team[fixture.team_b_id]
+            BracketNode.objects.create(
+                tournament=self,
+                bracket_round=fixture.matchday,
+                position=position,
+                bracket_type="round_robin",
+                team_a=entry_a.team,
+                team_b=entry_b.team,
+                seed_a=entry_a.seed,
+                seed_b=entry_b.seed,
+                is_bye=False,
+                series_length=1,
+            )
+            pos_by_matchday[fixture.matchday] = position + 1
+
+    def _build_split_pool_if_due(self) -> bool:
+        """LG-02x-3 — add the **Split pool** once the round robins are resolved.
+
+        The caller has checked that every existing RR node has a winner. Returns
+        True when the Split pool was built (pool play goes on), False when there
+        is none or it is already there.
+        """
+        if not self.split_pool:
+            return False
+        from .schedule_generator import split_pool_fixtures
+
+        participants = list(self.participants.select_related("team"))
+        n = len(participants)
+        rounds = list(
+            self.nodes.filter(bracket_type="round_robin").values_list(
+                "bracket_round", flat=True
+            )
+        )
+        if len(rounds) > self.rr_legs * n * (n - 1) // 2:
+            return False
+        ranked = [row.team_id for row in self.round_robin_standings()]
+        self._persist_rr_fixtures(
+            split_pool_fixtures(ranked, self.split_pool, after_matchday=max(rounds)),
+            participants,
+        )
+        return True
+
     def _persist_elim_specs(
         self,
         specs: "list[BracketNodeSpec]",
@@ -3456,7 +3517,7 @@ class Tournament(models.Model):
 
         # Cascade byes so a top seed's bye is reflected in the next round
         # immediately (and, for DE, collapse Drop byes into the LB). A no-op for
-        # the RR->DE finals (no byes — wb is a power of two of real teams).
+        # RR->DE finals whose field is a power of two (no byes).
         flat = [_node_to_dict(n) for n in node_by_pos.values()]
         for mut in resolve_bye_chain(flat):
             key = (
@@ -3669,7 +3730,8 @@ class Tournament(models.Model):
         """LG-02c — crown the Standings leader once every RR node is resolved.
 
         No-op unless ``format == "round_robin"`` and ``state == "active"``.
-        The RR is finished iff every RR node has a winner; then the rank-1
+        The RR is finished iff every RR node has a winner, the **Split pool**'s
+        included (built here when it is due); then the rank-1
         Standings row becomes the champion and ``state`` flips to
         ``"completed"``. Idempotent (a second call after completion is a no-op
         via the state guard).
@@ -3679,6 +3741,8 @@ class Tournament(models.Model):
 
         nodes = self.nodes.filter(bracket_type="round_robin")
         if any(node.winner_id is None for node in nodes):
+            return
+        if self._build_split_pool_if_due():
             return
 
         rows = self.round_robin_standings()
@@ -3700,6 +3764,7 @@ class Tournament(models.Model):
           3. every ``bracket_type="round_robin"`` node has a winner.
           4. idempotency: the finals are not already built (no non-RR node
              exists).
+          5. no **Split pool** is still to play (it is built here instead).
 
         When all guards pass, the top ``wb_advancers`` RR-ranked Teams seed the
         Winners bracket and the next ``lb_advancers`` seed the Losers-bracket
@@ -3723,6 +3788,8 @@ class Tournament(models.Model):
             return
         # Idempotency: finals already built ⇒ no-op.
         if self.nodes.exclude(bracket_type="round_robin").exists():
+            return
+        if self._build_split_pool_if_due():
             return
 
         rows = self.round_robin_standings()

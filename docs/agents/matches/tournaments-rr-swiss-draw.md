@@ -1016,3 +1016,32 @@ The full slice (endpoints, codes, packages) is the **ANG-01f tournaments API** s
   **ANG-01f** and ADR-0040 **Tournaments**.
 - **Logged, not fixed** (`issues.md`): ANG01f5-D1 generated / imported pool Players still land on the
   global Free Agents Team; ANG01f5-D2 pool import skips the DB slot-collision check.
+
+## LG-02x-3 pool play and past events
+
+Lets a Tournament run the way real Nationals and Internationals did. It changes three facts in the
+sections above; where they differ, this section is right. Migration: `0071_tournament_pool_play`.
+
+- **`Tournament.rr_legs`** (1 / 2 / 3, default 2): how many round robins the field plays in
+  `round_robin` and `round_robin_double_elim`. `lock_and_build` builds them from
+  `schedule_generator.pool_fixtures(team_ids, legs)`; two legs are exactly `generate_schedule`.
+- **`Tournament.split_pool`** (`""` / `halves` / `alternating`, default `""`): the **Split pool**.
+  `_build_split_pool_if_due` adds it when the last leg resolves, called by both
+  `complete_round_robin_if_finished` and `build_de_finals_if_rr_finished`, so neither can crown or
+  build finals early. Its nodes are ordinary `bracket_type="round_robin"` nodes on later
+  `bracket_round`s, so the standings stay cumulative (as the real events seeded their finals).
+- **Every Team in the finals:** `rrde_combo="all"` stores `wb_advancers = lb_advancers = 0`, and
+  `lock_and_build` resolves 0 to the participant count and saves it. The Season phase composer does
+  not offer it. The finals then have Byes when the field is not a power of two.
+- **Crosstable:** a pair's nodes in playing order are its legs 1 to 4. Legs 1 and 3 sit in
+  `cell[lower id][higher id]`, 2 and 4 in the mirror cell, and an odd last leg shows in both. Every
+  cell has the keys `leg1` to `leg4`. It no longer re-derives the schedule.
+- **Tournament templates:** `matches/tournament_templates.py` reads `matches/data/tournament_templates.json`
+  (13 events, 98 Teams; built by `scripts/lfstats_import/tournament_templates.py`, see
+  `docs/lfstats-import.md`; also listed in `desktop/laserforce.spec`).
+  `create_tournament_from_template` makes new Teams and Players each time. A taken Team name gets
+  the year (`Brisbane 2015`), then `#2`. A Player's stats are drawn around their event rating
+  (`_STAT_STD_DEV` 8), and age, height and home site stay blank, because these are real people.
+- **Not modelled:** Internationals 2018 (a 10-Match stepladder) and Nationals 2016 (an irregular second
+  round) don't fit a format; LFstats has no games for Nationals 2013. Trios and duos events need
+  LG-02x-2.

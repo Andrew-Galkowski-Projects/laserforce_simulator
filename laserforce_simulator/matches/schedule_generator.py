@@ -10,6 +10,10 @@ Public surface:
   ``(matchday, team_a_id)``. The output is a function of the *set* of
   ``team_ids`` (the function sorts ascending internally before running
   the algorithm).
+* ``pool_fixtures(team_ids, legs)`` -- a Tournament's pool play: 1 to 3 round
+  robins, played one after another.
+* ``split_pools(ranked_ids, split)`` / ``split_pool_fixtures(...)`` -- the
+  **Split pool**: the ranked field cut into two pools, one round robin in each.
 
 Frozen import allowlist (the only modules this file may import):
 ``dataclasses``, ``typing``. No Django, no ``random``, no ``datetime``,
@@ -20,6 +24,8 @@ no I/O, no logging. The contract is enforced by the
 from dataclasses import dataclass
 
 SCHEDULE_FORMATS: tuple[str, ...] = ("single_round_robin", "double_round_robin")
+
+POOL_LEGS: tuple[int, ...] = (1, 2, 3)
 
 
 # Internal bye sentinel used by the circle method when N is odd. Pairs
@@ -153,3 +159,60 @@ def generate_schedule(
         return double_fixtures
 
     return all_fixtures
+
+
+def pool_fixtures(team_ids: list[int], legs: int) -> list[ScheduleFixture]:
+    """A Tournament's pool play: ``legs`` round robins on one calendar.
+
+    Two legs are exactly ``generate_schedule(team_ids)``. ``round_number`` is
+    the leg (1..3). Raises ``ValueError`` for a leg count outside ``POOL_LEGS``.
+    """
+    if legs not in POOL_LEGS:
+        raise ValueError(f"Unknown leg count {legs!r}; expected one of {POOL_LEGS}")
+    both = generate_schedule(team_ids)
+    first = [f for f in both if f.round_number == 1]
+    span = max(f.matchday for f in first)
+    return [
+        ScheduleFixture(
+            matchday=f.matchday + span * leg,
+            round_number=leg + 1,
+            team_a_id=f.team_a_id,
+            team_b_id=f.team_b_id,
+        )
+        for leg in range(legs)
+        for f in first
+    ]
+
+
+def split_pools(ranked_ids: list[int], split: str) -> tuple[list[int], list[int]]:
+    """Cut a ranked field into the two pools of a **Split pool**.
+
+    ``halves`` puts the top half (the larger one for an odd field) in the first
+    pool; ``alternating`` puts ranks 1, 3, 5... there. Raises ``ValueError``
+    for any other ``split``.
+    """
+    if split == "halves":
+        middle = (len(ranked_ids) + 1) // 2
+        return ranked_ids[:middle], ranked_ids[middle:]
+    if split == "alternating":
+        return ranked_ids[::2], ranked_ids[1::2]
+    raise ValueError(f"Unknown split {split!r}")
+
+
+def split_pool_fixtures(
+    ranked_ids: list[int], split: str, *, after_matchday: int
+) -> list[ScheduleFixture]:
+    """One round robin inside each half of the Split pool, both pools sharing
+    matchdays that start after ``after_matchday``."""
+    fixtures = [
+        ScheduleFixture(
+            matchday=f.matchday + after_matchday,
+            round_number=f.round_number,
+            team_a_id=f.team_a_id,
+            team_b_id=f.team_b_id,
+        )
+        for pool in split_pools(ranked_ids, split)
+        for f in pool_fixtures(pool, 1)
+    ]
+    # Stable: the first pool's fixtures stay ahead within a matchday.
+    return sorted(fixtures, key=lambda f: f.matchday)

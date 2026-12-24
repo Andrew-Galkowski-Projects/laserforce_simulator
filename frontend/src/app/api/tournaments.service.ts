@@ -11,6 +11,7 @@ import {
   TournamentCreateInput,
   TournamentDetail,
   TournamentListParams,
+  TournamentTemplate,
 } from './tournaments.models';
 
 /**
@@ -32,6 +33,16 @@ export class TournamentsService {
 
   create(body: TournamentCreateInput): Observable<TournamentDetail> {
     return this.api.post<TournamentDetail>('tournaments/', body);
+  }
+
+  /** The past events a Tournament can start from, newest first. */
+  templates(): Observable<TournamentTemplate[]> {
+    return this.api.get<TournamentTemplate[]>('tournaments/templates/');
+  }
+
+  /** A past event's Tournament in setup, with its Teams and Players. */
+  createFromTemplate(key: string): Observable<TournamentDetail> {
+    return this.api.post<TournamentDetail>('tournaments/from-template/', { template: key });
   }
 
   /** One page of the Player pool (server page size 20 by default). */

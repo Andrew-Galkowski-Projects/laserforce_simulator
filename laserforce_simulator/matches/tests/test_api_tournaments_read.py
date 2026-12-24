@@ -50,6 +50,8 @@ TOURNAMENT_KEYS = {
     "wb_advancers",
     "lb_advancers",
     "swiss_rounds",
+    "rr_legs",
+    "split_pool",
     "manager",
     "created_at",
 }
