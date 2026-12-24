@@ -13,7 +13,7 @@ sends a victim their own start URL gets nothing.
 from __future__ import annotations
 
 import secrets
-from typing import Any, TypedDict
+from typing import Any, Literal, TypedDict
 
 from django.conf import settings
 from django.core import signing
@@ -28,13 +28,15 @@ PENDING_SALT = "accounts.oauth.pending"
 PENDING_MAX_AGE = 900
 PENDING_COOKIE = "oauth_pending"
 OAUTH_COOKIE_PATH = "/api/accounts/oauth/"
-PURPOSE_LINK = "link"
-PURPOSE_SIGNIN = "signin"
+# What a round trip is for; ``OAuthStartParamsForm`` offers exactly these.
+Purpose = Literal["link", "signin"]
+PURPOSE_LINK: Purpose = "link"
+PURPOSE_SIGNIN: Purpose = "signin"
 
 
 class FlowState(TypedDict):
     provider: str
-    purpose: str
+    purpose: Purpose
     user: int | None
     nonce: str
 
@@ -43,7 +45,7 @@ class FlowExpired(Exception):
     """The state or the nonce cookie failed a check (the SPA's ``expired``)."""
 
 
-def new_flow(provider: str, purpose: str, user_id: int | None) -> tuple[str, str]:
+def new_flow(provider: str, purpose: Purpose, user_id: int | None) -> tuple[str, str]:
     """A fresh ``(signed state, nonce)`` pair."""
     nonce = secrets.token_urlsafe(32)
     state: FlowState = {
@@ -90,7 +92,7 @@ def _secure() -> bool:
     return bool(settings.REFRESH_COOKIE_SECURE and not settings.DEBUG)
 
 
-def set_nonce_cookie(response: HttpResponseBase, purpose: str, nonce: str) -> None:
+def set_nonce_cookie(response: HttpResponseBase, purpose: Purpose, nonce: str) -> None:
     response.set_cookie(
         NONCE_COOKIE,
         f"{purpose}.{nonce}",

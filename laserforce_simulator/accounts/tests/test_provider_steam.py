@@ -243,6 +243,52 @@ def test_a_return_to_that_is_not_our_callback_is_refused(
 
 
 @pytest.mark.parametrize(
+    "return_to",
+    [
+        f"{REDIRECT}anything?state=st-9",
+        f"{REDIRECT}?state=st-9".replace("callback/", "callback"),
+        f"{REDIRECT}?other=st-9",
+        REDIRECT,
+        f"{REDIRECT}?",
+    ],
+    ids=["longer-path", "shorter-path", "no-state", "no-query", "empty-query"],
+)
+def test_a_return_to_must_be_exactly_our_callback_with_the_state(
+    steam: Any, monkeypatch: pytest.MonkeyPatch, return_to: str
+) -> None:
+    params = steam_params(RETURN_TO, return_to=return_to)
+    assert _refused(monkeypatch, params) == ("provider", [])
+
+
+SIGNED_FIELDS = ["op_endpoint", "claimed_id", "identity", "return_to", "response_nonce"]
+
+
+@pytest.mark.parametrize("missing", SIGNED_FIELDS)
+def test_a_signed_list_lacking_a_required_field_is_refused(
+    steam: Any, monkeypatch: pytest.MonkeyPatch, missing: str
+) -> None:
+    signed = steam_params(RETURN_TO)["openid.signed"].split(",")
+    signed.remove(missing)
+    params = steam_params(RETURN_TO, signed=",".join(signed))
+    assert _refused(monkeypatch, params) == ("provider", [])
+
+
+def test_no_signed_list_is_refused(steam: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    params = steam_params(RETURN_TO)
+    del params["openid.signed"]
+    assert _refused(monkeypatch, params) == ("provider", [])
+
+
+def test_a_signed_field_is_matched_whole_not_as_a_substring(
+    steam: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # "identity_x" holds "identity" as text but is not the field.
+    signed = "signed,op_endpoint,claimed_id,identity_x,return_to,response_nonce"
+    params = steam_params(RETURN_TO, signed=signed)
+    assert _refused(monkeypatch, params) == ("provider", [])
+
+
+@pytest.mark.parametrize(
     "claimed_id",
     [
         f"https://steamcommunity.com/openid/id/{STEAM_ID[:-1]}",  # 16 digits

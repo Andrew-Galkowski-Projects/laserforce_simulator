@@ -1,8 +1,9 @@
 """UX-03b (ADR-0052) - Steam, through OpenID 2.0.
 
 Steam has no client id or secret: ``STEAM_LINKING`` switches it on. The
-callback's assertion is checked locally (mode, endpoint, return URL, claimed
-id), then confirmed by Steam itself with ``check_authentication``. The uid is
+callback's assertion is checked locally (mode, endpoint, the exact return URL
+with its ``state``, a signed list covering every field we trust, claimed id),
+then confirmed by Steam itself with ``check_authentication``. The uid is
 the SteamID64; the display name is the persona name when
 ``STEAM_WEB_API_KEY`` is set, otherwise the SteamID64.
 """
@@ -11,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from django.conf import settings
 
@@ -30,6 +31,18 @@ SUMMARIES_URL = "https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/"
 CLAIMED_ID = re.compile(r"https://steamcommunity\.com/openid/id/(\d{17})")
 OPENID_NS = "http://specs.openid.net/auth/2.0"
 IDENTIFIER_SELECT = "http://specs.openid.net/auth/2.0/identifier_select"
+# Fields Steam's signature must cover; ``check_authentication`` only vouches
+# for the signed ones, so an unsigned claimed id or return URL is refused.
+REQUIRED_SIGNED = frozenset(
+    {"op_endpoint", "claimed_id", "identity", "return_to", "response_nonce"}
+)
+
+
+def _returns_to(return_to: str, redirect_uri: str) -> bool:
+    """``return_to`` is exactly ``redirect_uri`` plus a query carrying
+    ``state``, as ``authorization_url`` sent it."""
+    base, _sep, query = return_to.partition("?")
+    return base == redirect_uri and "state" in parse_qs(query)
 
 
 def _persona_name(steam_id: str) -> str:
@@ -83,10 +96,12 @@ class SteamProvider:
         if mode == "cancel":
             raise ProviderError(CANCELLED)
         claimed = CLAIMED_ID.fullmatch(params.get("openid.claimed_id", ""))
+        signed = set(params.get("openid.signed", "").split(","))
         if (
             mode != "id_res"
             or params.get("openid.op_endpoint") != LOGIN_URL
-            or not params.get("openid.return_to", "").startswith(redirect_uri)
+            or not _returns_to(params.get("openid.return_to", ""), redirect_uri)
+            or not REQUIRED_SIGNED <= signed
             or claimed is None
         ):
             raise ProviderError(PROVIDER_FAILED)

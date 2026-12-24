@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from urllib.parse import urlencode
 
-from django import forms
 from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponseRedirect
 from django.urls import reverse
@@ -37,7 +36,7 @@ from laserforce_simulator.api.exceptions import (
 from laserforce_simulator.api.forms import plain_form_data
 
 from .api_forms import OAuthStartParamsForm
-from .api_views import save_or_username_taken
+from .api_views import save_or_form_error
 from .forms import ProviderSignupForm
 from .linking import (
     IdentityLinkedElsewhere,
@@ -213,7 +212,8 @@ class OAuthCallbackAPIView(views.APIView):
         """The SPA path to land on; the only place a link is written."""
         user = User.objects.filter(pk=state["user"], is_active=True).first()
         if user is None:
-            return f"{LOGIN_PATH}?error=expired"
+            # The Account that started the link is gone: sign in again.
+            return _signin_failure("expired", provider)
         try:
             identity = fetch_identity(
                 provider, request.query_params, _redirect_uri(request, provider)
@@ -297,24 +297,12 @@ class OAuthCompleteAPIView(views.APIView):
         )
         validate_form_or_raise(form)
         try:
-            user = save_or_username_taken(
-                lambda: create_account_from_identity(form, identity),
-                form.cleaned_data["username"],
+            # A Username / email race or a used-up Invite is the form's 400.
+            user = save_or_form_error(
+                form, lambda: create_account_from_identity(form, identity)
             )
         except IdentityLinkedElsewhere as error:
             raise LinkedElsewhere(provider_name(identity.provider)) from error
-        except forms.ValidationError as error:
-            # The Invite's last use went between the form check and the save.
-            raise EnvelopeValidationError(
-                [
-                    {
-                        "code": error.code or "invalid",
-                        "message": message,
-                        "field": "invite",
-                    }
-                    for message in error.messages
-                ]
-            ) from error
         response = Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
         set_refresh_cookie(response, str(RefreshToken.for_user(user)))
         delete_pending_cookie(response)

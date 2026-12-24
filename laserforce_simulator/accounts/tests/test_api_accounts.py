@@ -24,7 +24,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from accounts import forms
-from accounts.api_views import save_or_username_taken
+from accounts.api_views import save_or_form_error
 from accounts.forms import RegisterForm
 from desktop_app.notice import set_notice
 from laserforce_simulator.api.exceptions import EnvelopeValidationError
@@ -207,6 +207,32 @@ def _username_check_misses() -> Iterator[None]:
         yield
 
 
+# Django's own message for the email field's ``unique=True``, which Register
+# has always shown for an exact duplicate.
+_EMAIL_TAKEN_MESSAGE = "User with this Email address already exists."
+
+
+@contextmanager
+def _email_check_misses() -> Iterator[None]:
+    """The email race: the form's check and the ModelForm's unique check miss
+    the clashing row, so only the database's unique constraint refuses it."""
+    with (
+        mock.patch.object(
+            forms, "clean_email_value", side_effect=lambda email, taken: email
+        ),
+        mock.patch.object(UserModel, "validate_unique"),
+    ):
+        yield
+
+
+def _email_errors(response: Any) -> list[tuple[str, str]]:
+    return [
+        (e["code"], e["message"])
+        for e in response.json()["errors"]
+        if e["field"] == "email"
+    ]
+
+
 def _username_errors(response: Any) -> list[dict[str, Any]]:
     return [e for e in response.json()["errors"] if e["field"] == "username"]
 
@@ -300,6 +326,51 @@ class RegisterTests(TestCase):
         User.objects.create_user("new@example.com", "whatever-pass-1")
         self.api.post(REGISTER_URL, _register_body(), format="json")
         self.assertEqual(User.objects.filter(email="new@example.com").count(), 1)
+
+    def test_duplicate_email_keeps_djangos_unique_message(self) -> None:
+        User.objects.create_user("new@example.com", "whatever-pass-1")
+        response = self.api.post(REGISTER_URL, _register_body(), format="json")
+        self.assertEqual(_email_errors(response), [("unique", _EMAIL_TAKEN_MESSAGE)])
+
+    def test_a_taken_email_regardless_of_case_is_refused(self) -> None:
+        # UX-03 review: RegisterForm refuses it as ProviderSignupForm does.
+        User.objects.create_user("NEW@example.com", "whatever-pass-1")
+        response = self.api.post(REGISTER_URL, _register_body(), format="json")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(_email_errors(response), [("unique", _EMAIL_TAKEN_MESSAGE)])
+        self.assertEqual(
+            User.objects.filter(email__iexact="new@example.com").count(), 1
+        )
+
+    def test_an_email_race_is_400_not_500(self) -> None:
+        # The clashing row is behind the form check and Django's unique check,
+        # so only the email's unique constraint refuses.
+        User.objects.create_user("new@example.com", "whatever-pass-1")
+        with _email_check_misses():
+            response = self.api.post(REGISTER_URL, _register_body(), format="json")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(_email_errors(response), [("unique", _EMAIL_TAKEN_MESSAGE)])
+        self.assertEqual(User.objects.filter(email="new@example.com").count(), 1)
+        self.assertEqual(Invite.objects.get().use_count, 0)
+
+    def test_the_last_invite_use_spent_behind_the_form_check_is_400(self) -> None:
+        # The use goes between the form check and the save: only the
+        # conditional increment refuses, as on oauth/complete/.
+        body = _register_body()
+        invite = Invite.objects.get(code=body["invite"])
+        Invite.objects.filter(pk=invite.pk).update(use_count=1, max_uses=1)
+        with mock.patch.object(forms, "clean_invite_code", return_value=invite):
+            response = self.api.post(REGISTER_URL, body, format="json")
+        self.assertEqual(response.status_code, 400, response.content)
+        self.assertEqual(
+            [
+                (e["code"], e["message"])
+                for e in response.json()["errors"]
+                if e["field"] == "invite"
+            ],
+            [("invalid", forms.INVALID_INVITE_MESSAGE)],
+        )
+        self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
     def test_mismatched_passwords_is_400_on_password2(self) -> None:
         body = _register_body(password2="Different-Passw0rd-42")
@@ -480,20 +551,28 @@ class PasswordChangeTests(TestCase):
         self.assertFalse(self.user.check_password("123"))
 
 
-class SaveOrUsernameTakenTests(TestCase):
-    """UX-03e - only an IntegrityError on a now-taken Username becomes a 400."""
+class SaveOrFormErrorTests(TestCase):
+    """UX-03e - only an IntegrityError on a now-taken Username or email, or
+    ``InviteUsedUp``, becomes the form's 400."""
 
     def _clash(self) -> None:
         raise IntegrityError("some other constraint")
 
+    def _form(self, **overrides: str) -> RegisterForm:
+        """A valid ``RegisterForm``; clashing rows are made after it is checked."""
+        form = RegisterForm(data=_register_body(**overrides))
+        self.assertTrue(form.is_valid(), form.errors)
+        return form
+
     def test_another_integrity_error_is_raised_as_it_is(self) -> None:
         with self.assertRaises(IntegrityError):
-            save_or_username_taken(self._clash, "free_name")
+            save_or_form_error(self._form(), self._clash)
 
     def test_a_taken_username_is_the_forms_400(self) -> None:
+        form = self._form(username="bob")
         User.objects.create_user("bob@example.com", username="Bob")
         with self.assertRaises(EnvelopeValidationError) as caught:
-            save_or_username_taken(self._clash, "bob")
+            save_or_form_error(form, self._clash)
         self.assertEqual(
             caught.exception.errors,
             [
@@ -505,8 +584,35 @@ class SaveOrUsernameTakenTests(TestCase):
             ],
         )
 
+    def test_an_email_taken_in_another_case_is_the_forms_400(self) -> None:
+        form = self._form()
+        User.objects.create_user("NEW@example.com")
+        with self.assertRaises(EnvelopeValidationError) as caught:
+            save_or_form_error(form, self._clash)
+        self.assertEqual(
+            caught.exception.errors,
+            [{"code": "unique", "message": _EMAIL_TAKEN_MESSAGE, "field": "email"}],
+        )
+
+    def test_invite_used_up_is_invalid_on_invite(self) -> None:
+        def used_up() -> None:
+            raise forms.InviteUsedUp
+
+        with self.assertRaises(EnvelopeValidationError) as caught:
+            save_or_form_error(self._form(), used_up)
+        self.assertEqual(
+            caught.exception.errors,
+            [
+                {
+                    "code": "invalid",
+                    "message": forms.INVALID_INVITE_MESSAGE,
+                    "field": "invite",
+                }
+            ],
+        )
+
     def test_a_clean_save_returns_its_value(self) -> None:
-        self.assertEqual(save_or_username_taken(lambda: 7, "free_name"), 7)
+        self.assertEqual(save_or_form_error(self._form(), lambda: 7), 7)
 
 
 PASSWORD_SET_URL = reverse("api_accounts_password_set")

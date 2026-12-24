@@ -87,8 +87,7 @@ def create_account_from_identity(
     callback, the ``(provider, uid)`` constraint refuses the link and
     ``IdentityLinkedElsewhere`` rolls the whole block back, so no Account is
     left and no Invite use is spent. A last Invite use spent since the form
-    check raises ``forms.ValidationError`` (``invalid``), rolled back the same
-    way.
+    check raises ``forms.InviteUsedUp``, rolled back the same way.
     """
     data = form.cleaned_data
     with transaction.atomic():

@@ -316,6 +316,27 @@ class CompleteTests(_Complete):
             "link Steam under Account", response.json()["errors"][0]["message"]
         )
 
+    def test_an_email_race_is_400_not_500(self) -> None:
+        # Nelly's row lands behind the form check, so only the email's unique
+        # constraint refuses; that IntegrityError is the form's email_taken.
+        User.objects.create_user("nelly@example.com", "pw-nelly-1")
+        self.users_before = User.objects.count()
+        with mock.patch.object(
+            forms, "clean_email_value", side_effect=lambda email, taken: email
+        ):
+            response = self._complete()
+        self._assert_refused(response)
+        self.assertEqual(
+            self._field_errors(response, "email"),
+            [
+                (
+                    "email_taken",
+                    "An Account with this email already exists. Sign in with it "
+                    "and link Discord under Account.",
+                )
+            ],
+        )
+
     def test_email_is_required(self) -> None:
         response = self._complete(email="")
         self._assert_refused(response)

@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TypeVar
 
+from django import forms
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_not_required
 from django.db import IntegrityError, transaction
@@ -22,6 +23,7 @@ from rest_framework.response import Response
 
 from laserforce_simulator.api.exceptions import (
     EnvelopeValidationError,
+    form_errors_to_envelope,
     validate_form_or_raise,
 )
 from laserforce_simulator.api.forms import plain_form_data
@@ -29,10 +31,13 @@ from teams.models import Player
 
 from .api_forms import SelfInsertParamsForm
 from .forms import (
+    InviteUsedUp,
+    ProviderSignupForm,
     RegisterForm,
     StyledPasswordChangeForm,
     StyledSetPasswordForm,
     UsernameForm,
+    invite_used_up_error,
 )
 from .models import USERNAME_TAKEN_MESSAGE, User
 from .permissions import get_owned_or_404
@@ -47,30 +52,44 @@ from .serializers import MeSerializer
 _T = TypeVar("_T")
 
 
-def save_or_username_taken(save: Callable[[], _T], username: str) -> _T:
-    """UX-03e - run ``save`` atomically; a Username race becomes the form's 400.
+SaveForm = RegisterForm | ProviderSignupForm | UsernameForm
 
-    Two requests for the same name can both pass ``clean_username_value``; the
-    loser's insert then hits ``user_username_ci_unique``. When the name is
-    taken once the savepoint has rolled back, that ``IntegrityError`` is
-    ``unique`` on ``field: "username"``, as if the form had caught it. Any
-    other ``IntegrityError`` is left alone.
+
+def save_or_form_error(form: SaveForm, save: Callable[[], _T]) -> _T:
+    """UX-03e - run ``save`` atomically; a check the valid ``form`` passed but
+    the save then failed becomes that form's 400.
+
+    - **Username or email race.** Two requests can both pass the form's
+      check; the loser's insert then hits ``user_username_ci_unique`` or the
+      email's unique constraint. Once the savepoint has rolled back, each
+      value now taken (regardless of case) is the form's own error on its
+      field: ``unique`` on ``username``, and the form's ``email_taken_error``
+      on ``email``. An ``IntegrityError`` with neither taken is left alone.
+    - **``InviteUsedUp``**: the Invite's last use went since the form check;
+      ``invalid`` on ``invite``, as an unknown or used-up code is.
     """
     try:
         with transaction.atomic():
             return save()
+    except InviteUsedUp:
+        form.add_error("invite", invite_used_up_error())
     except IntegrityError:
-        if not User.objects.filter(username__iexact=username).exists():
+        data = form.cleaned_data
+        username, email = data["username"], data.get("email")
+        if User.objects.filter(username__iexact=username).exists():
+            form.add_error(
+                "username",
+                forms.ValidationError(USERNAME_TAKEN_MESSAGE, code="unique"),
+            )
+        if (
+            not isinstance(form, UsernameForm)
+            and email
+            and User.objects.filter(email__iexact=email).exists()
+        ):
+            form.add_error("email", form.email_taken_error())
+        if form.is_valid():
             raise
-        raise EnvelopeValidationError(
-            [
-                {
-                    "code": "unique",
-                    "message": USERNAME_TAKEN_MESSAGE,
-                    "field": "username",
-                }
-            ]
-        ) from None
+    raise EnvelopeValidationError(form_errors_to_envelope(form))
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -90,7 +109,7 @@ class MeAPIView(views.APIView):
             instance=request.user,
         )
         validate_form_or_raise(form)
-        user = save_or_username_taken(form.save, form.cleaned_data["username"])
+        user = save_or_form_error(form, form.save)
         return Response(MeSerializer(user).data)
 
 
@@ -107,7 +126,7 @@ class RegisterAPIView(views.APIView):
     def post(self, request: Request) -> Response:
         form = RegisterForm(data=plain_form_data(RegisterForm, request.data))
         validate_form_or_raise(form)
-        user = save_or_username_taken(form.save, form.cleaned_data["username"])
+        user = save_or_form_error(form, form.save)
         return Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
 
 

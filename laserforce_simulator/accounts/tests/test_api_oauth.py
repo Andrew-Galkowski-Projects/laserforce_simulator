@@ -349,7 +349,7 @@ class CallbackTests(_Base):
         state = self._start()
         self.user.delete()
         response = self._callback(code="c", state=state)
-        self._assert_redirect(response, "/login?error=expired")
+        self._assert_redirect(response, "/login?error=expired&provider=discord")
         self._assert_nothing_linked(response)
         self._assert_nonce_deleted(response)
         self.assertEqual(self.network.calls, [])
@@ -358,7 +358,7 @@ class CallbackTests(_Base):
         state = self._start()
         User.objects.filter(pk=self.user.pk).update(is_active=False)
         response = self._callback(code="c", state=state)
-        self._assert_redirect(response, "/login?error=expired")
+        self._assert_redirect(response, "/login?error=expired&provider=discord")
         self._assert_nothing_linked(response)
 
     def test_an_unknown_provider_is_a_plain_404(self) -> None:
@@ -800,6 +800,25 @@ class _SteamCallback(_Base):
         return_to = self._return_to()
         evil = return_to.replace("http://testserver/", "https://evil.example/")
         params = steam_params(return_to, return_to=evil)
+        self._assert_refused(self._callback(params))
+
+    def test_a_return_to_past_our_callback_path_is_refused(self) -> None:
+        return_to = self._return_to()
+        longer = return_to.replace("/callback/?", "/callback/anything?")
+        self.assertNotEqual(longer, return_to)
+        params = steam_params(return_to, return_to=longer)
+        self._assert_refused(self._callback(params))
+
+    def test_a_signed_list_without_the_return_to_is_refused(self) -> None:
+        params = steam_params(
+            self._return_to(),
+            signed="signed,op_endpoint,claimed_id,identity,response_nonce",
+        )
+        self._assert_refused(self._callback(params))
+
+    def test_no_signed_list_is_refused(self) -> None:
+        params = steam_params(self._return_to())
+        del params["openid.signed"]
         self._assert_refused(self._callback(params))
 
     def test_a_16_digit_claimed_id_is_refused(self) -> None:
