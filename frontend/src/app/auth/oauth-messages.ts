@@ -10,8 +10,6 @@ const ERROR_MESSAGES: Record<string, (name: string) => string> = {
   already_linked: (name) => `This Account already has a ${name} account linked. Unlink it first.`,
   // simplejwt's message for a refused password sign-in (decision 16).
   inactive: () => 'No active account found with the given credentials',
-  // Placeholder until #648 makes an unlinked identity sign-up.
-  not_linked: (name) => `No Account is linked to this ${name} account.`,
 };
 
 /** Display names, for a callback message that arrives before (or without) the provider list. */

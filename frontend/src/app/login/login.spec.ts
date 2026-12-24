@@ -241,7 +241,6 @@ describe('Login page', () => {
         'That sign-in took too long or was started in another browser. Try again.',
       ],
       ['cancelled', 'steam', 'Steam sign-in was cancelled.'],
-      ['not_linked', 'discord', 'No Account is linked to this Discord account.'],
     ])('shows ?error=%s&provider=%s in the alert slot', async (code, provider, message) => {
       await openWith(PROVIDERS, `/login?error=${code}&provider=${provider}`);
       expect(alert()).toBe(message);

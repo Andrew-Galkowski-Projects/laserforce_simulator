@@ -19,6 +19,8 @@ import { Landing } from './landing/landing';
 import { releaseLeaguesLoads } from './leagues/testing/leagues-loads';
 import { releaseLoginLoads } from './login/testing/login-loads';
 import { Register } from './register/register';
+import { SignupComplete } from './signup/signup-complete';
+import { releaseSignupLoads } from './signup/testing/signup-loads';
 import { Shell } from './shell/shell';
 import { MatchDetail } from './matches/match-detail/match-detail';
 import { MatchList } from './matches/match-list/match-list';
@@ -69,6 +71,8 @@ describe('app routes', () => {
     releaseLeaguesLoads();
     // The login screen reads the providers (UX-03d).
     releaseLoginLoads();
+    // The account setup screen reads the pending sign-up (UX-03e).
+    releaseSignupLoads();
     http.verify();
   });
 
@@ -102,6 +106,17 @@ describe('app routes', () => {
       expect(routerUrl()).toBe('/login');
       expect(TestBed.inject(Title).getTitle()).toBe('Sign in - Laserforce Simulator');
     });
+
+    // UX-03e: account setup is open to a signed-out visitor, like /register.
+    it('shows account setup at /signup/complete', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/signup/complete');
+      expect(routerUrl()).toBe('/signup/complete');
+      expect(harness.fixture.debugElement.query(By.directive(SignupComplete))).not.toBeNull();
+      expect(TestBed.inject(Title).getTitle()).toBe(
+        'Complete account setup - Laserforce Simulator',
+      );
+    });
   });
 
   describe('signed in', () => {
@@ -129,6 +144,13 @@ describe('app routes', () => {
     it('sends a visit to /login on to the landing page', async () => {
       const harness = await RouterTestingHarness.create();
       await harness.navigateByUrl('/login?returnUrl=%2Fteams%2F3');
+      expect(routerUrl()).toBe('/');
+    });
+
+    // UX-03e: account setup is for a signed-out visitor only, like /register.
+    it('sends a visit to /signup/complete on to the landing page', async () => {
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/signup/complete');
       expect(routerUrl()).toBe('/');
     });
 

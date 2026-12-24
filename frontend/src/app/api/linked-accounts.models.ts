@@ -14,6 +14,24 @@ export interface OAuthStart {
   url: string;
 }
 
+/**
+ * UX-03e: the pending sign-up (`GET accounts/oauth/pending/`) a sign-in with an unlinked identity
+ * leaves in the `oauth_pending` cookie.
+ */
+export interface OAuthPending {
+  provider: string;
+  display_name: string;
+  /** The provider's verified email, or null (Steam never gives one). */
+  email: string | null;
+}
+
+/** `ProviderSignupForm` fields (`POST accounts/oauth/complete/`). */
+export interface ProviderSignupInput {
+  username: string;
+  email: string;
+  invite: string;
+}
+
 /** One of the signed-in Account's Linked identities (`GET accounts/links/`). */
 export interface LinkedIdentity {
   provider: string;

@@ -10,6 +10,7 @@ import { User } from '../../auth/user';
 import { LinkedIdentity, OAuthProvider } from '../../api/linked-accounts.models';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
+import { AuthService } from '../../auth/auth.service';
 import { BROWSER_LOCATION } from '../../shared/browser-location';
 import { DISCORD_LINK, PROVIDERS } from '../testing/account-loads';
 
@@ -279,7 +280,7 @@ describe('Account page: Username', () => {
     await open(NAMED_USER);
     expect(squash(card()?.querySelector('h2')?.textContent)).toBe('Username');
     const headings = [...page().querySelectorAll('h2')].map((h) => squash(h.textContent));
-    expect(headings).toEqual(['Username', 'Linked accounts']);
+    expect(headings).toEqual(['Username', 'Linked accounts', 'Password']);
     expect(input().value).toBe('annie_k');
     expect(input().required).toBe(true);
     expect(input().getAttribute('minlength')).toBe('3');
@@ -332,7 +333,7 @@ describe('Account page: Username', () => {
     http.expectNone(`${BASE}/accounts/me/`);
   });
 
-  it('shows an error that belongs to no field in its alert line', async () => {
+  it('shows an error that belongs to no field in its alert line (Username)', async () => {
     await open();
     await save('Fine_name');
     http.expectOne(`${BASE}/accounts/me/`).error(new ProgressEvent('error'), { status: 0 });
@@ -340,5 +341,141 @@ describe('Account page: Username', () => {
     expect(squash(card()?.querySelector('[role="alert"]')?.textContent)).toBe(
       'Could not reach the server.',
     );
+  });
+});
+
+describe('Account page: Password', () => {
+  let http: HttpTestingController;
+  let harness: RouterTestingHarness;
+  const NO_PASSWORD: User = { ...USER, has_password: false };
+  const SET_URL = `${BASE}/accounts/me/password/set/`;
+  const NEW = 'Brand-New-Passw0rd-2';
+
+  async function open(user: User = USER): Promise<void> {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+      ],
+    });
+    http = TestBed.inject(HttpTestingController);
+    await signIn(user);
+    harness = await RouterTestingHarness.create();
+    const nav = harness.navigateByUrl('/account');
+    await harness.fixture.whenStable();
+    http.expectOne(PROVIDERS_URL).flush({ data: PROVIDERS, meta: {} });
+    http.expectOne(LINKS_URL).flush({ data: [], meta: {} });
+    await nav;
+    await harness.fixture.whenStable();
+  }
+
+  afterEach(() => http.verify());
+
+  const page = (): HTMLElement => harness.routeNativeElement as HTMLElement;
+  const squash = (s: string | null | undefined): string => (s ?? '').replace(/\s+/g, ' ').trim();
+  const card = (): HTMLElement | null => page().querySelector('.password-card');
+
+  function input(name: string): HTMLInputElement {
+    const el = card()?.querySelector<HTMLInputElement>(`input[formcontrolname="${name}"]`);
+    if (!el) throw new Error(`no ${name} input`);
+    return el;
+  }
+
+  async function setPassword(first: string, second: string): Promise<void> {
+    for (const [name, value] of [
+      ['new_password1', first],
+      ['new_password2', second],
+    ]) {
+      input(name).value = value;
+      input(name).dispatchEvent(new Event('input'));
+    }
+    const button = [...(card()?.querySelectorAll('button') ?? [])].find(
+      (b) => squash(b.textContent) === 'Set password',
+    );
+    if (!button) throw new Error('no Set password button');
+    button.click();
+    await harness.fixture.whenStable();
+  }
+
+  const changeLink = (): HTMLAnchorElement | undefined =>
+    [...(card()?.querySelectorAll('a') ?? [])].find(
+      (a) => squash(a.textContent) === 'Change password',
+    );
+
+  it('links to Change password for an Account with a password', async () => {
+    await open();
+    expect(squash(card()?.querySelector('h2')?.textContent)).toBe('Password');
+    expect(changeLink()?.getAttribute('href')).toBe('/account/password');
+    expect(card()?.querySelector('form')).toBeNull();
+  });
+
+  it('offers Set a password, new and confirm, for an Account with none', async () => {
+    await open(NO_PASSWORD);
+    expect(changeLink()).toBeUndefined();
+    expect(squash(card()?.textContent)).toContain('Set a password');
+    for (const name of ['new_password1', 'new_password2']) {
+      expect(input(name).type).toBe('password');
+      expect(input(name).required).toBe(true);
+      expect(input(name).getAttribute('autocomplete')).toBe('new-password');
+    }
+    const labels = [...(card()?.querySelectorAll('mat-label') ?? [])].map((l) =>
+      squash(l.textContent),
+    );
+    expect(labels).toEqual(['New password', 'Confirm new password']);
+  });
+
+  it('sets the password, then shows Change password in the card', async () => {
+    await open(NO_PASSWORD);
+    await setPassword(NEW, NEW);
+    const req = http.expectOne(SET_URL);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ new_password1: NEW, new_password2: NEW });
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(AuthService).currentUser()?.has_password).toBe(true);
+    expect(squash(card()?.querySelector('[role="status"]')?.textContent)).toBe('Password set.');
+    expect(changeLink()?.getAttribute('href')).toBe('/account/password');
+    expect(card()?.querySelector('form')).toBeNull();
+  });
+
+  it('shows a server field error under its field and keeps has_password false', async () => {
+    await open(NO_PASSWORD);
+    await setPassword(NEW, 'Other-Passw0rd-3');
+    const message = 'The two password fields didn’t match.';
+    http
+      .expectOne(SET_URL)
+      .flush(
+        { errors: [{ code: 'password_mismatch', message, field: 'new_password2' }], meta: {} },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await harness.fixture.whenStable();
+    expect(squash(input('new_password2').closest('mat-form-field')?.textContent)).toContain(
+      message,
+    );
+    expect(TestBed.inject(AuthService).currentUser()?.has_password).toBe(false);
+  });
+
+  it('shows a 409 has_password in its alert line', async () => {
+    await open(NO_PASSWORD);
+    await setPassword(NEW, NEW);
+    const message = 'This Account already has a password. Use Change password.';
+    http
+      .expectOne(SET_URL)
+      .flush(
+        { errors: [{ code: 'has_password', message, field: null }], meta: {} },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await harness.fixture.whenStable();
+    expect(squash(card()?.querySelector('[role="alert"]')?.textContent)).toBe(message);
+  });
+
+  it('sends nothing while a field is empty', async () => {
+    await open(NO_PASSWORD);
+    await setPassword(NEW, '');
+    expect(squash(input('new_password2').closest('mat-form-field')?.textContent)).toContain(
+      'Enter the new password again.',
+    );
+    http.expectNone(SET_URL);
   });
 });

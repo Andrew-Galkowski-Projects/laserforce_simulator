@@ -9,10 +9,12 @@ describe('oauth messages', () => {
     ['already_linked', 'This Account already has a Discord account linked. Unlink it first.'],
     // Decision 16: the same words as a refused password sign-in.
     ['inactive', 'No active account found with the given credentials'],
-    // UX-03d placeholder until #648 turns an unlinked identity into sign-up.
-    ['not_linked', 'No Account is linked to this Discord account.'],
   ])('maps %s to its message', (code, message) => {
     expect(oauthErrorMessage(code, 'discord')).toBe(message);
+  });
+
+  it('has no not_linked message: #648 made an unlinked identity sign-up', () => {
+    expect(oauthErrorMessage('not_linked', 'discord')).toBe('Could not reach Discord. Try again.');
   });
 
   it('reads an unknown code as provider', () => {

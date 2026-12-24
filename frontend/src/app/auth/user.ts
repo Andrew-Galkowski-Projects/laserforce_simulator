@@ -30,6 +30,12 @@ export interface RegisterInput {
   invite: string;
 }
 
+/** UX-03e: `StyledSetPasswordForm` fields (no current password). */
+export interface PasswordSetInput {
+  new_password1: string;
+  new_password2: string;
+}
+
 /** `StyledPasswordChangeForm` fields. */
 export interface PasswordChangeInput {
   old_password: string;

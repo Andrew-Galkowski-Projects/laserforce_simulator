@@ -160,6 +160,13 @@ describe('App shell (layout B)', () => {
     ]);
   });
 
+  // UX-03e: an Account made through a provider has no password to change yet.
+  it('hides Change password for an Account with no password', async () => {
+    await open('/teams', 1280, { ...USER, has_password: false });
+    await openAccountMenu();
+    expect(menuItems().map((item) => item.textContent?.trim())).toEqual(['Account', 'Sign out']);
+  });
+
   it('offers My player and Unlink Self-insert first when a Self-insert is linked', async () => {
     await open('/teams', 1280, LINKED);
     await openAccountMenu();

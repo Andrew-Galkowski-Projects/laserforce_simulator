@@ -14,7 +14,7 @@ import {
 } from 'rxjs';
 import { ApiClient } from '../api/api-client';
 import { SKIP_AUTH_REFRESH, TOKEN_PATH } from './auth.tokens';
-import { PasswordChangeInput, RegisterInput, User } from './user';
+import { PasswordChangeInput, PasswordSetInput, RegisterInput, User } from './user';
 
 const SELF_INSERT_PATH = 'accounts/me/self-insert/';
 
@@ -94,6 +94,16 @@ export class AuthService {
   /** Changes the signed-in Account's password. The session and the access token stay valid. */
   changePassword(body: PasswordChangeInput): Observable<void> {
     return this.api.post<void>('accounts/me/password/', body);
+  }
+
+  /**
+   * UX-03e: sets a first password for an Account made through a provider (a 204). On success
+   * `currentUser.has_password` turns true, so Change password appears.
+   */
+  setPassword(body: PasswordSetInput): Observable<void> {
+    return this.api
+      .post<void>('accounts/me/password/set/', body)
+      .pipe(tap(() => this.user.update((user) => user && { ...user, has_password: true })));
   }
 
   /** UX-03: sets the Username (`PATCH accounts/me/`); the returned Account becomes `currentUser`. */
