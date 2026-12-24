@@ -1,6 +1,6 @@
 /**
  * UX-03 (spec #643): what a provider callback's `?error=<code>` says, with `<Provider>` the
- * provider's display name. The Account screen uses it now; the login screen (#647) next.
+ * provider's display name. The Account screen and the login screen use it.
  */
 const ERROR_MESSAGES: Record<string, (name: string) => string> = {
   cancelled: (name) => `${name} sign-in was cancelled.`,
@@ -8,6 +8,10 @@ const ERROR_MESSAGES: Record<string, (name: string) => string> = {
   provider: (name) => `Could not reach ${name}. Try again.`,
   linked_elsewhere: (name) => `That ${name} account is already linked to another Account.`,
   already_linked: (name) => `This Account already has a ${name} account linked. Unlink it first.`,
+  // simplejwt's message for a refused password sign-in (decision 16).
+  inactive: () => 'No active account found with the given credentials',
+  // Placeholder until #648 makes an unlinked identity sign-up.
+  not_linked: (name) => `No Account is linked to this ${name} account.`,
 };
 
 /** Display names, for a callback message that arrives before (or without) the provider list. */

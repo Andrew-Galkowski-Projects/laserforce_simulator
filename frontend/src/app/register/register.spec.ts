@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { environment } from '../../environments/environment';
 import { USER } from '../api/testing/auth-fixtures';
 import { releaseLeaguesLoads } from '../leagues/testing/leagues-loads';
+import { releaseLoginLoads } from '../login/testing/login-loads';
 import { releaseTeamsLoads } from '../teams/testing/teams-loads';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../auth/auth.interceptor';
@@ -32,6 +33,8 @@ describe('Register page', () => {
     releaseTeamsLoads();
     // The landing page (HOME_URL, spec #460) reads the active Leagues.
     releaseLeaguesLoads();
+    // The login screen reads the providers (UX-03d).
+    releaseLoginLoads();
     http.verify();
   });
 

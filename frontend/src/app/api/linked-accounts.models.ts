@@ -6,8 +6,8 @@ export interface OAuthProvider {
   name: string;
 }
 
-/** Why a provider round trip starts. Sign-in (`signin`) arrives with #647. */
-export type OAuthPurpose = 'link';
+/** Why a provider round trip starts: link to the signed-in Account, or sign in (anonymous). */
+export type OAuthPurpose = 'link' | 'signin';
 
 /** `POST accounts/oauth/<provider>/start/`: where to send the browser. */
 export interface OAuthStart {

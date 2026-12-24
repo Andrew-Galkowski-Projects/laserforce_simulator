@@ -9,6 +9,7 @@ import { DESKTOP_USER, SELF_INSERT, USER, signIn } from '../api/testing/auth-fix
 import { User } from '../auth/user';
 import { releaseAccountLoads } from '../account/testing/account-loads';
 import { releaseLeaguesLoads } from '../leagues/testing/leagues-loads';
+import { releaseLoginLoads } from '../login/testing/login-loads';
 import { releaseMatchesLoads } from '../matches/testing/matches-loads';
 import { releaseMapsLoads } from '../maps/testing/maps-loads';
 import { releasePlayersLoads } from '../players/testing/players-loads';
@@ -68,6 +69,8 @@ describe('App shell (layout B)', () => {
     releaseMapsLoads();
     releaseTournamentsLoads();
     releaseLeaguesLoads();
+    // Sign out lands on the login screen, which reads the providers (UX-03d).
+    releaseLoginLoads();
     http.verify();
     delete (window as Partial<Window>).matchMedia;
   });

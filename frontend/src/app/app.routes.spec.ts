@@ -17,6 +17,7 @@ import { RoleBenchmarks } from './players/role-benchmarks/role-benchmarks';
 import { releasePlayersLoads } from './players/testing/players-loads';
 import { Landing } from './landing/landing';
 import { releaseLeaguesLoads } from './leagues/testing/leagues-loads';
+import { releaseLoginLoads } from './login/testing/login-loads';
 import { Register } from './register/register';
 import { Shell } from './shell/shell';
 import { MatchDetail } from './matches/match-detail/match-detail';
@@ -66,6 +67,8 @@ describe('app routes', () => {
     releasePlayersLoads();
     // The landing page (spec #460) reads the active Leagues.
     releaseLeaguesLoads();
+    // The login screen reads the providers (UX-03d).
+    releaseLoginLoads();
     http.verify();
   });
 

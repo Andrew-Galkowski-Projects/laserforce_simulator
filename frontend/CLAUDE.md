@@ -114,7 +114,15 @@ src/
                           `DesktopService.update()` once; a newer build shows the Update notice
                           (Download + its own Dismiss) under the reset notice; Hosted never asks
     login/                sign-in form; returnUrl honoured only when it is an in-app path;
-                          LoginNavigationState / REGISTERED_STATE ("Account created" notice)
+                          LoginNavigationState / REGISTERED_STATE ("Account created" notice);
+                          UX-03d: below the form an "or" divider and one "Sign in with <Name>"
+                          button per provider (none, and no divider, when the list is empty or
+                          fails to load); a click is start(p, 'signin') +
+                          BROWSER_LOCATION.assign, buttons disabled while it is in flight;
+                          ?error=&provider= shows oauthErrorMessage in the role="alert" slot.
+                          A success lands on / and the start-up refresh signs in
+                          (auth.initializer.spec.ts). testing/login-loads.ts
+                          (releaseLoginLoads: for specs that land on /login; specs only)
     register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, register
                           then login, /login + REGISTERED_STATE if that sign-in fails
     account/              password-change/ (/account/password: inline notice, resetForm, stays
@@ -329,7 +337,9 @@ src/
                           auth.tokens.ts (TOKEN_PATH, OAUTH_PATH: UX-03's accounts/oauth/ calls
                           also carry credentials, for the oauth_nonce cookie; SKIP_AUTH_REFRESH),
                           oauth-messages.ts (UX-03: oauthErrorMessage(code, provider) for a
-                          callback's ?error=, providerName), user.ts
+                          callback's ?error=, an unknown code reads as `provider`; providerName,
+                          an unknown id shown as is; `not_linked` is UX-03d's placeholder until
+                          #648), user.ts
     theme/                theme-tokens.ts (LF_TOKENS) + theme.spec.ts
 ```
 
