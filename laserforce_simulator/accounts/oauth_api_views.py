@@ -269,7 +269,12 @@ class LinkedElsewhere(exceptions.APIException):
 
     status_code = 409
     default_code = "linked_elsewhere"
-    default_detail = "That account is already linked to another Account."
+
+    def __init__(self, provider_label: str) -> None:
+        # The SPA's ``linked_elsewhere`` wording for the callback.
+        super().__init__(
+            f"That {provider_label} account is already linked to another Account."
+        )
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -297,7 +302,7 @@ class OAuthCompleteAPIView(views.APIView):
                 form.cleaned_data["username"],
             )
         except IdentityLinkedElsewhere as error:
-            raise LinkedElsewhere() from error
+            raise LinkedElsewhere(provider_name(identity.provider)) from error
         except forms.ValidationError as error:
             # The Invite's last use went between the form check and the save.
             raise EnvelopeValidationError(

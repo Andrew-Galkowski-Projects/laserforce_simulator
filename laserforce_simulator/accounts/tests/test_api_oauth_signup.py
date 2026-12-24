@@ -430,7 +430,17 @@ class CompleteTests(_Complete):
         self.users_before = User.objects.count()
         response = self._complete()
         self.assertEqual(response.status_code, 409, response.content)
-        self.assertEqual([e["code"] for e in _errors(response)], ["linked_elsewhere"])
+        self.assertEqual(
+            _errors(response),
+            [
+                {
+                    "code": "linked_elsewhere",
+                    "message": "That Discord account is already linked to another "
+                    "Account.",
+                    "field": None,
+                }
+            ],
+        )
         self.assertNotIn(REFRESH_COOKIE_NAME, response.cookies)
         self.assertEqual(User.objects.count(), self.users_before)
         self.assertEqual(LinkedIdentity.objects.get().user, other)

@@ -197,7 +197,7 @@ describe('Account setup page', () => {
   it('shows a 409 linked_elsewhere in the alert line', async () => {
     await open();
     await submit();
-    const message = 'That account is already linked to another Account.';
+    const message = 'That Discord account is already linked to another Account.';
     http
       .expectOne(COMPLETE_URL)
       .flush(
