@@ -10,6 +10,18 @@ from __future__ import annotations
 from django import forms
 
 
+class OAuthStartParamsForm(forms.Form):
+    """UX-03 - ``{"purpose": "link"}`` for ``POST oauth/<provider>/start/``.
+
+    A missing purpose is ``required``, any other value ``invalid_choice``.
+    Sign-in through a provider (#647) adds ``signin`` here.
+    """
+
+    PURPOSE_LINK = "link"
+
+    purpose = forms.ChoiceField(choices=[(PURPOSE_LINK, "Link")])
+
+
 class SelfInsertParamsForm(forms.Form):
     """``{"player": <id>}``.
 

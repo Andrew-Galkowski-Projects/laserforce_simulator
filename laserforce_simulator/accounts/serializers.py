@@ -11,8 +11,17 @@ from desktop_app.build_info import load_build_info
 from desktop_app.notice import current_notice
 from teams.serializers import PlayerSerializer
 
-from .models import User
+from .models import LinkedIdentity, User
 from .self_insert import get_self_insert
+
+
+class LinkedIdentitySerializer(serializers.ModelSerializer):
+    """UX-03 - one row of ``GET /api/accounts/links/``. ``uid`` stays private."""
+
+    class Meta:
+        model = LinkedIdentity
+        fields = ["provider", "display_name", "linked_at"]
+        read_only_fields = fields
 
 
 class MeSerializer(serializers.ModelSerializer):

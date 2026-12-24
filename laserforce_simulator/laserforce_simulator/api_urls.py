@@ -7,6 +7,13 @@ from accounts.api_views import (
     RegisterAPIView,
     SelfInsertAPIView,
 )
+from accounts.oauth_api_views import (
+    LinkAPIView,
+    LinksAPIView,
+    OAuthCallbackAPIView,
+    OAuthProvidersAPIView,
+    OAuthStartAPIView,
+)
 from accounts.token_api_views import (
     TokenLogoutAPIView,
     TokenObtainAPIView,
@@ -57,6 +64,28 @@ urlpatterns = router.urls + [
         "accounts/me/self-insert/",
         SelfInsertAPIView.as_view(),
         name="api_accounts_self_insert",
+    ),
+    # UX-03 (ADR-0052) - Linked identities.
+    path(
+        "accounts/oauth/providers/",
+        OAuthProvidersAPIView.as_view(),
+        name="api_accounts_oauth_providers",
+    ),
+    path(
+        "accounts/oauth/<str:provider>/start/",
+        OAuthStartAPIView.as_view(),
+        name="api_accounts_oauth_start",
+    ),
+    path(
+        "accounts/oauth/<str:provider>/callback/",
+        OAuthCallbackAPIView.as_view(),
+        name="api_accounts_oauth_callback",
+    ),
+    path("accounts/links/", LinksAPIView.as_view(), name="api_accounts_links"),
+    path(
+        "accounts/links/<str:provider>/",
+        LinkAPIView.as_view(),
+        name="api_accounts_link",
     ),
     # ANG-03 (ADR-0041) - JWT login / refresh / logout.
     path("token/", TokenObtainAPIView.as_view(), name="api_token_obtain"),
