@@ -955,8 +955,85 @@ IMPORT-04 (Upload a `.tdf` in the app) is **[DONE]**; see `PLAN-completed.md`.
 
 - **Share link:** anyone with the link watches that one game, without signing in. The Round itself
   stays 404 for other Accounts. After IMPORT-03, which owns the Playback screen now.
-- **Account linking:** link an Account to Discord, Steam or Google (lifts the UX-01 deferral). Needs
+- **Account linking (UX-03):** link an Account to Discord, Steam or Google (lifts the UX-01 deferral). Needs
   the owner's app registrations.
+
+  Spec: #643
+
+  Grill decisions (owner, 2026-12-23):
+
+  1. A linked provider is **both** an identity attached to the Account **and** a way to sign in
+     (owner overrode "attach only"). Round 2 settles how sign-in works.
+  2. All three providers (Discord, Google, Steam) ship behind one flow. A provider with no
+     credentials configured is hidden.
+  3. A custom flow on stdlib `urllib`, not `django-allauth`, recorded as an ADR. Discord and Google
+     use the OAuth2 authorization code flow with `state`. Steam uses OpenID 2.0 (`checkid_setup`,
+     then a server-side `check_authentication`, SteamID64 taken from `claimed_id`).
+  4. A new `accounts.LinkedIdentity` row: `user`, `provider`, `uid`, `display_name`, `linked_at`.
+     It is unique on `(provider, uid)` and `(user, provider)`, and it stores no provider tokens.
+     New GLOSSARY term: **Linked identity**.
+  5. An identity already linked to another Account is refused ("That Discord account is already
+     linked to another Account."). Nothing moves. Linking the same identity again is a no-op success.
+  6. Unlinking is always allowed, behind a confirm dialog. Switching to a different identity means
+     unlink, then link again.
+  7. Each flow is bound to the browser that started it: a signed `state` that expires after 10
+     minutes, plus a short-lived httpOnly nonce cookie. The callback is login-exempt.
+  8. The Desktop App has linking off and shows no providers. The Launch code is unchanged.
+  9. Credentials come from env vars `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET`,
+     `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `STEAM_LINKING` (plus an optional
+     `STEAM_WEB_API_KEY` for the persona name). Placeholders go in `.env.selfhost.example` and
+     `.env.example`. Tests use fakes. No app registrations exist yet: the docs give the redirect URIs
+     to register.
+  10. A new **Linked accounts** screen at `/account/links`, reached from the same place as Change
+      password.
+  11. Out of scope: desktop linking, storing provider tokens, matching a Linked identity to a Player
+      or an fps_sm5 `memberId`, and showing other Accounts' links.
+  12. Signing in with an identity no Account has linked starts **sign-up through the provider**
+      (owner overrode "no sign-up"). The person is prompted to **complete account setup**, which
+      asks for a username. Round 3 settles the details.
+  13. No automatic match by email. A Google sign-in whose email matches an Account still needs that
+      Account to have linked Google itself.
+  14. Provider sign-in finishes like the Launch code. The callback calls `set_refresh_cookie` and
+      sends a `302` to `/`, and the SPA signs in through its usual refresh. A refusal goes to
+      `/login?error=<code>`.
+  15. One start endpoint and one callback per provider serve both linking and sign-in, with `purpose`
+      in `state`. Routes: `POST /api/accounts/oauth/<provider>/start/`, then
+      `GET /api/accounts/oauth/<provider>/callback/`, which is the one URI to register.
+      `GET /api/accounts/oauth/providers/` is anonymous. Your own links are managed with
+      `GET /api/accounts/links/` and `DELETE /api/accounts/links/<provider>/`. The anonymous routes
+      join the login-exemption allowlist.
+  16. An Account with `is_active=False` is refused, with the same message as a password sign-in.
+  17. Unlinking ends future provider sign-ins only. Refresh tokens already issued live until they
+      expire, the same as after a password change.
+  18. The login screen shows "Sign in with ..." buttons for configured providers only, and none on
+      the Desktop App.
+  19. ADR-0052 records the flow. The accounts CLAUDE.md line "deferred with OAuth" is retired, and
+      GLOSSARY gains **Linked identity**.
+  20. Signing up through a provider stays **invite-only**: account setup asks for an Invite code.
+  21. A new `User.username`: optional in the model, unique regardless of case, 3 to 30 characters of
+      `[A-Za-z0-9_-]`, and never used to sign in. The header shows it in place of the email when it
+      is set. Existing Accounts keep `NULL`. New GLOSSARY term: **Username**.
+  22. Password registration (`/register`) asks for a username too. A new **Account** screen at
+      `/account` shows Username (editable) and Linked accounts. This replaces decision 10's
+      `/account/links`. Change password stays at `/account/password`.
+  23. Account setup asks for an email and requires one. It is prefilled from the provider (Google,
+      or Discord when verified). An email that already belongs to an Account is refused with "An
+      Account with this email already exists. Sign in with it and link <Provider> under Account."
+  24. An Account created through a provider has no usable password. Its Account screen offers
+      **Set a password** (new and confirm, no old password) in place of Change password.
+  25. Unlinking is refused when it would leave no way to sign in, that is no usable password and no
+      other Linked identity: "Set a password or link another account before unlinking <Provider>."
+  26. Sign-up writes nothing to the database until it completes. A signed, 15-minute httpOnly
+      **pending sign-up** cookie carries `provider`, `uid`, `display_name` and `email`, followed by
+      a `302` to `/signup/complete`. That screen posts to `POST /api/accounts/oauth/complete/`,
+      which creates the Account and its Linked identity in one transaction and sets the refresh
+      cookie. A race is caught by the unique `(provider, uid)` and gets decision 5's message.
+  27. The complete endpoint binds a `ProviderSignupForm` (username, email, invite) that reuses
+      RegisterForm's Invite and email checks (ADR-0039).
+
+  Not touched: ownership (a Linked identity belongs to its own Account and is reached only through
+  `request.user`, with no `manager` column), the simulation, and HTML views (this is API and SPA
+  only).
 - **Host upload and per-player history:** the `fps_sm5` host sends its own log, and each linked player
   sees every game they played in. Needs a player identity in the `.tdf` (`fps_sm5` FPS-081 and
   FPS-091) and changes who may see a Round.

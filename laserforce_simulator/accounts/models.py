@@ -6,9 +6,14 @@ from typing import Any
 from django.contrib.auth.base_user import BaseUserManager
 from django.contrib.auth.models import AbstractUser
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+from django.db.models.functions import Lower
 from django.utils import timezone
+
+USERNAME_TAKEN_MESSAGE = "That username is taken."
+USERNAME_INVALID_MESSAGE = "Use 3 to 30 letters, digits, _ or -."
+USERNAME_PATTERN = r"^[A-Za-z0-9_-]{3,30}$"
 
 
 class UserManager(BaseUserManager):
@@ -51,14 +56,26 @@ class UserManager(BaseUserManager):
 
 
 class User(AbstractUser):
-    """UX-01 — the **Account**. Email-first; `username` is dropped entirely.
+    """UX-01 — the **Account**. Email-first: `email` signs in.
+
+    UX-03 (#646): `username` is the optional **Username** (GLOSSARY), the public
+    name the header shows. It never signs anyone in (`USERNAME_FIELD` stays
+    `email`), it is unique regardless of case, and Accounts made before UX-03
+    keep NULL.
 
     NAMING: an Account becomes a row's **Manager** by way of the `manager` FK on
     each Ownership root. It is NEVER the **Owner** — that is the fictional boss
     of ADR-0026 (`OwnerEvaluation`, `owner_mood.py`), which has no login.
     """
 
-    username = None  # type: ignore[assignment]
+    username = models.CharField(  # type: ignore[assignment]
+        max_length=30,
+        null=True,
+        blank=True,
+        validators=[
+            RegexValidator(USERNAME_PATTERN, USERNAME_INVALID_MESSAGE, code="invalid")
+        ],
+    )
     email = models.EmailField("email address", unique=True)
     # UX-02 — the Account's Self-insert (GLOSSARY.md). A vanity *link* to an
     # existing Player: never moves, enrols or re-simulates it. SET_NULL so deleting
@@ -75,6 +92,15 @@ class User(AbstractUser):
     REQUIRED_FIELDS: list[str] = []
 
     objects = UserManager()  # type: ignore[assignment]
+
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                Lower("username"),
+                name="user_username_ci_unique",
+                violation_error_message=USERNAME_TAKEN_MESSAGE,
+            ),
+        ]
 
     def __str__(self) -> str:
         return self.email
@@ -138,6 +164,45 @@ class Invite(models.Model):
     @property
     def is_redeemable(self) -> bool:
         return self.uses_left > 0 and not self.is_expired
+
+
+class LinkedIdentity(models.Model):
+    """UX-03 (ADR-0052) - an identity at Discord, Google or Steam that this
+    Account has linked. It can sign the Account in, and the Account can unlink
+    it again.
+
+    ``uid`` is the provider's stable id (Discord user id, Google ``sub``,
+    SteamID64). One identity belongs to one Account, and an Account has at most
+    one identity per provider. No provider tokens are stored. There is no
+    ``manager`` column: a row is only ever reached through ``request.user``.
+    """
+
+    PROVIDER_CHOICES = [
+        ("discord", "Discord"),
+        ("google", "Google"),
+        ("steam", "Steam"),
+    ]
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="linked_identities"
+    )
+    provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES)
+    uid = models.CharField(max_length=64)
+    display_name = models.CharField(max_length=255, blank=True)
+    linked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["provider", "uid"], name="linkedidentity_provider_uid"
+            ),
+            models.UniqueConstraint(
+                fields=["user", "provider"], name="linkedidentity_user_provider"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} on {self.get_provider_display()}"
 
 
 class InviteRedemption(models.Model):

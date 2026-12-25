@@ -16,7 +16,10 @@ export const authGuard: CanActivateFn = (_route, state) => {
  */
 export const HOME_URL = '/';
 
-/** `/account/password`: the Desktop App's Local Account has no password, so it goes home. */
+/**
+ * `/account` and `/account/password`: the Desktop App's Local Account has no password and links no
+ * provider, so it goes home.
+ */
 export const hostedOnlyGuard: CanActivateFn = () =>
   inject(AuthService).currentUser()?.desktop ? inject(Router).parseUrl(HOME_URL) : true;
 

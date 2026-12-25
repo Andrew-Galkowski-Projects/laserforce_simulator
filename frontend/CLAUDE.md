@@ -89,7 +89,8 @@ src/
     app.ts                the root: a bare <router-outlet> (/login renders without the shell)
     app-title.ts          APP_TITLE, shared by the header and the route titles
     app.config.ts         providers (router, HttpClient + authInterceptor, auth initializer)
-    app.routes.ts         'login' + 'register' (signedOutGuard, lazy) | '' -> lazy Shell behind
+    app.routes.ts         'login' + 'register' + 'signup/complete' (UX-03e) (signedOutGuard,
+                          lazy) | '' -> lazy Shell behind
                           authGuard: '' -> lazy landing/landing.ts (ANG-06-20),
                           'account/password', 'teams' -> lazy
                           teams/teams.routes.ts, 'players' -> lazy players/players.routes.ts,
@@ -103,22 +104,57 @@ src/
     shell/                layout B: header (title linking to `/`, the Play menu, the Tools /
                           Help menus of disabled Soon items from stub-menus.ts (TOOLS_MENU,
                           HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
-                          Self-insert when linked, Change password, Sign out; the email, or its
-                          initial below 600px) + mat-sidenav (side >= 768px, over drawer below);
+                          Self-insert when linked, Account (UX-03), Change password (only when
+                          `has_password`, UX-03e), Sign out;
+                          the Username, else the email (UX-03; the button's title stays the
+                          email), or that text's initial below 600px) + mat-sidenav (side >= 768px, over drawer below);
                           toolbar colours via mat.toolbar-overrides. DESK-01: when `desktop` is
-                          set, the menu drops Change password / Sign out, the Account button
+                          set, the menu drops Account / Change password / Sign out, the Account button
                           hides while no Self-insert is linked, and `desktop_notice` shows as a
                           dismissible alert above the page. DESK-04: the Help menu's first item
                           is the disabled `APP_TITLE desktop_version` line, and the Shell asks
                           `DesktopService.update()` once; a newer build shows the Update notice
                           (Download + its own Dismiss) under the reset notice; Hosted never asks
     login/                sign-in form; returnUrl honoured only when it is an in-app path;
-                          LoginNavigationState / REGISTERED_STATE ("Account created" notice)
-    register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, register
+                          LoginNavigationState / REGISTERED_STATE ("Account created" notice);
+                          UX-03d: below the form an "or" divider and one "Sign in with <Name>"
+                          button per provider (none, and no divider, when the list is empty or
+                          fails to load); a click is start(p, 'signin') +
+                          BROWSER_LOCATION.assign, buttons disabled while it is in flight;
+                          ?error=&provider= shows oauthErrorMessage in the role="alert" slot.
+                          A success lands on / and the start-up refresh signs in
+                          (auth.initializer.spec.ts). testing/login-loads.ts
+                          (releaseLoginLoads: for specs that land on /login; specs only)
+    register/             invite-only sign-up (ANG-06 item 7): invite from ?invite=, then the
+                          Username (UX-03), register
                           then login, /login + REGISTERED_STATE if that sign-in fails
+    signup/               UX-03e, /signup/complete (open, signedOutGuard, like /register): account
+                          setup after a sign-in with an unlinked identity. Loads
+                          LinkedAccountsService.pending() ("Signing up with <Provider> as
+                          <display_name>."), then Username (USERNAME_VALIDATORS), Email
+                          (prefilled when the provider gave one) and Invite code (?invite=,
+                          Register's hint); complete() -> AuthService.restoreSession() (the 201
+                          set the refresh cookie) -> HOME_URL. A 400 `expired` from pending or
+                          complete hides the form and shows the expired message + a link to
+                          /login; other server errors go through applyApiErrors.
+                          testing/signup-loads.ts (releaseSignupLoads, DISCORD_PENDING; specs
+                          that land on /signup/complete; specs only)
     account/              password-change/ (/account/password: inline notice, resetForm, stays
-                          signed in)
-    shared/               cross-feature helpers: save-blob.ts (saveBlob: a Blob as a named
+                          signed in); account-page/ (UX-03, /account: h1 Account over its
+                          cards), username-card/ (the Username card, first: one field + Save,
+                          AuthService.setUsername = PATCH accounts/me/, so the header updates),
+                          linked-accounts/ (the Linked accounts card: a row per
+                          configured provider, Link -> start + BROWSER_LOCATION.assign, Unlink
+                          behind ConfirmDialog, a 409 last_sign_in_method's message in its
+                          alert, ?linked= / ?error= messages, hidden with no
+                          provider; api/linked-accounts.service.ts) and password-card/ (UX-03e,
+                          last: has_password -> a Change password link; none -> Set a password,
+                          new + confirm, AuthService.setPassword = POST accounts/me/password/set/,
+                          which turns currentUser.has_password true); testing/account-loads.ts
+                          (releaseAccountLoads, PROVIDERS, DISCORD_LINK; specs only)
+    shared/               cross-feature helpers: browser-location.ts (BROWSER_LOCATION: the
+                          page's location.assign, to leave for a provider; specs provide a
+                          fake, UX-03), save-blob.ts (saveBlob: a Blob as a named
                           download; csv-import's template CSV, round-detail's Export PDF),
                           confirm-dialog.ts (ConfirmDialog; optional `details` lines under the
                           message, ANG-06-14), form-errors.ts (applyApiErrors,
@@ -319,8 +355,16 @@ src/
     shared/testing/       spec helpers: poll-timers.ts (POLL_TIMERS), spaced-text.ts (spacedText)
     auth/                 auth.service.ts, auth.interceptor.ts, auth.initializer.ts,
                           auth.guard.ts (authGuard, signedOutGuard, HOME_URL; hostedOnlyGuard:
-                          /account/password goes home in the Desktop App, DESK-01),
-                          auth.tokens.ts (TOKEN_PATH, SKIP_AUTH_REFRESH), user.ts
+                          /account and /account/password go home in the Desktop App, DESK-01),
+                          auth.tokens.ts (TOKEN_PATH, OAUTH_PATH: UX-03's accounts/oauth/ calls
+                          also carry credentials, for the oauth_nonce cookie; SKIP_AUTH_REFRESH),
+                          oauth-messages.ts (UX-03: oauthErrorMessage(code, provider) for a
+                          callback's ?error=, an unknown code reads as `provider`; providerName,
+                          an unknown id shown as is; no `not_linked` since #648 made an unlinked
+                          identity sign-up), username.ts (UX-03: the Username
+                          rule as USERNAME_VALIDATORS, the `pattern` attribute (`-` escaped for
+                          the `v` flag) and the messages; Register, the Username card and the
+                          setup screen share it), user.ts
     theme/                theme-tokens.ts (LF_TOKENS) + theme.spec.ts
 ```
 
@@ -396,7 +440,8 @@ Built in ANG-05 (spec #257). The server contract is ADR-0039 (envelope) and ADR-
     `refresh()`, and `restoreSession()`. ANG-06 item 7 added `changePassword` (204; the token and
     `currentUser` stay), `linkSelfInsert(playerId)` (the returned Account becomes `currentUser`;
     called by player detail's This is me, ANG-06-8) and `unlinkSelfInsert()` (clears `self_insert` on
-    `currentUser` only after the 204).
+    `currentUser` only after the 204). UX-03 added `setUsername(username)` (`PATCH accounts/me/`;
+    the returned Account becomes `currentUser`, so the header shows the new name).
   - `authInterceptor` adds `Bearer` to `apiBaseUrl` calls except `token/*`, and sets
     `withCredentials` only on `token/*`, where the refresh cookie's `Path=/api/token/` applies.
   - On a 401 it does one shared refresh and replays the request once. A failed refresh, or a second

@@ -27,7 +27,7 @@
         [attr.title]="user()?.email"
         [matMenuTriggerFor]="account"
       >
-        <span class="shell__user">{{ user()?.email }}</span>
+        <span class="shell__user">{{ displayName() }}</span>
       </button>
     } @else {
       <button
@@ -68,7 +68,10 @@
     <button mat-menu-item type="button" (click)="unlinkSelfInsert()">Unlink Self-insert</button>
   }
   @if (!desktop()) {
-    <a mat-menu-item routerLink="/account/password">Change password</a>
+    <a mat-menu-item routerLink="/account">Account</a>
+    @if (user()?.has_password) {
+      <a mat-menu-item routerLink="/account/password">Change password</a>
+    }
     <button mat-menu-item type="button" (click)="signOut()">Sign out</button>
   }
 </mat-menu>

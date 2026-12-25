@@ -9,8 +9,16 @@ import { releaseLeaguesLoads } from '../leagues/testing/leagues-loads';
 import { releaseTeamsLoads } from '../teams/testing/teams-loads';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../auth/auth.interceptor';
+import { OAuthProvider } from '../api/linked-accounts.models';
+import { BROWSER_LOCATION } from '../shared/browser-location';
+import { releaseLoginLoads } from './testing/login-loads';
 
 const BASE = environment.apiBaseUrl;
+const PROVIDERS_URL = `${BASE}/accounts/oauth/providers/`;
+const PROVIDERS: OAuthProvider[] = [
+  { id: 'discord', name: 'Discord' },
+  { id: 'steam', name: 'Steam' },
+];
 const INVALID = {
   errors: [
     {
@@ -25,13 +33,16 @@ const INVALID = {
 describe('Login page', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
+  let assigned: string[];
 
   beforeEach(async () => {
+    assigned = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes),
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
+        { provide: BROWSER_LOCATION, useValue: { assign: (to: string) => assigned.push(to) } },
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -39,6 +50,8 @@ describe('Login page', () => {
   });
 
   afterEach(() => {
+    // The provider list (UX-03d), for tests that never answer it.
+    releaseLoginLoads();
     releaseTeamsLoads();
     // The landing page (HOME_URL, spec #460) reads the active Leagues.
     releaseLeaguesLoads();
@@ -139,6 +152,108 @@ describe('Login page', () => {
   it('shows no "Account created" notice on a plain visit', async () => {
     await harness.navigateByUrl('/login');
     expect(page().textContent).not.toContain('Account created');
+  });
+
+  describe('Sign in with a provider (UX-03d)', () => {
+    async function openWith(providers: OAuthProvider[], url = '/login'): Promise<void> {
+      await harness.navigateByUrl(url);
+      http.expectOne(PROVIDERS_URL).flush({ data: providers, meta: {} });
+      await harness.fixture.whenStable();
+    }
+
+    const providerButtons = (): HTMLButtonElement[] =>
+      [...page().querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+        b.textContent?.trim().startsWith('Sign in with '),
+      );
+    const divider = (): Element | null => page().querySelector('.auth-card__divider');
+    const alert = (): string | undefined =>
+      page().querySelector('[role="alert"]')?.textContent?.trim();
+
+    it('shows one Sign in with <Name> button per provider, below a divider', async () => {
+      await openWith(PROVIDERS);
+      expect(providerButtons().map((b) => b.textContent?.trim())).toEqual([
+        'Sign in with Discord',
+        'Sign in with Steam',
+      ]);
+      expect(divider()).not.toBeNull();
+      // Below the form, not inside it.
+      expect(page().querySelector('form')?.contains(providerButtons()[0])).toBe(false);
+    });
+
+    it('shows no buttons and no divider when no provider is configured', async () => {
+      await openWith([]);
+      expect(providerButtons()).toEqual([]);
+      expect(divider()).toBeNull();
+    });
+
+    it('shows no buttons and no error when the provider list fails to load', async () => {
+      await harness.navigateByUrl('/login');
+      http
+        .expectOne(PROVIDERS_URL)
+        .flush({ errors: [], meta: {} }, { status: 500, statusText: 'Server Error' });
+      await harness.fixture.whenStable();
+      expect(providerButtons()).toEqual([]);
+      expect(divider()).toBeNull();
+      expect(alert()).toBeUndefined();
+    });
+
+    it('starts a sign-in and leaves for the provider', async () => {
+      await openWith(PROVIDERS);
+      providerButtons()[1].click();
+      const start = http.expectOne(`${BASE}/accounts/oauth/steam/start/`);
+      expect(start.request.method).toBe('POST');
+      expect(start.request.body).toEqual({ purpose: 'signin' });
+      start.flush({ data: { url: 'https://steamcommunity.com/openid/login?x=1' }, meta: {} });
+      await harness.fixture.whenStable();
+      expect(assigned).toEqual(['https://steamcommunity.com/openid/login?x=1']);
+    });
+
+    it('disables the provider buttons while a start is in flight', async () => {
+      await openWith(PROVIDERS);
+      providerButtons()[0].click();
+      await harness.fixture.whenStable();
+      expect(providerButtons().map((b) => b.disabled)).toEqual([true, true]);
+      providerButtons()[1].click();
+      http.expectOne(`${BASE}/accounts/oauth/discord/start/`);
+      http.expectNone(`${BASE}/accounts/oauth/steam/start/`);
+    });
+
+    it('shows an error and re-enables the buttons when the start fails', async () => {
+      await openWith(PROVIDERS);
+      providerButtons()[0].click();
+      http
+        .expectOne(`${BASE}/accounts/oauth/discord/start/`)
+        .flush(
+          { errors: [{ code: 'not_found', message: 'Not found.', field: null }], meta: {} },
+          { status: 404, statusText: 'Not Found' },
+        );
+      await harness.fixture.whenStable();
+      expect(alert()).toBe('Not found.');
+      expect(providerButtons().map((b) => b.disabled)).toEqual([false, false]);
+      expect(assigned).toEqual([]);
+    });
+
+    it.each([
+      ['inactive', 'discord', 'No active account found with the given credentials'],
+      [
+        'expired',
+        'google',
+        'That sign-in took too long or was started in another browser. Try again.',
+      ],
+      ['cancelled', 'steam', 'Steam sign-in was cancelled.'],
+    ])('shows ?error=%s&provider=%s in the alert slot', async (code, provider, message) => {
+      await openWith(PROVIDERS, `/login?error=${code}&provider=${provider}`);
+      expect(alert()).toBe(message);
+    });
+
+    it('a password sign-in attempt clears the callback error', async () => {
+      await openWith(PROVIDERS, '/login?error=cancelled&provider=steam');
+      await submit('ann@example.com', 'wrong');
+      expect(alert()).toBeUndefined();
+      http.expectOne(`${BASE}/token/`).flush(INVALID, { status: 401, statusText: 'Unauthorized' });
+      await harness.fixture.whenStable();
+      expect(alert()).toBe('Invalid email or password.');
+    });
   });
 
   it('shows the same message when the server cannot be reached', async () => {

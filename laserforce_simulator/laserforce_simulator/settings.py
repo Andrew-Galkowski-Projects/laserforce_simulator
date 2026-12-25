@@ -262,6 +262,19 @@ SIMPLE_JWT = {
 # The Desktop App turns it off: it runs DEBUG off over plain http://127.0.0.1.
 REFRESH_COOKIE_SECURE = True
 
+# UX-03 (ADR-0052): Linked identities. A provider shows only when both its
+# client id and secret are set; accounts.providers.configured_providers()
+# ignores them all in the Desktop App. Redirect URI to register:
+# https://<host>/api/accounts/oauth/<provider>/callback/ (docs/self-hosting.md).
+DISCORD_CLIENT_ID = config("DISCORD_CLIENT_ID", default="")
+DISCORD_CLIENT_SECRET = config("DISCORD_CLIENT_SECRET", default="")
+GOOGLE_CLIENT_ID = config("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = config("GOOGLE_CLIENT_SECRET", default="")
+# UX-03b: Steam (OpenID 2.0) has no client id; this flag shows it. With a Web
+# API key the link shows the persona name, without it the SteamID64.
+STEAM_LINKING = config("STEAM_LINKING", default=False, cast=bool)
+STEAM_WEB_API_KEY = config("STEAM_WEB_API_KEY", default="")
+
 # DESK-01 (ADR-0048): True only under desktop_app.settings. It reaches the SPA
 # as `desktop` on accounts/me/, which hides the Account screens.
 DESKTOP_APP = False

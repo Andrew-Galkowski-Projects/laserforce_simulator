@@ -3,25 +3,50 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpRequest, HttpResponse
 from django.utils.html import format_html
 
-from .models import Invite, InviteRedemption, User
+from .models import Invite, InviteRedemption, LinkedIdentity, User
+
+
+class AccountChangeForm(UserChangeForm):
+    """UX-03 (#646) - Django's form maps ``username`` to ``UsernameField``,
+    whose ``to_python`` calls ``len()`` on the value and so crashes on the
+    NULL that a blank optional Username cleans to. A plain ``CharField`` keeps
+    the model's validator and stores a blank as NULL."""
+
+    class Meta(UserChangeForm.Meta):
+        model = User
+        field_classes = {"username": forms.CharField}
 
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    """UX-01 — email-keyed admin. Account removal is the built-in delete action."""
+    """UX-01 — email-keyed admin. Account removal is the built-in delete action.
 
+    UX-03 (#646): the optional Username is shown and editable; a blank one is
+    stored as NULL (``AccountChangeForm``).
+    """
+
+    form = AccountChangeForm
     ordering = ("email",)
-    list_display = ("email", "is_staff", "is_superuser", "is_active", "date_joined")
+    list_display = (
+        "email",
+        "username",
+        "is_staff",
+        "is_superuser",
+        "is_active",
+        "date_joined",
+    )
     list_filter = ("is_staff", "is_superuser", "is_active")
-    search_fields = ("email", "first_name", "last_name")
+    search_fields = ("email", "username", "first_name", "last_name")
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Personal info", {"fields": ("first_name", "last_name")}),
+        ("Personal info", {"fields": ("username", "first_name", "last_name")}),
         (
             "Permissions",
             {
@@ -45,6 +70,17 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(LinkedIdentity)
+class LinkedIdentityAdmin(admin.ModelAdmin):
+    """UX-03 - every Account's Linked identities. Deleting a row unlinks it."""
+
+    list_display = ("user", "provider", "display_name", "uid", "linked_at")
+    list_filter = ("provider",)
+    search_fields = ("user__email", "display_name", "uid")
+    readonly_fields = ("linked_at",)
+    list_select_related = ("user",)
 
 
 class InviteRedemptionInline(admin.TabularInline):

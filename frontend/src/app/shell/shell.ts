@@ -63,14 +63,19 @@ export class Shell {
     { initialValue: false },
   );
 
-  /** At 600px and wider the account button shows the email; below it, just its initial. */
+  /** At 600px and wider the account button shows the name; below it, just its initial. */
   protected readonly roomy = toSignal(
     inject(BreakpointObserver)
       .observe(ROOMY)
       .pipe(map((state) => state.matches)),
     { initialValue: false },
   );
-  protected readonly initial = computed(() => this.user()?.email.charAt(0).toUpperCase() ?? '');
+  /** UX-03: the Username, or the email for an Account that has none. The title stays the email. */
+  protected readonly displayName = computed(() => {
+    const user = this.user();
+    return user ? (user.username ?? user.email) : '';
+  });
+  protected readonly initial = computed(() => this.displayName().charAt(0).toUpperCase());
 
   /** DESK-01: the Desktop App hides Change password and Sign out (one Local Account, no password). */
   protected readonly desktop = computed(() => this.user()?.desktop ?? false);

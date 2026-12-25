@@ -1,0 +1,30 @@
+@if (shown()) {
+  <section class="linked-accounts" aria-labelledby="linked-accounts-title">
+    <h2 id="linked-accounts-title">Linked accounts</h2>
+    @if (notice(); as text) {
+      <p class="linked-accounts__notice" role="status">{{ text }}</p>
+    }
+    @if (error() ?? loadError(); as text) {
+      <p class="linked-accounts__error" role="alert">{{ text }}</p>
+    }
+    <ul class="linked-accounts__rows">
+      @for (row of rows(); track row.provider.id) {
+        <li class="linked-accounts__row" [attr.data-provider]="row.provider.id">
+          @if (row.link; as link) {
+            <span class="linked-accounts__state"
+              >{{ row.provider.name }} · {{ link.display_name }}</span
+            >
+            <button mat-button type="button" [disabled]="busy()" (click)="unlink(row.provider)">
+              Unlink
+            </button>
+          } @else {
+            <span class="linked-accounts__state">{{ row.provider.name }} · Not linked</span>
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="link(row.provider)">
+              Link
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

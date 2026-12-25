@@ -7,6 +7,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { signIn } from '../api/testing/auth-fixtures';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../auth/auth.interceptor';
+import { releaseLoginLoads } from '../login/testing/login-loads';
 import { LeagueCreateAdvanced } from './league-create-advanced/league-create-advanced';
 import { LeagueCreate } from './league-create/league-create';
 import { LeagueDashboard } from './league-dashboard/league-dashboard';
@@ -172,7 +173,11 @@ describe('Leagues routes', () => {
   });
 
   describe('signed out', () => {
-    afterEach(() => http.verify());
+    afterEach(() => {
+      // The login screen reads the providers (UX-03d).
+      releaseLoginLoads();
+      http.verify();
+    });
 
     it.each(['/leagues', '/leagues/new', '/leagues/4', '/leagues/4/history'])(
       'sends %s to /login with a returnUrl',

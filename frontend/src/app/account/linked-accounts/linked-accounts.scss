@@ -1,0 +1,43 @@
+// The Linked accounts card: the Change password card's bordered surface, one row per provider.
+@use '../../shared/alerts';
+
+.linked-accounts {
+  padding: 1.5rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface);
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-family: var(--lf-font-heading);
+  font-size: 1.125rem;
+}
+
+.linked-accounts__notice {
+  @include alerts.notice;
+}
+
+.linked-accounts__error {
+  @include alerts.error;
+}
+
+.linked-accounts__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linked-accounts__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.linked-accounts__state {
+  overflow-wrap: anywhere;
+}

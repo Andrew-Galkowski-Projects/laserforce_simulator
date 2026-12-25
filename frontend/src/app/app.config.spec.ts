@@ -32,6 +32,8 @@ describe('appConfig', () => {
         desktop: false,
         desktop_notice: null,
         desktop_version: null,
+        username: null,
+        has_password: true,
       },
       meta: {},
     });

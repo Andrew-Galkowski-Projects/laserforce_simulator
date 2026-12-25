@@ -1,0 +1,33 @@
+// The Username card: the same bordered surface as the Linked accounts card.
+@use '../../shared/alerts';
+
+.username-card {
+  padding: 1.5rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface);
+}
+
+h2 {
+  margin: 0 0 1rem;
+  font-family: var(--lf-font-heading);
+  font-size: 1.125rem;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.username-card__notice {
+  @include alerts.notice;
+}
+
+.username-card__error {
+  @include alerts.error;
+}
+
+button {
+  align-self: flex-start;
+}

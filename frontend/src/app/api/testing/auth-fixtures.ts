@@ -17,7 +17,13 @@ export const USER: User = {
   desktop: false,
   desktop_notice: null,
   desktop_version: null,
+  // UX-03: an Account from before the Username, so the header falls back to the email.
+  username: null,
+  has_password: true,
 };
+
+/** UX-03: `USER` once it has set a Username. */
+export const NAMED_USER: User = { ...USER, username: 'annie_k' };
 
 /**
  * The Desktop App's Local Account (DESK-01): `desktop` hides the Account screens. A local build

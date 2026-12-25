@@ -46,6 +46,29 @@ form {
   @include alerts.error;
 }
 
+// "or", between the password form and the provider buttons (UX-03d).
+.auth-card__divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0;
+  color: var(--lf-text-muted);
+  font-size: 0.875rem;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid var(--lf-border);
+  }
+}
+
+.auth-card__providers {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .auth-card__switch {
   margin: 1.25rem 0 0;
   font-size: 0.875rem;

@@ -20,6 +20,7 @@ from rest_framework.test import APIClient
 from accounts.forms import (
     EXPIRED_INVITE_MESSAGE,
     INVALID_INVITE_MESSAGE,
+    InviteUsedUp,
     RegisterForm,
 )
 from accounts.models import Invite, InviteRedemption
@@ -30,8 +31,10 @@ PASSWORD = "Str0ng-Passphrase-9"
 
 
 def _data(code: str, email: str = "invitee@example.com") -> dict[str, str]:
+    # UX-03 (#646): the Username is required; each email's local part is unique.
     return {
         "email": email,
+        "username": email.split("@")[0],
         "password1": PASSWORD,
         "password2": PASSWORD,
         "invite": code,
@@ -138,7 +141,7 @@ class TestRegisterFormInvite(TestCase):
         form = RegisterForm(data=_data(invite.code, "loser@example.com"))
         self.assertTrue(form.is_valid(), form.errors)
         Invite.objects.filter(pk=invite.pk).update(use_count=1)
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(InviteUsedUp):
             form.save()
         self.assertFalse(User.objects.filter(email="loser@example.com").exists())
 

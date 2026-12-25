@@ -20,8 +20,10 @@ from pathlib import Path
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from rest_framework.test import APIClient
 
+from accounts.models import LinkedIdentity
 from conftest import get_shared_manager
 from laserforce_simulator.api_urls import router
 from matches.models import (
@@ -269,6 +271,29 @@ def test_list_query_count_is_constant(prefix: str, settings, tmp_path: Path) -> 
         f"/api/{prefix}/ ran {queries_small} queries for {rows_small} rows but "
         f"{queries_large} for {rows_large} rows (N+1). Queries:\n"
         + "\n".join(sql_large)
+    )
+
+
+@pytest.mark.django_db
+def test_linked_identities_list_query_count_is_constant() -> None:
+    """UX-03: ``GET /api/accounts/links/`` is off the router and unpaged, and an
+    Account has at most one link per provider, so it is 1 row against 3."""
+    user = get_shared_manager()
+    api = APIClient()
+    api.force_login(user)
+    url = reverse("api_accounts_links")
+    providers = [value for value, _label in LinkedIdentity.PROVIDER_CHOICES]
+
+    LinkedIdentity.objects.create(user=user, provider=providers[0], uid="u0")
+    api.get(url)  # warm-up
+    with CaptureQueriesContext(connection) as small:
+        assert len(api.get(url).json()["data"]) == 1
+    for n, provider in enumerate(providers[1:], start=1):
+        LinkedIdentity.objects.create(user=user, provider=provider, uid=f"u{n}")
+    with CaptureQueriesContext(connection) as large:
+        assert len(api.get(url).json()["data"]) == len(providers)
+    assert len(large.captured_queries) == len(small.captured_queries), "\n".join(
+        q["sql"] for q in large.captured_queries
     )
 
 

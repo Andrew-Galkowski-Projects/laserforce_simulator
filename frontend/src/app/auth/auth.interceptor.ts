@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable, catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { SKIP_AUTH_REFRESH, TOKEN_PATH } from './auth.tokens';
+import { OAUTH_PATH, SKIP_AUTH_REFRESH, TOKEN_PATH } from './auth.tokens';
 
 const API_PREFIX = `${environment.apiBaseUrl}/`;
 
@@ -19,6 +19,7 @@ function isUnauthorized(error: unknown): error is HttpErrorResponse {
 /**
  * ADR-0041 on the client:
  * - `token/*` calls carry the refresh cookie (`withCredentials`) and no Bearer.
+ * - `accounts/oauth/*` calls carry credentials as well as the Bearer (UX-03's nonce cookie).
  * - Other `apiBaseUrl` calls carry `Authorization: Bearer <token>` when one is held.
  * - A 401 refreshes once (single-flight, shared by concurrent 401s) and replays
  *   the request once; a failed refresh or a second 401 signs out and lands on
@@ -30,9 +31,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(API_PREFIX)) {
     return next(req);
   }
-  if (req.url.slice(API_PREFIX.length).startsWith(TOKEN_PATH)) {
+  const path = req.url.slice(API_PREFIX.length);
+  if (path.startsWith(TOKEN_PATH)) {
     // The refresh cookie (Path=/api/token/) only needs to travel here.
     return next(req.clone({ withCredentials: true }));
+  }
+  if (path.startsWith(OAUTH_PATH)) {
+    // UX-03: `start/` sets the oauth_nonce cookie, which a cross-origin response keeps only
+    // when the request carries credentials.
+    req = req.clone({ withCredentials: true });
   }
 
   const auth = inject(AuthService);

@@ -4,8 +4,18 @@ from rest_framework.routers import DefaultRouter
 from accounts.api_views import (
     MeAPIView,
     PasswordChangeAPIView,
+    PasswordSetAPIView,
     RegisterAPIView,
     SelfInsertAPIView,
+)
+from accounts.oauth_api_views import (
+    LinkAPIView,
+    LinksAPIView,
+    OAuthCallbackAPIView,
+    OAuthCompleteAPIView,
+    OAuthPendingAPIView,
+    OAuthProvidersAPIView,
+    OAuthStartAPIView,
 )
 from accounts.token_api_views import (
     TokenLogoutAPIView,
@@ -54,9 +64,47 @@ urlpatterns = router.urls + [
         name="api_accounts_password",
     ),
     path(
+        "accounts/me/password/set/",
+        PasswordSetAPIView.as_view(),
+        name="api_accounts_password_set",
+    ),
+    path(
         "accounts/me/self-insert/",
         SelfInsertAPIView.as_view(),
         name="api_accounts_self_insert",
+    ),
+    # UX-03 (ADR-0052) - Linked identities.
+    path(
+        "accounts/oauth/providers/",
+        OAuthProvidersAPIView.as_view(),
+        name="api_accounts_oauth_providers",
+    ),
+    path(
+        "accounts/oauth/<str:provider>/start/",
+        OAuthStartAPIView.as_view(),
+        name="api_accounts_oauth_start",
+    ),
+    path(
+        "accounts/oauth/<str:provider>/callback/",
+        OAuthCallbackAPIView.as_view(),
+        name="api_accounts_oauth_callback",
+    ),
+    # UX-03e (#648) - sign-up through a provider.
+    path(
+        "accounts/oauth/pending/",
+        OAuthPendingAPIView.as_view(),
+        name="api_accounts_oauth_pending",
+    ),
+    path(
+        "accounts/oauth/complete/",
+        OAuthCompleteAPIView.as_view(),
+        name="api_accounts_oauth_complete",
+    ),
+    path("accounts/links/", LinksAPIView.as_view(), name="api_accounts_links"),
+    path(
+        "accounts/links/<str:provider>/",
+        LinkAPIView.as_view(),
+        name="api_accounts_link",
     ),
     # ANG-03 (ADR-0041) - JWT login / refresh / logout.
     path("token/", TokenObtainAPIView.as_view(), name="api_token_obtain"),

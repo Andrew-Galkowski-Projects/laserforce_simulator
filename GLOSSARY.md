@@ -611,8 +611,16 @@ _Avoid_: choosing or adjusting any number by looking at the Test set.
 ### Accounts and ownership
 
 **Account**:
-A registered human identity that logs in — `accounts.User`, a custom `AbstractUser` with `username = None` and a unique `email` as `USERNAME_FIELD` (UX-01). Self-registration is invite-only (an **Invite**: a code created in Django Admin, single-use by default, optionally with several uses, an expiry, or a lock to one email); account removal is a Django Admin action.
+A registered human identity that logs in — `accounts.User`, a custom `AbstractUser` with a unique `email` as `USERNAME_FIELD` (UX-01), and an optional **Username** for its public name (UX-03). Self-registration is invite-only (an **Invite**: a code created in Django Admin, single-use by default, optionally with several uses, an expiry, or a lock to one email); account removal is a Django Admin action.
 _Avoid_: calling an Account an **Owner** (the **Owner** is the fictional boss who judges the **Manager**, never a login); using "user" as a domain noun where the **Manager** relationship is meant.
+
+**Linked identity**:
+A Discord, Google or Steam account attached to an **Account** (`accounts.LinkedIdentity`, UX-03, [ADR-0052](docs/adr/0052-linked-identities-custom-oauth-and-openid-flow.md)). An Account has at most one per provider, and each one belongs to one Account. It can sign that Account in. Signing in with an identity no Account has linked starts sign-up through the provider, which still needs an **Invite**. It stores no provider tokens.
+_Avoid_: "social account", "connection", "OAuth account"; matching an identity to an Account by email.
+
+**Username**:
+An **Account**'s public name (`User.username`, UX-03). It is 3 to 30 letters, digits, `_` or `-`, and unique regardless of case. The header shows it in place of the email. It never signs anyone in: email does. Accounts made before UX-03 may have none.
+_Avoid_: using it as a login; "handle", "nickname"; confusing it with a **Linked identity**'s `display_name`, which is the provider's own name for the person.
 
 **Desktop App**:
 A downloadable build of the app that runs on one person's machine, for one **Account**, with no hosted server — the single-player modes only. The opposite of the **Hosted** deploy.

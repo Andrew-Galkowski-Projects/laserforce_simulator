@@ -4,6 +4,12 @@ import { HttpContextToken } from '@angular/common/http';
 export const TOKEN_PATH = 'token/';
 
 /**
+ * Path prefix (relative to `apiBaseUrl`) of the UX-03 provider endpoints: Bearer as usual, plus
+ * credentials, because `start/` sets the `oauth_nonce` cookie the provider's callback needs.
+ */
+export const OAUTH_PATH = 'accounts/oauth/';
+
+/**
  * Set on a request to have `authInterceptor` pass its 401 straight through: no
  * refresh, no replay, no redirect to `/login`. The Bearer is still attached.
  */

@@ -1,0 +1,33 @@
+<section class="username-card" aria-labelledby="username-card-title">
+  <h2 id="username-card-title">Username</h2>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (saved()) {
+      <p class="username-card__notice" role="status">Username saved.</p>
+    }
+    @for (message of errors(); track $index) {
+      <p class="username-card__error" role="alert">{{ message }}</p>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Username</mat-label>
+      <input
+        matInput
+        formControlName="username"
+        autocomplete="username"
+        required
+        [attr.minlength]="rule.min"
+        [attr.maxlength]="rule.max"
+        [attr.pattern]="rule.pattern"
+      />
+      <mat-hint>Shown in place of your email. {{ rule.ruleMessage }}</mat-hint>
+      @if (form.controls.username.hasError('required')) {
+        <mat-error>{{ rule.requiredMessage }}</mat-error>
+      } @else if (rule.breaksRule(form.controls.username.errors)) {
+        <mat-error>{{ rule.ruleMessage }}</mat-error>
+      }
+      @if (form.controls.username.getError('server'); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <button mat-flat-button type="submit" [disabled]="busy()">Save</button>
+  </form>
+</section>
