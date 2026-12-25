@@ -6,11 +6,13 @@ import {
   BracketType,
   TournamentDetail,
 } from '../../api/tournaments.models';
+import { groupNoun } from '../sub-groups';
 import { Bracket } from './bracket/bracket';
 import { Crosstable } from './crosstable/crosstable';
 import { NodeCard } from './node-card/node-card';
 import { singleEliminationRoundName } from './round-names';
 import { StandingsTable } from './standings-table/standings-table';
+import { SubGroupStandings } from './sub-group-standings/sub-group-standings';
 
 /** The elimination tree's sub-brackets, in render order, with their headings. */
 const ELIMINATION_HEADINGS: readonly (readonly [BracketType, string])[] = [
@@ -32,11 +34,12 @@ interface EliminationSection {
  * - double elimination: "Bracket" with Winners Bracket, Losers Bracket and Grand Final;
  * - Round robin: "Crosstable" and "Standings";
  * - RR->DE: those two (the Standings with the Cut column), then "Finals Bracket" once it exists;
- * - Swiss: "Swiss Rounds", a "Round N" group of node cards each, and "Standings".
+ * - Swiss: "Swiss Rounds", a "Round N" group of node cards each, and "Standings";
+ * - Trios and Duos: "Standings" of the trios / duos with their Players, then "Matches".
  */
 @Component({
   selector: 'app-tournament-results',
-  imports: [Bracket, Crosstable, NgTemplateOutlet, NodeCard, StandingsTable],
+  imports: [Bracket, Crosstable, NgTemplateOutlet, NodeCard, StandingsTable, SubGroupStandings],
   templateUrl: './tournament-results.html',
   styleUrl: './tournament-results.scss',
 })
@@ -59,6 +62,11 @@ export class TournamentResults {
       const group = this.groups().get(type);
       return group ? [{ heading, rounds: group.rounds }] : [];
     }),
+  );
+
+  protected readonly groupNoun = groupNoun;
+  protected readonly groupPlayRounds = computed(
+    () => this.groups().get('group_play')?.rounds ?? [],
   );
 
   protected readonly swissRounds = computed(() => this.groups().get('swiss')?.rounds ?? []);

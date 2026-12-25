@@ -69,7 +69,10 @@ class PlayNextTests(LeagueApiTestCase):
     def test_plays_one_node_and_returns_its_match_ids(self) -> None:
         with _fast():
             data = self.ok(self.post())
-        self.assertEqual(set(data), {"node", "match_ids", "state", "champion"})
+        self.assertEqual(
+            set(data),
+            {"node", "match_ids", "state", "champion", "champion_sub_group"},
+        )
         self.assertEqual(Match.objects.count(), 1)
         self.assertEqual(data["match_ids"], [Match.objects.get().id])
         self.assertEqual(data["state"], "active")

@@ -27,6 +27,7 @@ function result(
     match_ids: [70],
     state: champion ? 'completed' : 'active',
     champion,
+    champion_sub_group: null,
   };
 }
 
@@ -68,5 +69,12 @@ describe('playedMessage', () => {
     expect(
       playedMessage(result({ bracket_type: 'grand_final' }, { id: 11, name: 'Red Raiders' })),
     ).toBe('Played Grand Final: Red Raiders 1–0 Blue Bolts. Red Raiders win the Tournament!');
+  });
+
+  it('adds the winning trio of a Trios Tournament', () => {
+    const last = result({ bracket_type: 'group_play', bracket_round: 3, position: 1 });
+    expect(playedMessage({ ...last, champion_sub_group: { id: 5, name: 'FBF' } })).toBe(
+      'Played Round 3, Match 2: Red Raiders 1–0 Blue Bolts. FBF win the Tournament!',
+    );
   });
 });

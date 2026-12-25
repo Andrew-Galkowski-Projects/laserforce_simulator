@@ -114,6 +114,7 @@ DRF endpoints registered under `/api/`, enveloped per **API conventions** above.
 | `PUT …/seeds/` · `POST …/lock/` · `POST …/import-participants/` | — (detail payload) | **ANG-01f.** Setup-only (409 `tournament_not_setup`); import is multipart ⇒ 201, `roster_invalid` |
 | `GET …/pool/`; `POST …/pool/players/` · `/pool/generate/` · `/pool/import/`; `DELETE …/pool/players/<player_id>/` | — (pool entries) | **ANG-01f.** GET paginated; POSTs ⇒ **201** with only the new entries; DELETE ⇒ 204 |
 | `POST …/draw/`; `PATCH …/draw/entries/<player_id>/` | — (detail / one entry) | **ANG-01f.** Draw ⇒ 200 detail; entry PATCH ⇒ 200 `{player, tier, drawn_team}` |
+| `POST …/sub-groups/`; `DELETE …/sub-groups/<id>/` | — (detail) | **LG-02x-2.** Trios / Duos setup: `{name?, player_ids}` ⇒ **201** detail; DELETE ⇒ 204, the Players stay in the pool |
 | `POST …/play-next/` · `…/play-all/`; `GET …/play-jobs/<job_id>/` | — (dicts) | **ANG-01f.** play-next ⇒ `{node, match_ids, state, champion}`; play-all ⇒ 200 `{job_id, tournament_id, status_url}`; 409 `play_in_progress`, 503 `broker_unavailable` |
 
 HX-03 / HX-04 head-to-head, HX-01 career and HX-02 benchmark endpoints live on the `teams` viewsets
@@ -581,6 +582,11 @@ guards (409), then the Form (400), then the service — views raise, never build
 - **Draw** — `POST draw/` ⇒ **200 with the detail payload**; a pool that is not a multiple of 6 with ≥ 24
   Players ⇒ 400 `invalid` with the rule (`DrawNotReadyError`). A re-run in setup replaces the previous
   drawn Teams. `PATCH draw/entries/<player_id>/` ⇒ **200 with the one entry**.
+- **Trios / Duos (LG-02x-2)** — `tournament_fields` adds `champion_sub_group` (`{id, name}` or null) and
+  `group_matches`; the detail adds `sub_groups`, best first; a pool entry adds `sub_group`; play-next adds
+  `champion_sub_group`. `POST draw/` makes Sub-groups for these formats. `SubGroupForm` errors:
+  `wrong_size`, `invalid_choice`, `name_taken`. See
+  [`tournaments-trios-duos.md`](tournaments-trios-duos.md).
 - **Play-next** — `require_active` (409 `tournament_embedded` / `tournament_not_active`), the run guard
   (409 `play_in_progress`), then `play_next_node`; nothing ready ⇒ 409 `no_playable_node`. 200 `{node,
   match_ids, state, champion}`, where `node` carries `id`, `bracket_type`, `bracket_round` plus the

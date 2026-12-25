@@ -63,8 +63,15 @@ def compute_draw(pool: list[tuple[int, float]]) -> list[DrawnTeamPlan]:
         raise ValueError("pool size must be divisible by 6")
     if n < 24:
         raise ValueError("pool must have at least 24 players (>= 4 teams)")
+    return deal_tiers(pool, 6)
 
-    teams = n // 6
+
+def deal_tiers(pool: list[tuple[int, float]], size: int) -> list[DrawnTeamPlan]:
+    """Steps 1-4 of :func:`compute_draw` for sets of ``size`` Players (a Team of
+    6, or a LG-02x-2 trio / duo). ``size`` must divide the pool."""
+    if len(pool) % size != 0:
+        raise ValueError(f"pool size must be divisible by {size}")
+    teams = len(pool) // size
     # 1. Sort by rating DESC, then player_id ASC.
     ordered = sorted(pool, key=lambda pr: (-pr[1], pr[0]))
 
@@ -75,7 +82,7 @@ def compute_draw(pool: list[tuple[int, float]]) -> list[DrawnTeamPlan]:
 
     # 2 + 3. Process each tier in order; within a tier assign strongest-remaining
     # to the currently-weakest team.
-    for tier in range(1, 7):
+    for tier in range(1, size + 1):
         band = ordered[(tier - 1) * teams : tier * teams]
         # band is already rating-DESC / player_id-ASC ordered (strongest first).
         # Assign each band member, strongest-remaining -> currently-weakest team.

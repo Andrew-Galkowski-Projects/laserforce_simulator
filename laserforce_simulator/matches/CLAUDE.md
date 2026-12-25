@@ -90,6 +90,7 @@ Paths below are relative to the repo root.
 - Delete League, League templates, difficulty, League spread (DEL-01, CRE-01, CRE-02) — `docs/agents/matches/league-lifecycle.md`
 - Single / double elimination, best-of-N Series, Series escalation, CSV import, play-all, the Angular Tournament list / create / detail shell / Player pool screens (ANG-06-13a), the Angular Tournament detail: Seeding, lock, draw, play, brackets, crosstable, Standings (ANG-06-13b) — `docs/agents/matches/tournaments-elimination.md`
 - Round robin, RR → double elimination, Swiss, Player-pool draw / Random Draw — `docs/agents/matches/tournaments-rr-swiss-draw.md`
+- Trios and Duos: Sub-groups, rotating partners, role plan (LG-02x-2) — `docs/agents/matches/tournaments-trios-duos.md`
 - Season phases, phase composer, RR → playoff embed, multi-round-robin (Part2a..2c-2) — `docs/agents/matches/season-phases.md`
 - Double round robin, tournament_mode, mid-season tournaments, per-tournament config, finals formats, playoff pacing (Part2c-3a..f) — `docs/agents/matches/season-phases-part2c-3.md`
 - Member night (LG-07a) — `docs/agents/matches/member-night.md`

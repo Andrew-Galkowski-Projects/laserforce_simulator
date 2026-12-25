@@ -704,11 +704,11 @@ class TestBracketNodeDoubleElimFields(TestCase):
     def test_bracket_type_carries_four_choices(self) -> None:
         # LG-02c round-robin added the 4th bracket_type value "round_robin"
         # (alongside the LG-02c double-elim winners/losers/grand_final trio);
-        # LG-02c Swiss added the 5th value "swiss".
+        # LG-02c Swiss added the 5th value "swiss", LG-02x-2 "group_play".
         choices = dict(BracketNode._meta.get_field("bracket_type").choices)
         self.assertEqual(
             set(choices),
-            {"winners", "losers", "grand_final", "round_robin", "swiss"},
+            {"winners", "losers", "grand_final", "round_robin", "swiss", "group_play"},
         )
 
     def test_loser_advances_to_defaults_none(self) -> None:

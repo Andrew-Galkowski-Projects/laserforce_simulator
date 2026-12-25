@@ -66,7 +66,7 @@
     }
     <div class="tournament-setup__actions">
       <button mat-flat-button type="button" [disabled]="locking()" (click)="lock()">
-        Lock &amp; Build Bracket
+        {{ lockDialog().title }}
       </button>
     </div>
   </section>

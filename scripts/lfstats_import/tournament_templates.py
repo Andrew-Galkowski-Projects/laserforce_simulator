@@ -61,9 +61,20 @@ class Event:
     rr_legs: int
     split_pool: str = ""
     rrde_combo: str = "all"
+    # Trios / duos events: matches each (rounded to whole two-game matches).
+    group_matches: int = 0
 
 
 EVENTS: tuple[Event, ...] = (
+    Event(
+        "syracuse_trios_2026",
+        "Syracuse Trios 2026",
+        2026,
+        "Syracuse",
+        "trios",
+        2,
+        group_matches=12,
+    ),
     Event(
         "internationals_2026",
         "Internationals 2026",
@@ -101,6 +112,17 @@ EVENTS: tuple[Event, ...] = (
         "alternating",
     ),
     Event("internationals_2023", "Internationals 2023", 2023, "Auckland", _RR_DE, 3),
+    # Pool: 18 single games, then 15 two-game matches; 18 to 20 games per duo.
+    # Its three finals games crowned nobody (LFstats has no bracket), so left out.
+    Event(
+        "loveland_duos_2023",
+        "Loveland Duos 2023",
+        2023,
+        "Loveland",
+        "duos",
+        2,
+        group_matches=9,
+    ),
     Event("wct_2022", "WCT 2022", 2022, "Loveland", _RR_DE, 1, "halves"),
     Event(
         "internationals_2019",
@@ -274,11 +296,35 @@ def build_team(team: dict[str, Any], played: dict[str, PlayerGames]) -> dict[str
     return {"name": name, "players": players}
 
 
+def build_sub_group(
+    team: dict[str, Any], played: dict[str, PlayerGames]
+) -> dict[str, Any]:
+    """One trio / duo. Its players took every position in turn, so none has a
+    slot or a preferred role."""
+    players = []
+    for player in sorted(team["players"], key=lambda p: p["callsign"].casefold()):
+        if player["is_mercenary"]:
+            continue
+        name = player["callsign"].strip()
+        games = played.get(player["ipl_id"]) or played.get(_norm(name))
+        players.append(
+            {
+                "name": name,
+                "slot": "",
+                "rating": rating(games.ratios if games else []),
+                "preferred_roles": [],
+            }
+        )
+    return {"name": team["name"].strip(), "players": players}
+
+
 def build_template(
     event: Event, teams: list[dict[str, Any]], games: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """One entry of the templates file."""
     played = collect_games(games)
+    build = build_sub_group if event.group_matches else build_team
+    extra = {"group_matches": event.group_matches} if event.group_matches else {}
     return {
         "key": event.slug,
         "name": event.name,
@@ -288,9 +334,8 @@ def build_template(
         "rr_legs": event.rr_legs,
         "split_pool": event.split_pool,
         "rrde_combo": event.rrde_combo if event.format == _RR_DE else "",
-        "teams": [
-            build_team(team, played) for team in (teams or rosters_from_games(games))
-        ],
+        **extra,
+        "teams": [build(team, played) for team in (teams or rosters_from_games(games))],
     }
 
 

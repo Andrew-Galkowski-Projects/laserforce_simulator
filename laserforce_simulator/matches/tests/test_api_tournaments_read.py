@@ -41,6 +41,7 @@ TOURNAMENT_KEYS = {
     "team_assembly",
     "role_assignment_mode",
     "champion",
+    "champion_sub_group",
     "embedded",
     "season",
     "final_series_length",
@@ -50,6 +51,7 @@ TOURNAMENT_KEYS = {
     "wb_advancers",
     "lb_advancers",
     "swiss_rounds",
+    "group_matches",
     "rr_legs",
     "split_pool",
     "manager",
@@ -67,6 +69,7 @@ DETAIL_KEYS = TOURNAMENT_KEYS | {
     "pool_size",
     "is_drawn",
     "rr_crosstable",
+    "sub_groups",
     "can_play",
 }
 
@@ -593,7 +596,7 @@ class TournamentPoolTests(LeagueApiTestCase):
     def test_pool_is_paginated_entries(self) -> None:
         data, meta = self.ok_page(self.api.get(self.url(self.t)))
         self.assertEqual(meta["count"], 3)
-        self.assertEqual(set(data[0]), {"player", "tier", "drawn_team"})
+        self.assertEqual(set(data[0]), {"player", "tier", "drawn_team", "sub_group"})
         self.assertEqual(set(data[0]["player"]), {"id", "name", "team"})
         drawn = [e for e in data if e["drawn_team"] is not None]
         self.assertEqual(len(drawn), 1)

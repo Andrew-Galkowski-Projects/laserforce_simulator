@@ -85,6 +85,8 @@ routes are in their apps' docs.
 /api/tournaments/<id>/pool/import/   → ANG-01f POST multipart roster CSV ("tournament-pool-import")
 /api/tournaments/<id>/draw/          → ANG-01f POST run / re-roll the Draw ("tournament-draw")
 /api/tournaments/<id>/draw/entries/<player_id>/ → ANG-01f PATCH {tier, drawn_team} ("tournament-draw-entry")
+/api/tournaments/<id>/sub-groups/    → LG-02x-2 POST {name?, player_ids}, 201 ("tournament-sub-groups")
+/api/tournaments/<id>/sub-groups/<sub_group_id>/ → LG-02x-2 DELETE one, 204 ("tournament-sub-group")
 /api/tournaments/<id>/play-next/     → ANG-01f POST sync play ("tournament-play-next")
 /api/tournaments/<id>/play-all/      → ANG-01f POST enqueue play-all Job ("tournament-play-all")
 /api/tournaments/<id>/play-jobs/<job_id>/ → ANG-01f GET Job status ("tournament-play-job")

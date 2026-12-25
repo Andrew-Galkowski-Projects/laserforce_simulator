@@ -16,7 +16,7 @@ from celery.result import AsyncResult
 from kombu.exceptions import OperationalError
 
 from matches.job_status import celery_state_to_job_status
-from matches.models import BracketNode, Tournament
+from matches.models import BracketNode, Tournament, TournamentSubGroup
 from matches.tasks import play_tournament_task
 from matches.tournament_engine import play_next_node
 from matches.tournament_services.errors import (
@@ -34,12 +34,14 @@ _TERMINAL_JOB_STATES = frozenset({"SUCCESS", "FAILURE", "REVOKED"})
 @dataclass(frozen=True)
 class PlayedNode:
     """One play-next result: the advanced node, its played Match ids (in game
-    order) and the Tournament's state and champion afterwards."""
+    order) and the Tournament's state and champion (a Team, or a trio / duo)
+    afterwards."""
 
     node: BracketNode
     match_ids: list[int]
     state: str
     champion: Team | None
+    champion_sub_group: TournamentSubGroup | None
 
 
 def _live_job_id(tournament: Tournament) -> str | None:
@@ -181,4 +183,5 @@ def play_next(tournament: Tournament) -> PlayedNode:
         match_ids=match_ids,
         state=tournament.state,
         champion=tournament.champion,
+        champion_sub_group=tournament.champion_sub_group,
     )

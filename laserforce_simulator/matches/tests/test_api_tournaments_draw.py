@@ -101,7 +101,7 @@ class PoolAddPlayersTests(LeagueApiTestCase):
         self.assertEqual(
             sorted(e["player"]["id"] for e in data), sorted(p.id for p in players)
         )
-        self.assertEqual(set(data[0]), {"player", "tier", "drawn_team"})
+        self.assertEqual(set(data[0]), {"player", "tier", "drawn_team", "sub_group"})
         self.assertIsNone(data[0]["tier"])
         self.assertEqual(self.t.player_entries.count(), 3)
 

@@ -163,8 +163,12 @@
       <thead>
         <tr>
           <th scope="col">Player</th>
-          <th scope="col">Tier</th>
-          <th scope="col">Drawn team</th>
+          @if (grouped()) {
+            <th scope="col">{{ noun() === 'trio' ? 'Trio' : 'Duo' }}</th>
+          } @else {
+            <th scope="col">Tier</th>
+            <th scope="col">Drawn team</th>
+          }
           @if (editable()) {
             <th scope="col" aria-label="Actions"></th>
           }
@@ -185,8 +189,12 @@
                 <span class="badge badge--you">You</span>
               }
             </td>
-            <td>{{ entry.tier ?? '—' }}</td>
-            <td>{{ entry.drawn_team?.name ?? '—' }}</td>
+            @if (grouped()) {
+              <td>{{ entry.sub_group?.name ?? '—' }}</td>
+            } @else {
+              <td>{{ entry.tier ?? '—' }}</td>
+              <td>{{ entry.drawn_team?.name ?? '—' }}</td>
+            }
             @if (editable()) {
               <td class="tournament-pool__remove">
                 <button
@@ -205,7 +213,9 @@
     </table>
   </div>
 
-  @if (editable()) {
+  @if (editable() && grouped()) {
+    <app-tournament-sub-groups [detail]="detail()" [entries]="entries()" (wrote)="wrote($event)" />
+  } @else if (editable()) {
     <div class="tournament-pool__draw">
       @if (drawError(); as message) {
         <p class="tournament-pool__alert" role="alert">{{ message }}</p>

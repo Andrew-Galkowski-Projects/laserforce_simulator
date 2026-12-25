@@ -248,6 +248,7 @@ loop change.
   point totals.
 - **Duos / Trios + `TournamentSubGroup` (per-subgroup stat tracking) are
   deferred to LG-02x-2** and will compose this single-Player draw model.
+  *Built differently: see [ADR-0052](0052-trios-and-duos-rotate-partners.md).*
 
 ## See also
 

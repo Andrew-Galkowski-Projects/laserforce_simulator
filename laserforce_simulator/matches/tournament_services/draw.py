@@ -30,6 +30,7 @@ if TYPE_CHECKING:
     from django.contrib.auth.base_user import AbstractBaseUser
 
 NOT_PLAYER_POOL_MESSAGE = "This Tournament does not use a Player-pool draw."
+NO_TIERS_MESSAGE = "A Trios or Duos Tournament has no drawn Teams or tiers to edit."
 
 
 def require_pool_setup(tournament: Tournament) -> None:
@@ -106,9 +107,13 @@ def _pool_entry_or_404(tournament: Tournament, player_id: int) -> TournamentPlay
 
 @transaction.atomic
 def remove_pool_player(tournament: Tournament, player_id: int) -> None:
-    """Drop ``player_id``'s pool entry; a Player not in the pool is ``Http404``."""
+    """Drop ``player_id``'s pool entry; a Player not in the pool is ``Http404``.
+    Their trio / duo (LG-02x-2) splits up with it."""
     require_pool_setup(tournament)
-    _pool_entry_or_404(tournament, player_id).delete()
+    entry = _pool_entry_or_404(tournament, player_id)
+    if entry.sub_group is not None:
+        entry.sub_group.delete()
+    entry.delete()
 
 
 # ---------------------------------------------------------------------------
@@ -293,6 +298,8 @@ def edit_draw_entry(
     entry changes; the drawn Teams' slot FKs are untouched (as before ANG-01f).
     """
     require_pool_setup(tournament)
+    if tournament.group_size:
+        raise ValidationError(NO_TIERS_MESSAGE)
     entry = _pool_entry_or_404(tournament, player_id)
     update_fields = []
     if form.cleaned_data.get("tier") is not None:

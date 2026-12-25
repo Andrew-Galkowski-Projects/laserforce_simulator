@@ -9,6 +9,7 @@ from .models import (
     Tournament,
     TournamentParticipant,
     TournamentPlayerEntry,
+    TournamentSubGroup,
 )
 
 # Register your models here.
@@ -109,4 +110,10 @@ class BracketNodeAdmin(admin.ModelAdmin):
 
 @admin.register(TournamentPlayerEntry)
 class TournamentPlayerEntryAdmin(admin.ModelAdmin):
-    list_display = ("tournament", "player", "tier", "drawn_team")
+    list_display = ("tournament", "player", "tier", "drawn_team", "sub_group")
+
+
+@admin.register(TournamentSubGroup)
+class TournamentSubGroupAdmin(admin.ModelAdmin):
+    list_display = ("tournament", "name", "is_drawn")
+    raw_id_fields = ("side_teams",)

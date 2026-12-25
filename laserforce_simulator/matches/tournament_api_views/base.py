@@ -41,6 +41,7 @@ from matches.tournament_api_views.create import CreateActionsMixin
 from matches.tournament_api_views.draw import DrawActionsMixin
 from matches.tournament_api_views.play import PlayActionsMixin
 from matches.tournament_api_views.setup import SetupActionsMixin
+from matches.tournament_api_views.sub_groups import SubGroupActionsMixin
 from matches.tournament_services.detail import (
     build_tournament_detail,
     pool_entries,
@@ -75,6 +76,7 @@ class TournamentViewSet(
     CreateActionsMixin,
     SetupActionsMixin,
     DrawActionsMixin,
+    SubGroupActionsMixin,
     PlayActionsMixin,
     ListOnlyFilterMixin,
     mixins.ListModelMixin,
@@ -99,7 +101,9 @@ class TournamentViewSet(
             output_field=BooleanField(),
         )
         return owned_queryset(
-            Tournament.objects.select_related("champion", "season_phase__season")
+            Tournament.objects.select_related(
+                "champion", "champion_sub_group", "season_phase__season"
+            )
             .prefetch_related(
                 Prefetch(
                     "season_phases",

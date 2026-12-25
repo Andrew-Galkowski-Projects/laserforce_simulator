@@ -6,7 +6,8 @@ import { PlayNextResult } from '../../api/tournaments.models';
  * the Tournament.
  */
 export function playedMessage(result: PlayNextResult): string {
-  const { node, champion } = result;
+  const { node } = result;
+  const champion = result.champion ?? result.champion_sub_group;
   const label =
     node.bracket_type === 'grand_final'
       ? 'Grand Final'

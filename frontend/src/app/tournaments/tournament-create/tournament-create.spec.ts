@@ -57,6 +57,7 @@ function detail(id: number): TournamentDetail {
     team_assembly: 'preset',
     role_assignment_mode: 'random',
     champion: null,
+    champion_sub_group: null,
     embedded: false,
     season: null,
     final_series_length: 1,
@@ -66,6 +67,7 @@ function detail(id: number): TournamentDetail {
     wb_advancers: 0,
     lb_advancers: 0,
     swiss_rounds: 0,
+    group_matches: 12,
     rr_legs: 2,
     split_pool: '',
     manager: 1,
@@ -79,6 +81,7 @@ function detail(id: number): TournamentDetail {
     swiss_standings: [],
     cut_labels: {},
     rr_crosstable: [],
+    sub_groups: [],
     can_play: false,
   };
 }
@@ -246,6 +249,8 @@ describe('Create Tournament (/tournaments/new)', () => {
         'Round robin',
         'Round robin → Double elimination',
         'Swiss',
+        'Trios',
+        'Duos',
       ]);
       for (const label of SERIES_LABELS) {
         expect(await (await select(label)).getValueText()).toBe('Best of 1');
@@ -397,6 +402,31 @@ describe('Create Tournament (/tournaments/new)', () => {
       }
     });
 
+    it('Trios asks only for the Matches per trio, 1 to 24, 12 first', async () => {
+      await open();
+      expect(await hasField('Matches per trio')).toBe(false);
+      await choose('Bracket format', 'Trios');
+      for (const label of [
+        'Team assembly',
+        'Role assignment',
+        'Select existing teams',
+        'Generate new teams',
+        'Swiss rounds',
+        ...SERIES_LABELS,
+      ]) {
+        expect(await hasField(label)).toBe(false);
+      }
+      expect(await hasField('Matches per trio')).toBe(true);
+      expect(input('group_matches').value).toBe('12');
+      await type('name', 'Trios');
+      await type('group_matches', '25');
+      await submit();
+      expect(text(page())).toContain('Ensure this value is less than or equal to 24.');
+      await choose('Bracket format', 'Swiss');
+      expect(await hasField('Team assembly')).toBe(true);
+      expect(await hasField('Matches per trio')).toBe(false);
+    });
+
     it('Player pool switches the format to RR -> DE, hides teams / generate, shows role mode', async () => {
       await open();
       await choose('Team assembly', 'Player pool draw');
@@ -505,6 +535,19 @@ describe('Create Tournament (/tournaments/new)', () => {
         split_pool: 'halves',
       });
       req.flush({ data: detail(45), meta: {} }, { status: 201, statusText: 'Created' });
+      await stable();
+      releaseTournamentsLoads();
+    });
+
+    it('Duos: the Matches per duo, and nothing about Teams, series or roles', async () => {
+      await open();
+      await type('name', 'Loveland Duos');
+      await choose('Bracket format', 'Duos');
+      await type('group_matches', '9');
+      await submit();
+      const req = createRequest();
+      expect(req.request.body).toEqual({ name: 'Loveland Duos', format: 'duos', group_matches: 9 });
+      req.flush({ data: detail(9), meta: {} });
       await stable();
       releaseTournamentsLoads();
     });

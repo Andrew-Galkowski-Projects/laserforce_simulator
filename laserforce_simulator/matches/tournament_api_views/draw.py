@@ -46,6 +46,7 @@ from matches.tournament_services.draw import (
     require_pool_setup,
     run_draw,
 )
+from matches.tournament_services.sub_groups import draw_sub_groups
 from teams.api_views import roster_import_errors_to_envelope
 from teams.forms import RosterImportForm
 from teams.roster_importer import RosterImportError
@@ -104,10 +105,14 @@ class DrawActionsMixin:
     @action(detail=True, methods=["post"], url_path="draw", url_name="draw")
     def draw(self, request: Request, pk: str | None = None) -> Response:
         """Run (or re-roll) the Draw: 200 with the ``build_tournament_detail``
-        payload. A bad pool size is 400 ``invalid`` with the rule."""
+        payload. A bad pool size is 400 ``invalid`` with the rule. On a Trios /
+        Duos Tournament it makes the Sub-groups instead of Teams."""
         tournament = self._pool_tournament()
         with translate_tournament_errors():
-            run_draw(tournament, user=manager_or_none(request))
+            if tournament.group_size:
+                draw_sub_groups(tournament)
+            else:
+                run_draw(tournament, user=manager_or_none(request))
         return Response(build_tournament_detail(tournament))
 
     @action(
@@ -125,7 +130,8 @@ class DrawActionsMixin:
             plain_form_data(DrawEntryForm, request.data), tournament=tournament
         )
         validate_form_or_raise(form)
-        entry = edit_draw_entry(tournament, int(player_id), form)
+        with translate_tournament_errors():
+            entry = edit_draw_entry(tournament, int(player_id), form)
         return Response(_entries_payload([entry])[0])
 
     @action(

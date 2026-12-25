@@ -1,5 +1,90 @@
 [
  {
+  "key": "syracuse_trios_2026",
+  "name": "Syracuse Trios 2026",
+  "year": 2026,
+  "host": "Syracuse",
+  "format": "trios",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "",
+  "group_matches": 12,
+  "teams": [
+   {
+    "name": "Baden's Overly Optimistic Buddies",
+    "players": [
+     {"name": "Asra", "slot": "", "rating": 51, "preferred_roles": []},
+     {"name": "Brew", "slot": "", "rating": 60, "preferred_roles": []},
+     {"name": "Sslaughtermelon", "slot": "", "rating": 59, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Death By Budder Knife",
+    "players": [
+     {"name": "DeathNuke", "slot": "", "rating": 22, "preferred_roles": []},
+     {"name": "PlayBudderCraft", "slot": "", "rating": 34, "preferred_roles": []},
+     {"name": "RazorWires", "slot": "", "rating": 23, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Fireball Friends",
+    "players": [
+     {"name": "Beanz", "slot": "", "rating": 59, "preferred_roles": []},
+     {"name": "Death Knight", "slot": "", "rating": 57, "preferred_roles": []},
+     {"name": "Evol hate on me", "slot": "", "rating": 55, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Les Missilérables",
+    "players": [
+     {"name": "DiscoStu", "slot": "", "rating": 43, "preferred_roles": []},
+     {"name": "EboMike", "slot": "", "rating": 42, "preferred_roles": []},
+     {"name": "Oddum", "slot": "", "rating": 47, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "ménage à trois",
+    "players": [
+     {"name": "DyscoMonkee", "slot": "", "rating": 50, "preferred_roles": []},
+     {"name": "Jackal", "slot": "", "rating": 57, "preferred_roles": []},
+     {"name": "TheBabe", "slot": "", "rating": 55, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "MVP(eanuts)",
+    "players": [
+     {"name": "Cody'sTinyShirt", "slot": "", "rating": 54, "preferred_roles": []},
+     {"name": "Oguri Cap", "slot": "", "rating": 58, "preferred_roles": []},
+     {"name": "Snufflez", "slot": "", "rating": 60, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Sabo's Fire Wood",
+    "players": [
+     {"name": "Fire-Sword", "slot": "", "rating": 47, "preferred_roles": []},
+     {"name": "Rockwood", "slot": "", "rating": 50, "preferred_roles": []},
+     {"name": "♠♣ⓈⒶⒷⓄ♥♦", "slot": "", "rating": 51, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Still Expendable",
+    "players": [
+     {"name": "Axman", "slot": "", "rating": 42, "preferred_roles": []},
+     {"name": "Dogebuster", "slot": "", "rating": 40, "preferred_roles": []},
+     {"name": "Woz", "slot": "", "rating": 32, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "The Banana Stand",
+    "players": [
+     {"name": "Odin's Fist", "slot": "", "rating": 54, "preferred_roles": []},
+     {"name": "TheEarthIsFlat", "slot": "", "rating": 53, "preferred_roles": []},
+     {"name": "ˢᵖᵃᵃʳʳᵏᶻ", "slot": "", "rating": 58, "preferred_roles": []}
+    ]
+   }
+  ]
+ },
+ {
   "key": "internationals_2026",
   "name": "Internationals 2026",
   "year": 2026,
@@ -639,6 +724,131 @@
      {"name": "Thunder", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout"]},
      {"name": "Death Knight", "slot": "medic", "rating": 56, "preferred_roles": ["medic"]},
      {"name": "Odin's Fist", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "loveland_duos_2023",
+  "name": "Loveland Duos 2023",
+  "year": 2023,
+  "host": "Loveland",
+  "format": "duos",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "",
+  "group_matches": 9,
+  "teams": [
+   {
+    "name": "Aur naur Asra / MorningStar",
+    "players": [
+     {"name": "Asra", "slot": "", "rating": 47, "preferred_roles": []},
+     {"name": "MorningStar", "slot": "", "rating": 48, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "DudeBromanEsq / Maniac",
+    "players": [
+     {"name": "DudeBromanEsq", "slot": "", "rating": 44, "preferred_roles": []},
+     {"name": "Maniac", "slot": "", "rating": 42, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "DyscoMonkee / Oddum",
+    "players": [
+     {"name": "DyscoMonkee", "slot": "", "rating": 50, "preferred_roles": []},
+     {"name": "Oddum", "slot": "", "rating": 45, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Judoku / Mr Jo Gangles",
+    "players": [
+     {"name": "Judoku", "slot": "", "rating": 42, "preferred_roles": []},
+     {"name": "TheEarthIsFlat", "slot": "", "rating": 53, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Kodama / Death Knight",
+    "players": [
+     {"name": "Death Knight", "slot": "", "rating": 57, "preferred_roles": []},
+     {"name": "Kodama", "slot": "", "rating": 57, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Loki / Bromatized",
+    "players": [
+     {"name": "Bromatized", "slot": "", "rating": 51, "preferred_roles": []},
+     {"name": "Loki", "slot": "", "rating": 49, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Morange!!! / [HyHo]El Diablo",
+    "players": [
+     {"name": "[HyHo]El Diablo", "slot": "", "rating": 44, "preferred_roles": []},
+     {"name": "Morange!!!", "slot": "", "rating": 46, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Mr.mischief / G H O 5 T",
+    "players": [
+     {"name": "G H O 5 T", "slot": "", "rating": 58, "preferred_roles": []},
+     {"name": "Mr.mischief", "slot": "", "rating": 56, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Nιƙα ツ / Rockwood",
+    "players": [
+     {"name": "Nιƙα ツ", "slot": "", "rating": 45, "preferred_roles": []},
+     {"name": "Rockwood", "slot": "", "rating": 47, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Odin's Fist / Thunder",
+    "players": [
+     {"name": "Odin's Fist", "slot": "", "rating": 54, "preferred_roles": []},
+     {"name": "Thunder", "slot": "", "rating": 55, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Poopies / RaidenGL",
+    "players": [
+     {"name": "Poopies", "slot": "", "rating": 44, "preferred_roles": []},
+     {"name": "RaidenGL", "slot": "", "rating": 37, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "@s1mply0k / Oguri Cap",
+    "players": [
+     {"name": "@s1mply0k", "slot": "", "rating": 56, "preferred_roles": []},
+     {"name": "Oguri Cap", "slot": "", "rating": 58, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "SgtTucker / AshVD",
+    "players": [
+     {"name": "AshVD", "slot": "", "rating": 54, "preferred_roles": []},
+     {"name": "SgtTucker", "slot": "", "rating": 53, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Soy Boy / Sweets",
+    "players": [
+     {"name": "Nolandooo", "slot": "", "rating": 48, "preferred_roles": []},
+     {"name": "Soy Boy", "slot": "", "rating": 49, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "Sslaughtermelon / Snufflez",
+    "players": [
+     {"name": "Snufflez", "slot": "", "rating": 61, "preferred_roles": []},
+     {"name": "Sslaughtermelon", "slot": "", "rating": 61, "preferred_roles": []}
+    ]
+   },
+   {
+    "name": "The Gracken / Minette",
+    "players": [
+     {"name": "Minette", "slot": "", "rating": 35, "preferred_roles": []},
+     {"name": "The Gracken", "slot": "", "rating": 34, "preferred_roles": []}
     ]
    }
   ]

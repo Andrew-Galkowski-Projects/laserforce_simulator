@@ -1,5 +1,5 @@
 // Tournament detail fixtures. Imported only by *.spec.ts files.
-import { TournamentDetail } from '../../api/tournaments.models';
+import { SubGroupRow, TournamentDetail } from '../../api/tournaments.models';
 
 /**
  * A `build_tournament_detail` payload: a sandbox preset single-elimination Tournament in setup
@@ -15,6 +15,7 @@ export function tournamentDetail(overrides: Partial<TournamentDetail> = {}): Tou
     team_assembly: 'preset',
     role_assignment_mode: 'random',
     champion: null,
+    champion_sub_group: null,
     embedded: false,
     season: null,
     final_series_length: 1,
@@ -24,6 +25,7 @@ export function tournamentDetail(overrides: Partial<TournamentDetail> = {}): Tou
     wb_advancers: 0,
     lb_advancers: 0,
     swiss_rounds: 0,
+    group_matches: 12,
     rr_legs: 2,
     split_pool: '',
     manager: 1,
@@ -40,7 +42,30 @@ export function tournamentDetail(overrides: Partial<TournamentDetail> = {}): Tou
     swiss_standings: [],
     cut_labels: {},
     rr_crosstable: [],
+    sub_groups: [],
     can_play: false,
+    ...overrides,
+  };
+}
+
+/** A `_sub_group_payload` row: an unplayed, drawn trio of two named Players unless overridden. */
+export function subGroupRow(
+  id: number,
+  name: string,
+  overrides: Partial<SubGroupRow> = {},
+): SubGroupRow {
+  return {
+    sub_group: { id, name },
+    is_drawn: true,
+    rank: 1,
+    matches_played: 0,
+    wins: 0,
+    losses: 0,
+    match_points: 0,
+    round_wins: 0,
+    total_score: 0,
+    average_mvp: null,
+    players: [],
     ...overrides,
   };
 }

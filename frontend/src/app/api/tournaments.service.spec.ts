@@ -27,6 +27,7 @@ const TOURNAMENT: Tournament = {
   team_assembly: 'preset',
   role_assignment_mode: 'random',
   champion: null,
+  champion_sub_group: null,
   embedded: false,
   season: null,
   final_series_length: 1,
@@ -36,6 +37,7 @@ const TOURNAMENT: Tournament = {
   wb_advancers: 0,
   lb_advancers: 0,
   swiss_rounds: 0,
+  group_matches: 12,
   rr_legs: 2,
   split_pool: '',
   manager: 1,
@@ -51,6 +53,7 @@ const DETAIL: TournamentDetail = {
   stage: 'setup',
   cut_labels: {},
   rr_crosstable: [],
+  sub_groups: [],
   can_play: false,
   pool_size: 0,
   is_drawn: false,
@@ -75,6 +78,7 @@ const PLAYED: PlayNextResult = {
   match_ids: [70],
   state: 'active',
   champion: null,
+  champion_sub_group: null,
 };
 
 const JOB_REF: PlayJobRef = {
@@ -95,6 +99,7 @@ const ENTRY: PoolEntry = {
   player: { id: 25, name: 'Ace', team: { id: 3, name: 'Red Raiders' } },
   tier: null,
   drawn_team: null,
+  sub_group: null,
 };
 
 const META = { page: 1, page_size: 20, count: 1, total_pages: 1 };
@@ -333,6 +338,18 @@ describe('TournamentsService', () => {
     expect(req.request.method).toBe('POST');
     req.flush({ data: { ...DETAIL, is_drawn: true }, meta: {} });
     expect((await result).is_drawn).toBe(true);
+  });
+
+  it('adds a trio with POST tournaments/{id}/sub-groups/ and {player_ids, name}', () => {
+    tournaments.addSubGroup(4, [21, 22, 23], 'FBF').subscribe();
+    const req = http.expectOne(`${BASE}/tournaments/4/sub-groups/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ player_ids: [21, 22, 23], name: 'FBF' });
+  });
+
+  it('splits a trio up with DELETE tournaments/{id}/sub-groups/{subGroupId}/', () => {
+    tournaments.removeSubGroup(4, 7).subscribe();
+    expect(http.expectOne(`${BASE}/tournaments/4/sub-groups/7/`).request.method).toBe('DELETE');
   });
 
   it('sets a drawn Tier with PATCH tournaments/{id}/draw/entries/{playerId}/ and {tier}', async () => {

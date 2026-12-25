@@ -1,0 +1,87 @@
+// The Trios / Duos setup: `--lf-*` tokens only, no colour literals.
+@use '../../../shared/alerts';
+
+.sub-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  h3 {
+    margin: 0;
+    font-family: var(--lf-font-heading);
+    font-size: 1.1rem;
+  }
+}
+
+.sub-groups__alert {
+  @include alerts.error;
+  flex-basis: 100%;
+}
+
+.sub-groups__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+
+  mat-form-field {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  button {
+    margin-top: 0.5rem;
+  }
+}
+
+.sub-groups__draw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+
+  p {
+    flex: 1 1 16rem;
+    margin: 0;
+    color: var(--lf-text-muted);
+    font-size: 0.875rem;
+  }
+}
+
+// Side by side while there is room, stacked on a narrow content area.
+.sub-groups__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--lf-border);
+    border-radius: var(--lf-radius);
+    background: var(--lf-surface);
+  }
+
+  button {
+    flex: none;
+  }
+}
+
+.sub-groups__group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  span {
+    color: var(--lf-text-muted);
+    font-size: 0.875rem;
+  }
+}

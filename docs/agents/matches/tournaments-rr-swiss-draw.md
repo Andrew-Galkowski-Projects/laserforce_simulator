@@ -731,8 +731,8 @@ normal round). **NEW [ADR-0022](../../adr/0022-random-draw-player-pool-tournamen
 records the tier-balanced draw + per-Round dynamic roles + relaxed draw-team roster
 ownership; **no new GLOSSARY.md term** beyond the already-finalised **Player pool /
 Drawn-team membership / Random Draw / Tier / Role assignment mode** terms (GLOSSARY.md
-carries them — do not edit). Duos / Trios + a `TournamentSubGroup` model are
-**DEFERRED to LG-02x-2**. Seam contract:
+carries them — do not edit). Duos / Trios are
+LG-02x-2: [`tournaments-trios-duos.md`](tournaments-trios-duos.md). Seam contract:
 [`.claude/worktrees/lg-02x-1-seam-contract.md`](../../../.claude/worktrees/lg-02x-1-seam-contract.md).
 
 **Two NEW `Tournament` fields (LOCKED) — `matches/models.py`.**
@@ -947,7 +947,7 @@ Calibration re-baseline** (no simulation mechanics change — only which Player 
 each role slot). **Players are referenced, not reassigned** — `Player.team` stays put;
 ownership lives on `TournamentPlayerEntry`; a Player may be on draw teams across
 different Tournaments but **never two in the same Tournament** (the
-`unique(tournament, player)` constraint). **Scope-out (DEFERRED to LG-02x-2):** Duos /
+`unique(tournament, player)` constraint). **Scope-out (built later, LG-02x-2):** Duos /
 Trios player pairs/triples on 6v6 teams, the `TournamentSubGroup` model, and
 per-subgroup stat tracking — this slice is **single-Player pool only**.
 
@@ -1037,11 +1037,11 @@ sections above; where they differ, this section is right. Migration: `0072_tourn
   `cell[lower id][higher id]`, 2 and 4 in the mirror cell, and an odd last leg shows in both. Every
   cell has the keys `leg1` to `leg4`. It no longer re-derives the schedule.
 - **Tournament templates:** `matches/tournament_templates.py` reads `matches/data/tournament_templates.json`
-  (13 events, 98 Teams; built by `scripts/lfstats_import/tournament_templates.py`, see
+  (15 events; built by `scripts/lfstats_import/tournament_templates.py`, see
   `docs/lfstats-import.md`; also listed in `desktop/laserforce.spec`).
   `create_tournament_from_template` makes new Teams and Players each time. A taken Team name gets
   the year (`Brisbane 2015`), then `#2`. A Player's stats are drawn around their event rating
   (`_STAT_STD_DEV` 8), and age, height and home site stay blank, because these are real people.
 - **Not modelled:** Internationals 2018 (a 10-Match stepladder) and Nationals 2016 (an irregular second
-  round) don't fit a format; LFstats has no games for Nationals 2013. Trios and duos events need
-  LG-02x-2.
+  round) don't fit a format; LFstats has no games for Nationals 2013. The Trios and
+  Duos events are in [`tournaments-trios-duos.md`](tournaments-trios-duos.md).

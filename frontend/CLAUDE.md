@@ -243,10 +243,12 @@ src/
                           that emits `changed` to reload it). Sections: participant-import
                           (preset, setup, sandbox: Import Participants CSV), tournament-pool
                           (Player pool: the table, add / generate / import cards, Remove; ANG-06-13b:
-                          Draw / Re-roll, Drawn Teams + Set tier), tournament-setup (ANG-06-13b:
+                          Draw / Re-roll, Drawn Teams + Set tier; LG-02x-2: tournament-sub-groups/ for
+                          Trios / Duos), tournament-setup (ANG-06-13b:
                           Seeding, Lock & Build Bracket), tournament-play (Play Next + played-message,
                           Play All polling) and tournament-results (per-format layout; bracket/,
-                          node-card/, crosstable/, standings-table/, round-names.ts); pool-size.ts
+                          node-card/, crosstable/, standings-table/, sub-group-standings/, round-names.ts);
+                          sub-groups.ts (groupSize); pool-size.ts
                           (poolSizeInvalid); testing/ (detail-fixtures, pool-fixtures incl. releasePoolLoads,
                           tournaments-loads: releaseTournamentsLoads, specs only)
     leagues/              ANG-06-14, leagues.routes.ts (LEAGUES_ROUTES): /leagues (league-list:

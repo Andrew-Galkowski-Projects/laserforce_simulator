@@ -24,6 +24,8 @@ import {
 } from '../../shared/form-errors';
 import { injectNotify } from '../../shared/notify';
 import { poolSizeInvalid } from '../pool-size';
+import { groupNoun, groupSize } from '../sub-groups';
+import { TournamentSubGroups } from './tournament-sub-groups/tournament-sub-groups';
 
 /** What the section loads for: the Tournament, and whether the add-existing picker is shown. */
 interface LoadKey {
@@ -50,6 +52,7 @@ interface LoadKey {
     MatSelect,
     ReactiveFormsModule,
     RouterLink,
+    TournamentSubGroups,
   ],
   templateUrl: './tournament-pool.html',
   styleUrl: './tournament-pool.scss',
@@ -66,7 +69,13 @@ export class TournamentPool {
   /** Emitted after every successful write, so the host reloads the detail. */
   readonly changed = output<void>();
 
-  protected readonly sizeInvalid = computed(() => poolSizeInvalid(this.detail().pool_size));
+  /** Trios / Duos: the pool makes trios / duos, not Teams. */
+  protected readonly grouped = computed(() => groupSize(this.detail().format) > 0);
+  protected readonly noun = computed(() => groupNoun(this.detail().format));
+
+  protected readonly sizeInvalid = computed(
+    () => !this.grouped() && poolSizeInvalid(this.detail().pool_size),
+  );
 
   /** Pool controls (the cards and Remove): in setup, and not run by a League. */
   protected readonly editable = computed(
@@ -307,7 +316,7 @@ export class TournamentPool {
   }
 
   /** After a successful write: the snackbar, the pool reload and the host's detail reload. */
-  private wrote(message: string): void {
+  protected wrote(message: string): void {
     this.notify(message);
     this.reloads.next();
     this.changed.emit();

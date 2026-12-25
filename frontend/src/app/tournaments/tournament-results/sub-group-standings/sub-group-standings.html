@@ -1,0 +1,72 @@
+<div class="sub-group-standings">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Rank</th>
+        <th scope="col">{{ heading() }}</th>
+        <th scope="col" title="Matches played">MP</th>
+        <th scope="col" title="Match wins">W</th>
+        <th scope="col">L</th>
+        <th scope="col" title="Match score: +2 per round won, +2 for winning the match">
+          Match Pts
+        </th>
+        <th scope="col" title="Rounds won">RW</th>
+        <th scope="col" [title]="'The ' + noun() + '’s own points'">Score</th>
+        <th scope="col" title="Average MVP per player per round">MVP</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.sub_group.id) {
+        <tr>
+          <td>{{ row.rank }}</td>
+          <td class="sub-group-standings__name">{{ row.sub_group.name }}</td>
+          <td>{{ row.matches_played }}</td>
+          <td>{{ row.wins }}</td>
+          <td>{{ row.losses }}</td>
+          <td>{{ row.match_points }}</td>
+          <td>{{ row.round_wins }}</td>
+          <td>{{ row.total_score | number }}</td>
+          <td>{{ row.average_mvp === null ? '—' : (row.average_mvp | number: '1.1-1') }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (players().length > 0) {
+  <h3>Players</h3>
+  <div class="sub-group-standings">
+    <table class="sub-group-standings__players">
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">Player</th>
+          <th scope="col">{{ heading() }}</th>
+          <th scope="col">Rounds</th>
+          <th scope="col">Avg score</th>
+          <th scope="col">Avg MVP</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (member of players(); track member.player.id) {
+          <tr>
+            <td>{{ $index + 1 }}</td>
+            <td class="sub-group-standings__name">
+              @if (member.player.team; as team) {
+                <a [routerLink]="['/teams', team.id, 'players', member.player.id]">{{
+                  member.player.name
+                }}</a>
+              } @else {
+                {{ member.player.name }}
+              }
+            </td>
+            <td class="sub-group-standings__name">{{ member.group.name }}</td>
+            <td>{{ member.rounds_played }}</td>
+            <td>{{ member.average_score | number: '1.0-0' }}</td>
+            <td>{{ member.average_mvp | number: '1.1-1' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

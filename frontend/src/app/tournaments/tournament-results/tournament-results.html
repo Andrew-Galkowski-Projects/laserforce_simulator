@@ -8,6 +8,28 @@
   }
 </ng-template>
 
+<ng-template #groupPlay>
+  @if (groupPlayRounds().length > 0) {
+    <section class="tournament-results__section">
+      <h2>Standings</h2>
+      <app-sub-group-standings [rows]="d.sub_groups" [noun]="groupNoun(d.format)" />
+    </section>
+    <section class="tournament-results__section">
+      <h2>Matches</h2>
+      @for (round of groupPlayRounds(); track round.bracket_round) {
+        <div class="tournament-results__swiss-round">
+          <h3>Round {{ round.bracket_round }}</h3>
+          <div class="tournament-results__cards">
+            @for (node of round.nodes; track node.position) {
+              <app-node-card [node]="node" />
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+</ng-template>
+
 @switch (d.format) {
   @case ('single_elimination') {
     @if (winnersRounds().length > 0) {
@@ -51,6 +73,12 @@
         <app-standings-table [rows]="d.swiss_standings" />
       </section>
     }
+  }
+  @case ('trios') {
+    <ng-container *ngTemplateOutlet="groupPlay" />
+  }
+  @case ('duos') {
+    <ng-container *ngTemplateOutlet="groupPlay" />
   }
   @default {
     <!-- round_robin and round_robin_double_elim -->

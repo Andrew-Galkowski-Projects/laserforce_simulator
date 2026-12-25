@@ -7,7 +7,13 @@ import { JobStatus } from './batch.models';
 
 /** `Tournament.FORMAT_CHOICES` keys. */
 export type TournamentFormat =
-  'single_elimination' | 'double_elimination' | 'round_robin' | 'round_robin_double_elim' | 'swiss';
+  | 'single_elimination'
+  | 'double_elimination'
+  | 'round_robin'
+  | 'round_robin_double_elim'
+  | 'swiss'
+  | 'trios'
+  | 'duos';
 
 /** `Tournament.STATE_CHOICES` keys. */
 export type TournamentState = 'setup' | 'active' | 'completed';
@@ -52,6 +58,12 @@ export interface SeasonRef {
   name: string;
 }
 
+/** `{id, name}`: a trio or duo (`sub_group_ref`). */
+export interface SubGroupRef {
+  id: number;
+  name: string;
+}
+
 /** `tournament_fields`: a row of `GET tournaments/`, and the top of the detail. */
 export interface Tournament {
   id: number;
@@ -63,6 +75,8 @@ export interface Tournament {
   team_assembly: TeamAssembly;
   role_assignment_mode: RoleAssignmentMode;
   champion: TeamRef | null;
+  /** The winning trio / duo of a Trios / Duos Tournament, whose `champion` stays null. */
+  champion_sub_group: SubGroupRef | null;
   /** True for an in-League Tournament, whose `season` is then set. */
   embedded: boolean;
   season: SeasonRef | null;
@@ -75,6 +89,8 @@ export interface Tournament {
   lb_advancers: number;
   /** 0 = auto until lock. */
   swiss_rounds: number;
+  /** Trios / Duos only: Matches per trio / duo, rounded up at lock; the default 12 elsewhere. */
+  group_matches: number;
   /** The two round-robin formats only; the default 2 elsewhere. */
   rr_legs: RoundRobinLegs;
   split_pool: SplitPool;
@@ -91,7 +107,8 @@ export interface TournamentParticipant {
 }
 
 /** `BracketNode.bracket_type`: the payload's bracket groups, in render order. */
-export type BracketType = 'round_robin' | 'swiss' | 'winners' | 'losers' | 'grand_final';
+export type BracketType =
+  'round_robin' | 'swiss' | 'group_play' | 'winners' | 'losers' | 'grand_final';
 
 /** One played Match of a node's Series: the 6-point Match score from slot A / B. */
 export interface BracketGame {
@@ -178,6 +195,33 @@ export interface CrosstableRow {
   cells: (CrosstableCell | null)[];
 }
 
+/** One Player of a `SubGroupRow`; the averages are per Round, null before any. */
+export interface SubGroupPlayer {
+  player: PlayerRef;
+  rounds_played: number;
+  average_score: number | null;
+  average_mvp: number | null;
+}
+
+/** A trio's / duo's line of the Trios / Duos table (`_sub_group_payload`). */
+export interface SubGroupRow {
+  sub_group: SubGroupRef;
+  /** Made by the draw, so a re-draw replaces it. */
+  is_drawn: boolean;
+  rank: number;
+  matches_played: number;
+  wins: number;
+  losses: number;
+  /** The 6-point Match score, summed. */
+  match_points: number;
+  round_wins: number;
+  /** Its own Players' points only, not their partners'. */
+  total_score: number;
+  /** Per Player per Round. */
+  average_mvp: number | null;
+  players: SubGroupPlayer[];
+}
+
 /**
  * `build_tournament_detail`: `GET tournaments/{id}/`, the create, participant-import, seeds, lock
  * and draw responses.
@@ -198,6 +242,8 @@ export interface TournamentDetail extends Tournament {
   cut_labels: Record<string, CutLabel>;
   /** Round robin and RR->DE with 2+ Teams, else `[]`. */
   rr_crosstable: CrosstableRow[];
+  /** Trios / Duos only, best first (all zeros before play), else `[]`. */
+  sub_groups: SubGroupRow[];
   /** Active, with a Match ready to play. */
   can_play: boolean;
 }
@@ -209,6 +255,8 @@ export interface PlayNextResult {
   state: TournamentState;
   /** Set when this node ended the Tournament. */
   champion: TeamRef | null;
+  /** The same, for Trios / Duos. */
+  champion_sub_group: SubGroupRef | null;
 }
 
 /** `POST tournaments/{id}/play-all/`: the background run to poll. */
@@ -232,6 +280,8 @@ export interface PoolEntry {
   player: PlayerRef;
   tier: number | null;
   drawn_team: TeamRef | null;
+  /** Trios / Duos: the Player's trio / duo. */
+  sub_group: SubGroupRef | null;
 }
 
 /**
@@ -250,6 +300,7 @@ export interface TournamentCreateInput {
   rr_legs?: RoundRobinLegs;
   split_pool?: SplitPool;
   swiss_rounds?: number;
+  group_matches?: number;
   role_assignment_mode?: RoleAssignmentMode;
   final_series_length?: SeriesLength;
   semifinal_series_length?: SeriesLength;

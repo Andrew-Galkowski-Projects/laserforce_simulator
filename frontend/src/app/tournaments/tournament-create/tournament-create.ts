@@ -24,6 +24,7 @@ import {
 import { TournamentsService } from '../../api/tournaments.service';
 import { apiMessage } from '../../shared/api-message';
 import { GENERIC_ERROR_MESSAGE, applyApiErrors, clearServerErrors } from '../../shared/form-errors';
+import { groupNoun, groupSize } from '../sub-groups';
 import { PastEvent } from './past-event/past-event';
 
 interface Choice<T> {
@@ -38,6 +39,8 @@ const FORMAT_CHOICES: readonly Choice<TournamentFormat>[] = [
   { value: 'round_robin', label: 'Round robin' },
   { value: 'round_robin_double_elim', label: 'Round robin → Double elimination' },
   { value: 'swiss', label: 'Swiss' },
+  { value: 'trios', label: 'Trios' },
+  { value: 'duos', label: 'Duos' },
 ];
 
 /** `Tournament.TEAM_ASSEMBLY_CHOICES`, in select order. */
@@ -101,8 +104,13 @@ const MIN_GENERATED_PLAYERS = 6;
 
 /** Which optional fields are shown: `tournamentCreateToggle` / `...AssemblyToggle`'s rules. */
 interface Visible {
-  /** Teams, Generate new teams and Players per generated team (Role assignment when false). */
+  /** Teams, Generate new teams and Players per generated team. */
   preset: boolean;
+  /** Team assembly: every format but Trios and Duos, which always use a pool. */
+  assembly: boolean;
+  roleMode: boolean;
+  /** Matches per trio / duo. */
+  groupMatches: boolean;
   swissRounds: boolean;
   rrdeCombo: boolean;
   /** Round robins and Split pool. */
@@ -112,12 +120,16 @@ interface Visible {
 
 /** The one show / hide rule: the template and the control enable / disable both read it. */
 function visibleFields(format: TournamentFormat, assembly: TeamAssembly): Visible {
+  const groups = groupSize(format) > 0;
   return {
-    preset: assembly === 'preset',
+    preset: !groups && assembly === 'preset',
+    assembly: !groups,
+    roleMode: !groups && assembly === 'player_pool',
+    groupMatches: groups,
     swissRounds: format === 'swiss',
     rrdeCombo: format === 'round_robin_double_elim',
     poolPlay: format === 'round_robin' || format === 'round_robin_double_elim',
-    series: format !== 'round_robin' && format !== 'swiss',
+    series: !groups && format !== 'round_robin' && format !== 'swiss',
   };
 }
 
@@ -174,6 +186,7 @@ export class TournamentCreate {
     role_assignment_mode: ['random' as RoleAssignmentMode],
     format: ['single_elimination' as TournamentFormat],
     swiss_rounds: new FormControl<number | null>(0),
+    group_matches: new FormControl<number | null>(12),
     rrde_combo: ['4/0' as TournamentCombo],
     rr_legs: [2 as RoundRobinLegs],
     split_pool: ['' as SplitPool],
@@ -195,7 +208,11 @@ export class TournamentCreate {
   protected readonly showRrdeCombo = computed(() => this.visible().rrdeCombo);
   protected readonly showPoolPlay = computed(() => this.visible().poolPlay);
   protected readonly showSeries = computed(() => this.visible().series);
-  protected readonly playerPool = computed(() => !this.visible().preset);
+  protected readonly showPreset = computed(() => this.visible().preset);
+  protected readonly showAssembly = computed(() => this.visible().assembly);
+  protected readonly showRoleMode = computed(() => this.visible().roleMode);
+  protected readonly showGroupMatches = computed(() => this.visible().groupMatches);
+  protected readonly groupNoun = computed(() => groupNoun(this.format()));
 
   /** The valid-roster Teams by name; null until loaded. */
   protected readonly teams = signal<TeamListItem[] | null>(null);
@@ -232,7 +249,9 @@ export class TournamentCreate {
         this.toggle('teams', visible.preset);
         this.toggle('generate_count', visible.preset);
         this.toggle('generate_ppt', visible.preset);
-        this.toggle('role_assignment_mode', !visible.preset);
+        this.toggle('team_assembly', visible.assembly);
+        this.toggle('role_assignment_mode', visible.roleMode);
+        this.toggle('group_matches', visible.groupMatches);
         this.toggle('swiss_rounds', visible.swissRounds);
         this.toggle('rrde_combo', visible.rrdeCombo);
         this.toggle('rr_legs', visible.poolPlay);

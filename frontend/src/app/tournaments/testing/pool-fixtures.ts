@@ -13,7 +13,13 @@ export function poolEntry(
   overrides: Partial<PoolEntry> = {},
   team: { id: number; name: string } | null = { id: 40, name: 'Free Agents' },
 ): PoolEntry {
-  return { player: { id, name, team }, tier: null, drawn_team: null, ...overrides };
+  return {
+    player: { id, name, team },
+    tier: null,
+    drawn_team: null,
+    sub_group: null,
+    ...overrides,
+  };
 }
 
 /** A `GET players/` row for the add-existing picker. */
