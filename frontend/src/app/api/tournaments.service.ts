@@ -88,9 +88,22 @@ export class TournamentsService {
     return this.api.post<TournamentDetail>(`tournaments/${id}/lock/`, {});
   }
 
-  /** Draw (or re-roll) the Player pool into Teams. A bad pool size is a 400 `invalid`. */
+  /** Draw (or re-roll) the Player pool into Teams, or into trios / duos. A bad pool size is a 400 `invalid`. */
   draw(id: number): Observable<TournamentDetail> {
     return this.api.post<TournamentDetail>(`tournaments/${id}/draw/`, {});
+  }
+
+  /** Trios / Duos: put pool Players together. Without a `name` the server joins theirs. */
+  addSubGroup(id: number, playerIds: number[], name: string): Observable<TournamentDetail> {
+    return this.api.post<TournamentDetail>(`tournaments/${id}/sub-groups/`, {
+      player_ids: playerIds,
+      name,
+    });
+  }
+
+  /** Split a trio / duo up; its Players stay in the pool. */
+  removeSubGroup(id: number, subGroupId: number): Observable<void> {
+    return this.api.delete(`tournaments/${id}/sub-groups/${subGroupId}/`);
   }
 
   /** Set a drawn Player's Tier (1-6). */

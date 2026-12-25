@@ -7,13 +7,14 @@ calls :func:`create_tournament_from_template`.
 from __future__ import annotations
 
 import random
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django import forms
 from django.db import transaction
 
-from matches.models import Tournament
+from matches.models import Tournament, TournamentPlayerEntry
 from matches.tournament_services.create import add_preset_participants, rrde_advancers
+from matches.tournament_services.sub_groups import add_sub_group
 from matches.tournament_templates import (
     TemplateTeam,
     TournamentTemplate,
@@ -50,7 +51,8 @@ def create_tournament_from_template(
     template: TournamentTemplate, *, user: "AbstractBaseUser | None"
 ) -> Tournament:
     """A new Tournament in ``setup`` with the event's format, and new Teams and
-    Players named after its own, all stamped with ``user``."""
+    Players named after its own, all stamped with ``user``. A trio / duo gets a
+    Team of its own Players too, and is registered as a Sub-group."""
     manager = user if user is not None and user.is_authenticated else None
     wb_advancers, lb_advancers = (
         rrde_advancers(template.rrde_combo) if template.rrde_combo else (0, 0)
@@ -63,14 +65,31 @@ def create_tournament_from_template(
         wb_advancers=wb_advancers,
         lb_advancers=lb_advancers,
         manager=manager,
+        **_sub_group_fields(template),
     )
     rng = random.Random()
     teams = [
         _create_team(team, template.year, rng=rng, manager=manager)
         for team in template.teams
     ]
-    add_preset_participants(tournament, teams)
+    if not template.group_matches:
+        add_preset_participants(tournament, teams)
+        return tournament
+    for source, team in zip(template.teams, teams):
+        players = list(team.players.order_by("id"))
+        TournamentPlayerEntry.objects.bulk_create(
+            TournamentPlayerEntry(tournament=tournament, player=player)
+            for player in players
+        )
+        add_sub_group(tournament, players, name=source.name)
     return tournament
+
+
+def _sub_group_fields(template: TournamentTemplate) -> dict[str, Any]:
+    """The extra fields of a Trios / Duos event (LG-02x-2)."""
+    if not template.group_matches:
+        return {}
+    return {"team_assembly": "player_pool", "group_matches": template.group_matches}
 
 
 def _create_team(

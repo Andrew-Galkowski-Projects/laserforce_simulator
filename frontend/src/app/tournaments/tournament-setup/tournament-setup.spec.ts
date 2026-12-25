@@ -252,6 +252,21 @@ describe('Tournament setup (Tournament detail)', () => {
       },
     );
 
+    it('schedules Matches, not a Bracket, for a Trios Tournament', async () => {
+      const trios = preset({ format: 'trios', team_assembly: 'player_pool', participants: [] });
+      await open(trios);
+      releasePoolLoads();
+      button('Lock & Schedule Matches').click();
+      await stable();
+      expect(text(dialog())).not.toContain('Bracket');
+      button('Lock', dialog()).click();
+      await stable();
+      http.expectOne(LOCK_URL).flush({ data: trios, meta: {} });
+      await stable();
+      expect(await snackMessage()).toBe('Matches scheduled.');
+      http.match(() => true);
+    });
+
     it('POSTs lock on confirm, notifies "Bracket locked." and reloads the detail', async () => {
       await open();
       button(LOCK).click();

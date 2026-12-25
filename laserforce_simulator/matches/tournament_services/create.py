@@ -19,6 +19,7 @@ from django.db import transaction
 
 from matches.bracket import default_seed_order
 from matches.forms import _valid_owned_teams
+from matches.group_play import GROUP_SIZES
 from matches.models import Tournament, TournamentParticipant
 from matches.tournament_services.seeding import mean_ratings_by_team
 from teams.constants import PLAYER_NAMES, TEAM_NAMES
@@ -47,6 +48,11 @@ _DEFAULT_RRDE_COMBO = "4/0"
 # ``RRDE_COMBOS``: a Season phase needs a fixed count.
 EVERY_TEAM_COMBO = "all"
 _POOL_PLAY_FORMATS = ("round_robin", "round_robin_double_elim")
+
+# LG-02x-2 -- Matches per trio / duo: what Syracuse Trios 2026 played, and a cap
+# that keeps the schedule search quick.
+DEFAULT_GROUP_MATCHES = 12
+MAX_GROUP_MATCHES = 24
 
 _SERIES_LENGTH_CHOICES = ((1, "Best of 1"), (3, "Best of 3"), (5, "Best of 5"))
 SERIES_LENGTH_FIELDS: tuple[str, ...] = (
@@ -77,7 +83,8 @@ def _series_length_field() -> forms.TypedChoiceField:
 
 
 class TournamentCreateForm(forms.Form):
-    """The strict create Form: all five formats, preset or Player-pool draw.
+    """The strict create Form: every format, preset or Player-pool draw (always
+    a pool for Trios and Duos).
 
     ``teams`` offers only the requester's own and Unmanaged regular Teams with
     a valid Roster, so another Account's Team (or an incomplete one) is an
@@ -108,6 +115,9 @@ class TournamentCreateForm(forms.Form):
     split_pool = forms.ChoiceField(
         choices=Tournament.SPLIT_POOL_CHOICES, required=False
     )
+    group_matches = forms.IntegerField(
+        min_value=1, max_value=MAX_GROUP_MATCHES, required=False
+    )
     swiss_rounds = forms.IntegerField(min_value=0, required=False)
     role_assignment_mode = forms.ChoiceField(
         choices=Tournament.ROLE_ASSIGNMENT_CHOICES, required=False
@@ -133,7 +143,14 @@ class TournamentCreateForm(forms.Form):
         return self.cleaned_data["format"] or "single_elimination"
 
     def clean_team_assembly(self) -> str:
-        return self.cleaned_data["team_assembly"] or "preset"
+        value = self.cleaned_data["team_assembly"]
+        if self.cleaned_data.get("format") not in GROUP_SIZES:
+            return value or "preset"
+        if value == "preset":
+            raise forms.ValidationError(
+                "Trios and Duos are made from a player pool.", code="invalid"
+            )
+        return "player_pool"
 
     def clean_role_assignment_mode(self) -> str:
         return self.cleaned_data["role_assignment_mode"] or "random"
@@ -147,6 +164,9 @@ class TournamentCreateForm(forms.Form):
     def clean_generate_ppt(self) -> int:
         value = self.cleaned_data["generate_ppt"]
         return _MIN_GENERATED_PLAYERS if value is None else value
+
+    def clean_group_matches(self) -> int:
+        return self.cleaned_data["group_matches"] or DEFAULT_GROUP_MATCHES
 
     def clean_swiss_rounds(self) -> int:
         return self.cleaned_data["swiss_rounds"] or 0
@@ -201,6 +221,7 @@ def create_tournament(
         wb_advancers=wb_advancers,
         lb_advancers=lb_advancers,
         swiss_rounds=data["swiss_rounds"],
+        group_matches=data["group_matches"],
         team_assembly=data["team_assembly"],
         role_assignment_mode=data["role_assignment_mode"],
         manager=manager,

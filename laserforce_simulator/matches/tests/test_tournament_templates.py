@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from django.test import SimpleTestCase
 
+from matches.group_play import GROUP_SIZES, even_match_count
 from matches.models import Tournament
 from matches.tests.league_api_fixtures import LeagueApiTestCase
 from matches.tournament_services.create import TournamentCreateForm
@@ -20,6 +21,8 @@ class ShippedTemplatesTests(SimpleTestCase):
     def test_every_team_can_field_a_full_roster(self) -> None:
         roles = {role for role, _ in ROLE_CHOICES}
         for template in tournament_templates():
+            if template.group_matches:
+                continue
             self.assertGreaterEqual(len(template.teams), 4, template.key)
             names = [team.name for team in template.teams]
             self.assertEqual(len(names), len(set(names)), template.key)
@@ -33,6 +36,17 @@ class ShippedTemplatesTests(SimpleTestCase):
                         self.assertTrue(player.name)
                         self.assertTrue(0 <= player.rating <= 100)
                         self.assertTrue(set(player.preferred_roles) <= roles)
+
+    def test_trios_and_duos_have_whole_groups_and_an_even_schedule(self) -> None:
+        events = {t.format: t for t in tournament_templates() if t.group_matches}
+        self.assertEqual(set(events), set(GROUP_SIZES))
+        for fmt, template in events.items():
+            size = GROUP_SIZES[fmt]
+            self.assertEqual({len(team.players) for team in template.teams}, {size})
+            self.assertEqual(
+                even_match_count(len(template.teams), size, template.group_matches),
+                template.group_matches,
+            )
 
     def test_formats_are_ones_the_create_form_offers(self) -> None:
         fields = TournamentCreateForm.base_fields
@@ -65,6 +79,10 @@ class ShippedTemplatesTests(SimpleTestCase):
         self.assertEqual(
             by_key["nationals_2012"], "6 teams: triple round robin, no finals."
         )
+        self.assertEqual(
+            by_key["syracuse_trios_2026"],
+            "9 trios with rotating partners, 12 matches each, no finals.",
+        )
 
 
 class TournamentTemplateApiTests(LeagueApiTestCase):
@@ -79,7 +97,7 @@ class TournamentTemplateApiTests(LeagueApiTestCase):
         self.assertEqual(
             set(rows[0]), {"key", "name", "year", "host", "description", "team_names"}
         )
-        self.assertEqual(len(rows[0]["team_names"]), 10)
+        self.assertEqual(len(rows[0]["team_names"]), 9)
 
     def test_create_returns_the_detail_of_a_ready_tournament(self) -> None:
         data = self._create()
@@ -95,6 +113,23 @@ class TournamentTemplateApiTests(LeagueApiTestCase):
         locked = self.ok(self.api.post(f"/api/tournaments/{data['id']}/lock/"))
         self.assertEqual(locked["state"], "active")
         self.assertTrue(locked["can_play"])
+
+    def test_a_trios_event_is_ready_to_lock(self) -> None:
+        data = self._create("syracuse_trios_2026")
+        self.assertEqual((data["format"], data["group_matches"]), ("trios", 12))
+        self.assertEqual((data["pool_size"], data["participants"]), (27, []))
+        groups = {
+            row["sub_group"]["name"]: {p["player"]["name"] for p in row["players"]}
+            for row in data["sub_groups"]
+        }
+        self.assertEqual(len(groups), 9)
+        self.assertEqual(
+            groups["Fireball Friends"], {"Beanz", "Death Knight", "Evol hate on me"}
+        )
+        self.assertFalse(any(row["is_drawn"] for row in data["sub_groups"]))
+        locked = self.ok(self.api.post(f"/api/tournaments/{data['id']}/lock/"))
+        nodes = [n for r in locked["brackets"][0]["rounds"] for n in r["nodes"]]
+        self.assertEqual(len(nodes), 27)
 
     def test_teams_carry_the_real_roster(self) -> None:
         data = self._create()
@@ -145,7 +180,12 @@ class TournamentTemplateApiTests(LeagueApiTestCase):
         for template in tournament_templates():
             with self.subTest(template=template.key):
                 tournament = create_tournament_from_template(template, user=self.user_a)
-                self.assertEqual(tournament.participants.count(), len(template.teams))
+                field = (
+                    tournament.sub_groups
+                    if template.group_matches
+                    else tournament.participants
+                )
+                self.assertEqual(field.count(), len(template.teams))
 
     def test_unknown_or_missing_template_is_a_field_error(self) -> None:
         for body, code in (

@@ -17,6 +17,7 @@ import {
   clearServerErrors,
 } from '../../shared/form-errors';
 import { injectNotify } from '../../shared/notify';
+import { groupSize } from '../sub-groups';
 
 /** A seed input's control name: `seed_<team id>`, as the Django form names it. */
 const seedKey = (teamId: number): string => `seed_${teamId}`;
@@ -26,6 +27,15 @@ const LOCK_DIALOG: ConfirmDialogData = {
   message:
     'Locking builds the Bracket and starts the Tournament. The Seeding and the Player pool ' +
     'can no longer be changed.',
+  confirm: 'Lock',
+};
+
+/** Trios / Duos: the lock schedules every Match; there is no Bracket. */
+const GROUP_LOCK_DIALOG: ConfirmDialogData = {
+  title: 'Lock & Schedule Matches',
+  message:
+    'Locking schedules every Match and starts the Tournament. The Player pool and the ' +
+    'groups cannot be changed after that.',
   confirm: 'Lock',
 };
 
@@ -105,6 +115,10 @@ export class TournamentSetup {
     });
   }
 
+  private readonly grouped = computed(() => groupSize(this.detail().format) > 0);
+  protected readonly lockDialog = computed(() =>
+    this.grouped() ? GROUP_LOCK_DIALOG : LOCK_DIALOG,
+  );
   protected readonly locking = signal(false);
   protected readonly lockError = signal<string | null>(null);
 
@@ -112,7 +126,7 @@ export class TournamentSetup {
   protected lock(): void {
     if (this.locking()) return;
     this.dialog
-      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data: LOCK_DIALOG })
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, { data: this.lockDialog() })
       .afterClosed()
       .pipe(filter((yes) => yes === true))
       .subscribe(() => this.sendLock());
@@ -124,7 +138,7 @@ export class TournamentSetup {
     this.tournaments.lock(this.detail().id).subscribe({
       next: () => {
         this.locking.set(false);
-        this.notify('Bracket locked.');
+        this.notify(this.grouped() ? 'Matches scheduled.' : 'Bracket locked.');
         this.changed.emit();
       },
       error: (error: unknown) => {

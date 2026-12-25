@@ -29,6 +29,7 @@ from .models import (
     _node_to_dict,
     count_series_wins,
 )
+from .tournament_groups import build_group_role_hook, complete_group_play_if_finished
 
 
 def _team_tier_map(tournament: Tournament, team) -> dict[int, int]:
@@ -137,7 +138,11 @@ def play_specific_node(
     # Player-pool draw tournaments re-assign drawn-Team role slots every Round via a
     # before_round_hook; the preset path stays byte-identical (no hook).
     if tournament.team_assembly == "player_pool":
-        hook = _build_role_hook(tournament)
+        hook = (
+            build_group_role_hook(node)
+            if tournament.group_size
+            else _build_role_hook(tournament)
+        )
         match = BatchSimulator().simulate_match(
             node.team_a,
             node.team_b,
@@ -215,6 +220,12 @@ def play_specific_node(
     # (or crown) only when the CURRENT round's last node resolves.
     if node.bracket_type == "swiss":
         tournament.advance_swiss_if_round_finished()
+        return node
+
+    # 7c. LG-02x-2 (Trios / Duos) — no Advancement either: crown the table
+    # leader once every Match is played.
+    if node.bracket_type == "group_play":
+        complete_group_play_if_finished(tournament)
         return node
 
     # 8. Flatten the bracket (LG-02c widens select_related to loser_advances_to).

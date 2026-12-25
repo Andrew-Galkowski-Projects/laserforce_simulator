@@ -18,7 +18,7 @@ from rest_framework.response import Response
 
 from matches.api_refs import team_ref
 from matches.tournament_api_views.errors import translate_tournament_errors
-from matches.tournament_services.detail import node_payload, node_view
+from matches.tournament_services.detail import node_payload, node_view, sub_group_ref
 from matches.tournament_services.play import (
     PlayedNode,
     build_play_status,
@@ -31,7 +31,7 @@ if TYPE_CHECKING:
 
 
 def _played_node_payload(played: PlayedNode) -> dict:
-    """``{node, match_ids, state, champion}`` for a play-next result."""
+    """``{node, match_ids, state, champion, champion_sub_group}`` for a play-next result."""
     node = played.node
     return {
         "node": {
@@ -43,6 +43,7 @@ def _played_node_payload(played: PlayedNode) -> dict:
         "match_ids": played.match_ids,
         "state": played.state,
         "champion": team_ref(played.champion) if played.champion else None,
+        "champion_sub_group": sub_group_ref(played.champion_sub_group),
     }
 
 

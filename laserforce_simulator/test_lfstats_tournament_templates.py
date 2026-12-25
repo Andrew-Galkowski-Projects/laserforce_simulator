@@ -141,3 +141,21 @@ class BuildTemplateTests(TestCase):
         template = tt.build_template(self.event, [], [_game(red, _side("b"))])
         names = [p["name"] for p in template["teams"][1]["players"]]
         self.assertEqual(len(set(names)), 6)
+
+    def test_a_trio_has_no_slots_roles_or_mercenaries(self) -> None:
+        event = tt.Event("trios", "T", 2026, "Here", "trios", 2, group_matches=12)
+        trio = {
+            "name": " Reds ",
+            "players": [
+                {"ipl_id": f"#r{i}", "callsign": f"r{i}", "is_mercenary": i == 3}
+                for i in (2, 0, 1, 3)
+            ],
+        }
+        games = [_game(_side("r"), _side("b"))]
+        template = tt.build_template(event, [trio], games)
+        self.assertEqual((template["group_matches"], template["rrde_combo"]), (12, ""))
+        (team,) = template["teams"]
+        self.assertEqual(team["name"], "Reds")
+        self.assertEqual([p["name"] for p in team["players"]], ["r0", "r1", "r2"])
+        self.assertEqual({p["slot"] for p in team["players"]}, {""})
+        self.assertEqual([p["preferred_roles"] for p in team["players"]], [[], [], []])

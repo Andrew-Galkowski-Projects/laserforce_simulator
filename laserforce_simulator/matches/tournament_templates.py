@@ -28,7 +28,7 @@ _SPLITS = {
 @dataclass(frozen=True)
 class TemplatePlayer:
     name: str
-    slot: str  # one of ``SLOTS``; "" on the bench
+    slot: str  # one of ``SLOTS``; "" on the bench or in a trio / duo
     rating: int  # 0-100, 50 = an average player at that event
     preferred_roles: list[str]
 
@@ -52,10 +52,17 @@ class TournamentTemplate:
     split_pool: str
     rrde_combo: str
     teams: tuple[TemplateTeam, ...]
+    # Trios / Duos only: Matches per trio / duo (``teams`` are then the trios).
+    group_matches: int = 0
 
     @property
     def description(self) -> str:
         """How the event ran, in one sentence."""
+        if self.group_matches:
+            return (
+                f"{len(self.teams)} {self.format} with rotating partners, "
+                f"{self.group_matches} matches each, no finals."
+            )
         parts = [f"{len(self.teams)} teams: {_LEGS[self.rr_legs]}"]
         if self.split_pool:
             parts.append(f"then a split pool ({_SPLITS[self.split_pool]})")

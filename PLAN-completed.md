@@ -915,7 +915,7 @@ through its own grilling session before implementation.
 **Status: DONE — all Part-1 sandbox formats shipped.** Single-elimination, bulk
 intake + async play-all, best-of-N Series, per-round Series escalation,
 double-elimination / round-robin / RR→DE / Swiss, and the Random Draw player
-pool. The deferred LG-02x-2 (Duos / Trios) slice stays in [`PLAN.md`](PLAN.md).
+pool. LG-02x-2 (Trios / Duos) shipped later.
 See [ADR-0019](docs/adr/0019-tournament-bracket-model.md) for the persisted
 standalone-sandbox model decision; the LG-02 grill (2026-06-02) split the work
 into Part 1 (sandbox) and Part 2 (in-League composer).
@@ -1472,6 +1472,13 @@ into Part 1 (sandbox) and Part 2 (in-League composer).
     ORDER, DOM ids, **never** exact simulated point totals. See
     [ADR-0021](docs/adr/0021-double-elimination-bracket.md) Consequences for the "new
     format = new enum value + reused/new pure seam" precedent this slice extends again.
+- **LG-02x-2 · [DONE] Trios and Duos.** Shipped 2026-12-25. Trios and duos are registered by
+  hand or drawn from the Player pool. Two trios (or three duos) make a side with other partners
+  every Match, everyone plays every Role, and the points table decides the winner, with no finals.
+  The plan had them fixed on one drawn Team; the real events rotate partners, so
+  [ADR-0052](docs/adr/0052-trios-and-duos-rotate-partners.md) replaces that. Syracuse Trios 2026 and
+  Loveland Duos 2023 are past events. Detail:
+  [`tournaments-trios-duos.md`](docs/agents/matches/tournaments-trios-duos.md).
 - **LG-02x-1 · [DONE] Random Draw player pool.** A format with **no pre-set teams**:
   a pool of individual players registers, the system runs a **deterministic
   tier-balanced draw** into teams, and roles are assigned dynamically each game Round;

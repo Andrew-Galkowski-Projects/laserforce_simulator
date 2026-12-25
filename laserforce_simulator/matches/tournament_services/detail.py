@@ -18,9 +18,11 @@ from matches.models import (
     BracketNode,
     Tournament,
     TournamentPlayerEntry,
+    TournamentSubGroup,
     count_series_wins,
 )
 from matches.standings import match_score
+from matches.tournament_groups import SubGroupRow, sub_group_standings
 
 # The three elimination sub-brackets the detail tree always renders, in order.
 _ELIM_BRACKET_TYPES: tuple[str, ...] = ("winners", "losers", "grand_final")
@@ -339,6 +341,7 @@ def _can_play(tournament: Tournament, next_node: BracketNode | None) -> bool:
 _PAYLOAD_BRACKET_TYPES: tuple[str, ...] = (
     "round_robin",
     "swiss",
+    "group_play",
     "winners",
     "losers",
     "grand_final",
@@ -353,12 +356,14 @@ def node_payload(node_view: dict) -> dict:
     """A :func:`node_view` dict as refs: the one node payload shared by the
     Tournament detail API, play-next and the League playoffs API
     (``bracket_payload``)."""
+    unseeded = node_view["bracket_type"] == "group_play"
     return {
         "position": node_view["position"],
         "team_a": _team_ref_or_none(node_view["team_a"]),
         "team_b": _team_ref_or_none(node_view["team_b"]),
-        "seed_a": node_view["seed_a"],
-        "seed_b": node_view["seed_b"],
+        # A trios / duos side has no Seeding (its seeds only settle a tie).
+        "seed_a": None if unseeded else node_view["seed_a"],
+        "seed_b": None if unseeded else node_view["seed_b"],
         "is_bye": node_view["is_bye"],
         "wins_a": node_view["wins_a"],
         "wins_b": node_view["wins_b"],
@@ -427,6 +432,43 @@ def _crosstable_payload(crosstable: list) -> list[dict]:
     ]
 
 
+def sub_group_ref(sub_group: TournamentSubGroup | None) -> dict | None:
+    """``{"id", "name"}`` for a trio / duo, or None."""
+    if sub_group is None:
+        return None
+    return {"id": sub_group.id, "name": sub_group.name}
+
+
+def _sub_group_payload(row: SubGroupRow) -> dict:
+    """One Trios / Duos table row; ``mvp`` is per Player per Round, a Player's
+    ``average_score`` and ``average_mvp`` per Round (null before any)."""
+
+    def per_round(total: float, rounds: int) -> float | None:
+        return round(total / rounds, 2) if rounds else None
+
+    return {
+        "sub_group": sub_group_ref(row.sub_group),
+        "is_drawn": row.sub_group.is_drawn,
+        "rank": row.rank,
+        "matches_played": row.matches_played,
+        "wins": row.wins,
+        "losses": row.losses,
+        "match_points": row.points,
+        "round_wins": row.round_wins,
+        "total_score": row.total_score,
+        "average_mvp": per_round(row.mvp, sum(p.rounds for p in row.players)),
+        "players": [
+            {
+                "player": player_ref(p.player),
+                "rounds_played": p.rounds,
+                "average_score": per_round(p.points, p.rounds),
+                "average_mvp": per_round(p.mvp, p.rounds),
+            }
+            for p in row.players
+        ],
+    }
+
+
 def _embedded(tournament: Tournament) -> bool:
     """The list queryset's ``annotated_embedded`` when present, else
     :func:`is_embedded` (a lone instance, e.g. the detail)."""
@@ -469,6 +511,7 @@ def tournament_fields(tournament: Tournament) -> dict:
             if tournament.champion_id is not None
             else None
         ),
+        "champion_sub_group": sub_group_ref(tournament.champion_sub_group),
         "embedded": _embedded(tournament),
         "season": _season(tournament),
         "final_series_length": tournament.final_series_length,
@@ -478,6 +521,7 @@ def tournament_fields(tournament: Tournament) -> dict:
         "wb_advancers": tournament.wb_advancers,
         "lb_advancers": tournament.lb_advancers,
         "swiss_rounds": tournament.swiss_rounds,
+        "group_matches": tournament.group_matches,
         "rr_legs": tournament.rr_legs,
         "split_pool": tournament.split_pool,
         "manager": tournament.manager_id,
@@ -493,7 +537,8 @@ def build_tournament_detail(tournament: Tournament) -> dict:
     seed), ``brackets``, ``rr_standings``, ``swiss_standings``, ``stage``,
     ``cut_labels`` (``{team_id (str): "wb" | "lb" | "out"}``, RR->DE seeding
     stage only), ``pool_size``, ``is_drawn``, ``rr_crosstable`` (the
-    :func:`_build_rr_crosstable` grid as refs, ``[]`` outside RR / RR->DE)
+    :func:`_build_rr_crosstable` grid as refs, ``[]`` outside RR / RR->DE),
+    ``sub_groups`` (the Trios / Duos table, best first, ``[]`` otherwise)
     and ``can_play`` (active with a playable node).
     """
     participants = list(tournament.participants.select_related("team").order_by("seed"))
@@ -531,6 +576,12 @@ def build_tournament_detail(tournament: Tournament) -> dict:
         "pool_size": entries.count(),
         "is_drawn": entries.filter(drawn_team__isnull=False).exists(),
         "rr_crosstable": rr_crosstable,
+        "sub_groups": [
+            _sub_group_payload(row)
+            for row in (
+                sub_group_standings(tournament) if tournament.group_size else []
+            )
+        ],
         # ``next_node`` itself is not sent.
         "can_play": _can_play(tournament, tournament.find_next_playable_node()),
     }
@@ -540,12 +591,13 @@ def pool_entries(tournament: Tournament) -> QuerySet[TournamentPlayerEntry]:
     """The Tournament's Player-pool entries by tier then Player, with the
     Player (and their Team) and drawn Team joined."""
     return tournament.player_entries.select_related(
-        "player__team", "drawn_team"
+        "player__team", "drawn_team", "sub_group"
     ).order_by("tier", "player_id")
 
 
 def pool_entry_payload(entry: TournamentPlayerEntry) -> dict:
-    """One pool entry: ``{player: player_ref, tier, drawn_team: team_ref | None}``
+    """One pool entry: ``{player: player_ref, tier, drawn_team: team_ref | None,
+    sub_group: sub_group_ref | None}``
     (the ``pool/`` GET row and every pool-write response)."""
     return {
         "player": player_ref(entry.player),
@@ -553,4 +605,5 @@ def pool_entry_payload(entry: TournamentPlayerEntry) -> dict:
         "drawn_team": (
             team_ref(entry.drawn_team) if entry.drawn_team_id is not None else None
         ),
+        "sub_group": sub_group_ref(entry.sub_group),
     }

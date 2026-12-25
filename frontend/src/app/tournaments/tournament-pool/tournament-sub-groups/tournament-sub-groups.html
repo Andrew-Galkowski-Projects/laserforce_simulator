@@ -1,0 +1,74 @@
+<section class="sub-groups">
+  <h3>{{ noun() === 'trio' ? 'Trios' : 'Duos' }} ({{ groups().length }})</h3>
+  @if (error(); as message) {
+    <p class="sub-groups__alert" role="alert">{{ message }}</p>
+  }
+
+  <form class="sub-groups__form" [formGroup]="form" (ngSubmit)="register()" novalidate>
+    @for (message of formErrors(); track $index) {
+      <p class="sub-groups__alert" role="alert">{{ message }}</p>
+    }
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Put {{ size() }} players together</mat-label>
+      <mat-select formControlName="player_ids" multiple>
+        @for (player of free(); track player.id) {
+          <mat-option [value]="player.id">{{ player.name }}</mat-option>
+        }
+      </mat-select>
+      @if (form.controls.player_ids.getError('server'); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ noun() === 'trio' ? 'Trio' : 'Duo' }} name</mat-label>
+      <input matInput name="name" formControlName="name" maxlength="60" />
+      <mat-hint>Optional</mat-hint>
+      @if (form.controls.name.getError('server'); as message) {
+        <mat-error>{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <button
+      mat-stroked-button
+      type="submit"
+      [disabled]="busy() || form.controls.player_ids.value.length === 0"
+    >
+      Add {{ noun() }}
+    </button>
+  </form>
+
+  <div class="sub-groups__draw">
+    <button mat-flat-button type="button" [disabled]="busy() || !canDraw()" (click)="draw()">
+      {{ hasDrawn() ? 'Redraw' : 'Draw' }} {{ noun() }}s
+    </button>
+    <p>
+      The draw balances everyone you haven't put together yourself. It needs a multiple of
+      {{ size() }} players, and at least {{ fewest() }} {{ noun() }}s in all.
+    </p>
+  </div>
+
+  @if (groups().length > 0) {
+    <ul class="sub-groups__list">
+      @for (row of groups(); track row.sub_group.id) {
+        <li>
+          <div class="sub-groups__group">
+            <strong>{{ row.sub_group.name }}</strong>
+            <span>
+              @for (member of row.players; track member.player.id) {
+                {{ member.player.name }}{{ $last ? '' : ', ' }}
+              }
+            </span>
+          </div>
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-label]="'Split up ' + row.sub_group.name"
+            (click)="split(row)"
+          >
+            Split up
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

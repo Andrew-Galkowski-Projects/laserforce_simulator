@@ -951,9 +951,9 @@ Found while tracing how the sim uses each stat. Not yet acted on.
 
 ## Tournament templates (LG-02x-3)
 
-`laserforce_simulator/matches/data/tournament_templates.json` holds 13 past events: Nationals 2012,
+`laserforce_simulator/matches/data/tournament_templates.json` holds 15 past events: Nationals 2012,
 Internationals 2014, 2015, 2017, 2019, 2023, 2024, 2025 and 2026, WCT 2022, ECT 2025, Europe
-Championship 2026 and Loveland Random Draw 2026.
+Championship 2026, Loveland Random Draw 2026, Syracuse Trios 2026 and Loveland Duos 2023.
 
 - **Rebuild:** `python scripts/lfstats_import/tournament_templates.py <lfstats_dir> <out.json>`.
   `<lfstats_dir>` holds saved connector answers (`comp/<slug>.json`, `games/<slug>.json`; the script's
@@ -961,6 +961,10 @@ Championship 2026 and Loveland Random Draw 2026.
   `laserforce_simulator/test_lfstats_tournament_templates.py`.
 - **Format:** read from each event's schedule and written by hand in `EVENTS`. Every real match was
   two games, so it is one app Match. All the finals were double elimination, best of 1.
+- **Trios and duos (LG-02x-2):** the trio's or duo's members are its Players, all of them, with no
+  positions, and `group_matches` is how many matches each played. Loveland Duos 2023 mixed one-game
+  and two-game matches, so its 9 is its 18 to 20 games in two-Round Matches. Its three finals games are
+  left out.
 - **Games used:** the latest 100 games of each event at most (one connector page).
 - **Starters:** the six Players with the most games in the six positions. Mercenaries only fill a
   Team that has fewer than six members.

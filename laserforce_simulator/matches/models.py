@@ -3050,6 +3050,10 @@ class Tournament(models.Model):
         ("round_robin", "Round robin"),
         ("round_robin_double_elim", "Round robin → Double elimination"),
         ("swiss", "Swiss"),
+        # LG-02x-2 — Sub-groups of 3 / 2 Players with rotating partners. Not
+        # offered to a Season phase (TOURNAMENT_FORMAT_CHOICES).
+        ("trios", "Trios"),
+        ("duos", "Duos"),
     )
     STATE_CHOICES = (
         ("setup", "Setup"),  # participants chosen, Seeding editable, bracket NOT built
@@ -3071,6 +3075,15 @@ class Tournament(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="tournaments_won",
+    )
+    # LG-02x-2 — the winning Sub-group of a Trios / Duos Tournament, whose
+    # ``champion`` Team stays NULL (its sides are only together for one Match).
+    champion_sub_group = models.ForeignKey(
+        "matches.TournamentSubGroup",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
     )
     # CONF-02 — regional-playoff linkage (ADR-0035). Both NULL for a sandbox
     # Tournament AND for the Season-wide bracket of a 0/1-Conference Season
@@ -3172,6 +3185,9 @@ class Tournament(models.Model):
     split_pool = models.CharField(
         max_length=16, choices=SPLIT_POOL_CHOICES, blank=True, default=""
     )
+    # LG-02x-2 — Trios / Duos: Matches per Sub-group. Raised at lock to the next
+    # number the field can play equally often, and written back (frozen).
+    group_matches = models.PositiveSmallIntegerField(default=12)
     # LG-02x-1 (Random Draw) — an ORTHOGONAL team-assembly axis (NOT a new
     # ``format``). ``preset`` (default) is byte-unchanged: participants are
     # chosen Teams. ``player_pool`` (a **Player-pool draw**; ANG-01f renamed it
@@ -3232,6 +3248,13 @@ class Tournament(models.Model):
         """True iff state != 'setup' (Seeding can no longer be edited)."""
         return self.state != "setup"
 
+    @property
+    def group_size(self) -> int:
+        """Players per Sub-group: 3 for Trios, 2 for Duos, 0 for any other format."""
+        from .group_play import GROUP_SIZES
+
+        return GROUP_SIZES.get(self.format, 0)
+
     @transaction.atomic
     def lock_and_build(self, *, minimum: int = 4) -> None:
         """setup -> active.
@@ -3263,6 +3286,11 @@ class Tournament(models.Model):
 
         if self.state != "setup":
             raise ValidationError("Tournament can only be locked from setup state.")
+        if self.group_size:
+            from .tournament_groups import build_group_play
+
+            build_group_play(self)
+            return
         participants = list(self.participants.all())
         if len(participants) < minimum:
             # Message text unchanged even when ``minimum != 4`` (CONF-04) —
@@ -3990,6 +4018,7 @@ class BracketNode(models.Model):
             ("grand_final", "Grand final"),
             ("round_robin", "Round robin"),
             ("swiss", "Swiss"),
+            ("group_play", "Group play"),  # LG-02x-2 — Trios / Duos
         ),
         default="winners",
     )
@@ -4059,6 +4088,35 @@ class SeriesMatch(models.Model):
         return f"{self.node} game {self.game_number}"
 
 
+class TournamentSubGroup(models.Model):
+    """LG-02x-2 — a trio or duo: Players who stay together for a whole Trios /
+    Duos Tournament and are ranked as one.
+
+    Its Players are the ``TournamentPlayerEntry`` rows pointing at it. Every
+    Match it plays is on a side Team shared with other Sub-groups.
+    """
+
+    tournament = models.ForeignKey(
+        "matches.Tournament", on_delete=models.CASCADE, related_name="sub_groups"
+    )
+    name = models.CharField(max_length=60)
+    # Made by the draw: a re-draw replaces it. A registered one is kept.
+    is_drawn = models.BooleanField(default=False)
+    # The ``is_draw_team`` Teams it plays on, one per set of partners.
+    side_teams = models.ManyToManyField("teams.Team", related_name="sub_groups")
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tournament", "name"], name="uniq_tournament_sub_group_name"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.tournament.name} :: {self.name}"
+
+
 class TournamentPlayerEntry(models.Model):
     """LG-02x-1 — a Player's registration in a Random-Draw Tournament's pool,
     AND the durable record of the draw result.
@@ -4088,6 +4146,14 @@ class TournamentPlayerEntry(models.Model):
         null=True,
         blank=True,
         related_name="drawn_player_entries",
+    )
+    # LG-02x-2 — the Player's trio / duo; ``tier`` and ``drawn_team`` stay NULL.
+    sub_group = models.ForeignKey(
+        "matches.TournamentSubGroup",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="entries",
     )
 
     class Meta:

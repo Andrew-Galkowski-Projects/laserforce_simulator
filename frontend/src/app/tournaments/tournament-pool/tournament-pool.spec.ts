@@ -19,7 +19,7 @@ import { PoolEntry, TournamentDetail } from '../../api/tournaments.models';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { User } from '../../auth/user';
-import { tournamentDetail } from '../testing/detail-fixtures';
+import { subGroupRow, tournamentDetail } from '../testing/detail-fixtures';
 import { poolEntry, poolPage, poolPlayer, releasePoolLoads } from '../testing/pool-fixtures';
 
 const BASE = environment.apiBaseUrl;
@@ -1162,5 +1162,121 @@ describe('Tournament Player Pool (Tournament detail)', () => {
         ).toBe(2);
       },
     );
+  });
+
+  describe('a Trios pool', () => {
+    const SUB_GROUPS_URL = `${BASE}/tournaments/5/sub-groups/`;
+    const trios = (overrides: Partial<TournamentDetail> = {}): TournamentDetail =>
+      poolTournament({ format: 'trios', format_label: 'Trios', ...overrides });
+    const FBF = { id: 7, name: 'FBF' };
+    const ACE = poolEntry(21, 'Ace', { sub_group: FBF });
+
+    it('shows the trio of each Player, and no size warning, Tiers or drawn Teams', async () => {
+      await openWith(trios({ pool_size: 2 }), [ACE, poolEntry(22, 'Bea')]);
+      const heads = [...(section()?.querySelectorAll('.tournament-pool__table th') ?? [])];
+      expect(heads.slice(0, 2).map((th) => text(th))).toEqual(['Player', 'Trio']);
+      expect(rows().map((row) => cells(row).slice(0, 2))).toEqual([
+        ['Ace', 'FBF'],
+        ['Bea', '—'],
+      ]);
+      expect(text(section())).not.toContain('divisible by 6');
+      expect(text(page())).not.toContain('No participants');
+    });
+
+    it('puts the picked Players together, offering only the loose ones', async () => {
+      const pool = [ACE, poolEntry(24, 'Dee'), poolEntry(22, 'Bea'), poolEntry(23, 'Cy')];
+      await openWith(trios({ pool_size: 4 }), pool);
+      expect(button('Add trio').disabled).toBe(true);
+      const select = await (await field('Put 3 players together')).getControl(MatSelectHarness);
+      await select?.open();
+      const options = (await select?.getOptions()) ?? [];
+      expect(await Promise.all(options.map((o) => o.getText()))).toEqual(['Bea', 'Cy', 'Dee']);
+      for (const option of options) await option.click();
+      await select?.close();
+      const name = section()?.querySelector<HTMLInputElement>(
+        'app-tournament-sub-groups input[name="name"]',
+      ) as HTMLInputElement;
+      name.value = 'BCD';
+      name.dispatchEvent(new Event('input'));
+      await stable();
+      button('Add trio').click();
+      const req = http.expectOne(SUB_GROUPS_URL);
+      expect(req.request.body).toEqual({ player_ids: [22, 23, 24], name: 'BCD' });
+      const after = trios({ pool_size: 4, sub_groups: [subGroupRow(8, 'BCD')] });
+      req.flush({ data: after, meta: {} });
+      await stable();
+      await answerReload(after, pool);
+      expect(await snackMessage()).toBe('Added the trio.');
+      expect(text(section())).toContain('Trios (1)');
+    });
+
+    it('shows a refused trio on its field', async () => {
+      await openWith(trios({ pool_size: 1 }), [poolEntry(22, 'Bea')]);
+      const select = await (await field('Put 3 players together')).getControl(MatSelectHarness);
+      await select?.clickOptions({ text: 'Bea' });
+      await select?.close();
+      button('Add trio').click();
+      http.expectOne(SUB_GROUPS_URL).flush(
+        {
+          errors: [{ code: 'wrong_size', message: 'Pick exactly 3 players.', field: 'player_ids' }],
+          meta: {},
+        },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await stable();
+      expect(text(section())).toContain('Pick exactly 3 players.');
+    });
+
+    // Three registered by hand: 12 Players make four trios (one Match), 9 make only three.
+    it.each([
+      [0, 0, true],
+      [9, 0, true],
+      [12, 0, false],
+      [13, 0, true],
+      [12, 3, false],
+      [12, 4, true],
+    ])('a pool of %i with %i registered trios: Draw disabled is %s', async (size, made, off) => {
+      const groups = Array.from({ length: made }, (_, i) =>
+        subGroupRow(i + 1, `T${i}`, { is_drawn: false }),
+      );
+      await openWith(trios({ pool_size: size, sub_groups: groups }));
+      expect(button('Draw trios').disabled).toBe(off);
+    });
+
+    it('redraws the trios', async () => {
+      const drawn = trios({ pool_size: 12, sub_groups: [subGroupRow(7, 'FBF')] });
+      await openWith(drawn);
+      button('Redraw trios').click();
+      http.expectOne(`${BASE}/tournaments/5/draw/`).flush({ data: drawn, meta: {} });
+      await stable();
+      await answerReload(drawn, []);
+      expect(await snackMessage()).toBe('Drew the trios.');
+    });
+
+    it('splits a trio up at once', async () => {
+      await openWith(trios({ pool_size: 1, sub_groups: [subGroupRow(7, 'FBF')] }), [ACE]);
+      button('Split up').click();
+      const req = http.expectOne(`${SUB_GROUPS_URL}7/`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush(null, { status: 204, statusText: 'No Content' });
+      await stable();
+      await answerReload(trios({ pool_size: 1 }), [poolEntry(21, 'Ace')]);
+      expect(await snackMessage()).toBe('Split up FBF.');
+    });
+
+    it('hides the setup once locked, keeping the table', async () => {
+      await openWith(trios({ state: 'active', pool_size: 1 }), [ACE], null);
+      expect(section()?.querySelector('app-tournament-sub-groups')).toBeNull();
+      expect(rows().map((row) => cells(row))).toEqual([['Ace', 'FBF']]);
+    });
+
+    it('names the winning trio', async () => {
+      await openWith(
+        trios({ state: 'completed', pool_size: 1, champion_sub_group: FBF }),
+        [ACE],
+        null,
+      );
+      expect(text(page())).toContain('Champion: FBF');
+    });
   });
 });

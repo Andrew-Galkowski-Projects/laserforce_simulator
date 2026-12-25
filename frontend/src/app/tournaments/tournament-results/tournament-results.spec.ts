@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TournamentDetail } from '../../api/tournaments.models';
-import { tournamentDetail } from '../testing/detail-fixtures';
+import { subGroupRow, tournamentDetail } from '../testing/detail-fixtures';
 import {
   BLUE,
   RED,
@@ -33,6 +33,87 @@ describe('TournamentResults', () => {
   const columnNames = (el: Element): string[] => all(el, '.bracket__round-name');
 
   const STANDINGS = [standingsRow(), standingsRow({ team_id: BLUE.id, team: BLUE, rank: 2 })];
+
+  describe('trios and duos', () => {
+    const member = (id: number, name: string, mvp: number | null, teamId: number | null = 40) => ({
+      player: { id, name, team: teamId === null ? null : { id: teamId, name: 'Free Agents' } },
+      rounds_played: mvp === null ? 0 : 2,
+      average_score: mvp === null ? null : 6000.4,
+      average_mvp: mvp,
+    });
+    const trios = (overrides: Partial<TournamentDetail> = {}): TournamentDetail =>
+      tournamentDetail({
+        format: 'trios',
+        state: 'active',
+        participants: [],
+        brackets: [
+          bracketGroup('group_play', [
+            { bracket_round: 1, nodes: [bracketNode({ seed_a: null, seed_b: null })] },
+            {
+              bracket_round: 2,
+              nodes: [bracketNode({ position: 0 }), bracketNode({ position: 1 })],
+            },
+          ]),
+        ],
+        sub_groups: [
+          subGroupRow(1, 'FBF', {
+            matches_played: 1,
+            wins: 1,
+            match_points: 6,
+            round_wins: 2,
+            total_score: 36002,
+            average_mvp: 11.25,
+            players: [member(21, 'Ace', 9.5), member(22, 'Bea', 13)],
+          }),
+          subGroupRow(2, 'GAY', { rank: 2, players: [member(23, 'Cy', 12, null)] }),
+          subGroupRow(3, 'New', { rank: 3, players: [member(24, 'Dee', null)] }),
+        ],
+        ...overrides,
+      });
+    const bodyRows = (el: Element, table: number): string[][] =>
+      [...el.querySelectorAll('table')[table].querySelectorAll('tbody tr')].map((tr) =>
+        all(tr, 'td'),
+      );
+
+    it('shows the trios in rank order, then every Match by round', async () => {
+      const el = await render(trios());
+      expect(all(el, 'h2')).toEqual(['Standings', 'Matches']);
+      expect(all(el, 'h3')).toEqual(['Players', 'Round 1', 'Round 2']);
+      expect(el.querySelectorAll('app-node-card')).toHaveLength(3);
+      expect(all(el.querySelector('table') as Element, 'th')[1]).toBe('Trio');
+      expect(bodyRows(el, 0).map((cells) => cells.slice(0, 2))).toEqual([
+        ['1', 'FBF'],
+        ['2', 'GAY'],
+        ['3', 'New'],
+      ]);
+      expect(bodyRows(el, 0)[0].slice(2)).toEqual(['1', '1', '0', '6', '2', '36,002', '11.3']);
+      expect(bodyRows(el, 0)[2].at(-1)).toBe('—');
+    });
+
+    it('ranks the Players who played by average MVP, linking those on a Team', async () => {
+      const el = await render(trios());
+      expect(bodyRows(el, 1)).toEqual([
+        ['1', 'Bea', 'FBF', '2', '6,000', '13.0'],
+        ['2', 'Cy', 'GAY', '2', '6,000', '12.0'],
+        ['3', 'Ace', 'FBF', '2', '6,000', '9.5'],
+      ]);
+      const links = [...el.querySelectorAll('app-sub-group-standings a')];
+      expect(links.map((a) => a.getAttribute('href'))).toEqual([
+        '/teams/40/players/22',
+        '/teams/40/players/21',
+      ]);
+    });
+
+    it('calls them duos in a Duos Tournament', async () => {
+      const el = await render(trios({ format: 'duos' }));
+      expect(all(el.querySelector('table') as Element, 'th')[1]).toBe('Duo');
+    });
+
+    it('shows nothing before the Matches are scheduled', async () => {
+      const el = await render(trios({ brackets: [] }));
+      expect(all(el, 'h2')).toEqual([]);
+    });
+  });
 
   describe('single elimination', () => {
     const singleElim = (rounds: number): TournamentDetail =>

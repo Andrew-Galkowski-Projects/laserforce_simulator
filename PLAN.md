@@ -337,21 +337,8 @@ development, not the sim. **Open question:** the other areas' shares, which
 
 Deprioritised to the end of the plan (maintainer decision, 2026-06-04). The
 shared player-pool foundation this builds on — Random Draw (LG-02x-1) — is
-shipped; this is the last remaining LG-02 Part-1 slice, intentionally pushed
-below all other planned work.
+shipped, and so are Trios and Duos (LG-02x-2).
 
-- **LG-02x-2 · [NOT STARTED] Duos / Trios (+ `TournamentSubGroup`) — needs its own
-  grill.** The second player-pool slice, deferred from LG-02x-1. **Duos / Trios** —
-  players register as **pairs / triples** placed on 6v6 teams alongside other groups,
-  with sub-group performance tracked **independently** of the full-team result via a
-  new **`TournamentSubGroup` model** (links players as partners within a specific
-  tournament) + **per-subgroup stat aggregation**. *Why deferred:* LG-02x-1 shipped the
-  single-Player pool (intake + tier-balanced draw + per-Round roles) as the foundation;
-  Duos / Trios add a fundamentally different unit — a *bonded sub-group* that must be
-  kept together by the draw and have its own stat rollup — which the LG-02x-1
-  `TournamentPlayerEntry` (one row per *individual* Player) does not model. Grill the
-  sub-group registration + group-aware draw + per-subgroup-stats domain before building;
-  it composes the LG-02x-1 draw model rather than replacing it.
 - **LG-02 Part2c · [DEFERRED] Mid-season `random_draw` re-draw — own slice.** The only
   remaining Part2c follow-up (the rest of LG-02 is in `PLAN-completed.md`). A pre-selected
   per-League option to **randomize the mid-season tournaments per season**: the
@@ -427,7 +414,7 @@ Angular.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
-**Parked, below everything:** GEN-02 (compute tiers), LG-02x-2 (Duos / Trios) and the LG-02
+**Parked, below everything:** GEN-02 (compute tiers) and the LG-02
 mid-season `random_draw` re-draw. See also
 **Deferred Items** below.
 

@@ -11,6 +11,7 @@ import {
 } from '../../api/tournaments.models';
 import { TournamentsService } from '../../api/tournaments.service';
 import { notFoundOrError } from '../../shared/not-found-or-error';
+import { groupSize } from '../sub-groups';
 import { ParticipantImport } from '../participant-import/participant-import';
 import { TournamentPlay } from '../tournament-play/tournament-play';
 import { TournamentPool } from '../tournament-pool/tournament-pool';
@@ -53,6 +54,7 @@ export class TournamentDetail {
   protected readonly loadError = signal<string | null>(null);
   protected readonly stateLabels = TOURNAMENT_STATE_LABELS;
   protected readonly assemblyLabels = TEAM_ASSEMBLY_LABELS;
+  protected readonly groupSize = groupSize;
 
   private readonly reloads = new Subject<void>();
 

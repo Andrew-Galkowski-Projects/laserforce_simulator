@@ -45,6 +45,7 @@ const PLAYED: PlayNextResult = {
   match_ids: [70],
   state: 'active',
   champion: null,
+  champion_sub_group: null,
 };
 
 const status = (overrides: Partial<PlayJobStatus> = {}): PlayJobStatus => ({

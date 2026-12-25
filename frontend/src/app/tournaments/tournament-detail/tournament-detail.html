@@ -13,17 +13,22 @@
       }
       <span class="tournament-detail__format">{{ t.format_label }}</span>
       <span class="tournament-state" [attr.data-state]="t.state">{{ stateLabels[t.state] }}</span>
-      <span class="tournament-detail__assembly">{{ assemblyLabels[t.team_assembly] }}</span>
+      @if (!groupSize(t.format)) {
+        <span class="tournament-detail__assembly">{{ assemblyLabels[t.team_assembly] }}</span>
+      }
     </div>
     @if (t.state === 'completed' && t.champion; as champion) {
       <p class="tournament-detail__champion">
         Champion: <a [routerLink]="['/teams', champion.id]">{{ champion.name }}</a>
       </p>
     }
+    @if (t.champion_sub_group; as champion) {
+      <p class="tournament-detail__champion">Champion: {{ champion.name }}</p>
+    }
     @if (t.embedded) {
       <p class="tournament-detail__league">In League: {{ t.season?.name }}</p>
     }
-    @if (t.participants.length === 0) {
+    @if (t.participants.length === 0 && !groupSize(t.format)) {
       <p class="tournament-detail__empty">No participants in this tournament.</p>
     }
   </header>
