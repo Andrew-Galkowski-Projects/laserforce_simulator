@@ -94,6 +94,8 @@ export const UNPLAYED_LEG: CrosstableLeg = {
   match_id: null,
 };
 
+export const NO_LEGS = { leg1: null, leg2: null, leg3: null, leg4: null };
+
 /**
  * A two-Team crosstable: Red Raiders' leg 1 against Blue Bolts is played (Match 70), and Blue
  * Bolts' leg 2 against Red Raiders is not.
@@ -102,11 +104,11 @@ export function twoTeamCrosstable(): CrosstableRow[] {
   return [
     {
       team: RED,
-      cells: [null, { opponent_team_id: BLUE.id, leg1: playedLeg(), leg2: null }],
+      cells: [null, { ...NO_LEGS, opponent_team_id: BLUE.id, leg1: playedLeg() }],
     },
     {
       team: BLUE,
-      cells: [{ opponent_team_id: RED.id, leg1: null, leg2: UNPLAYED_LEG }, null],
+      cells: [{ ...NO_LEGS, opponent_team_id: RED.id, leg2: UNPLAYED_LEG }, null],
     },
   ];
 }

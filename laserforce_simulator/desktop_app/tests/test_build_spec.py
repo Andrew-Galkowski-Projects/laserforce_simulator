@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 
 from core.services import _DEFAULT_MAPS
+from matches import tournament_templates as templates_module
 
 REPO = Path(__file__).resolve().parents[3]
 SPEC = REPO / "desktop" / "laserforce.spec"
@@ -84,6 +85,16 @@ def test_the_build_bundles_only_the_two_default_map_images(
         (str(folder / filename), "default_maps") for _name, filename in _DEFAULT_MAPS
     )
     assert all(Path(src).is_file() for src, _dest in maps)
+
+
+def test_the_build_bundles_the_tournament_templates_beside_their_module(
+    monkeypatch: pytest.MonkeyPatch, build_info: Path
+) -> None:
+    # matches.tournament_templates reads data/ next to its own __file__.
+    source = str(templates_module._DATA_FILE)
+    dest = {src: dest for src, dest in _run_spec(monkeypatch)}[source]
+    assert Path(dest) == Path("matches/data")
+    assert Path(source).is_file()
 
 
 def test_the_build_bundles_the_build_record_at_the_root(

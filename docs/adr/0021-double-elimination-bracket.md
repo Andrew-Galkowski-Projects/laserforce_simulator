@@ -73,7 +73,9 @@ Concretely (LG-02c first slice):
   into its `loser_advances_to` slot the same way it writes the winner into
   `advances_to`. The bye cascade `resolve_bye_chain` is generalised to also
   collapse **Drop byes** (an empty LB slot whose feeding WB node was a Bye,
-  so produced no loser).
+  so produced no loser). *Fixed by LG-02x-3:* with 5, 9, 10 or 11 Teams two WB
+  Byes can feed one LB node, which no Team ever reaches. It is now built as an
+  empty Bye; before, the bracket stalled waiting for it.
 - **GF2 is built but conditionally inert.** Both GF1 and GF2 persist at lock.
   When the WB champion wins GF1 the champion is stamped immediately and GF2
   auto-resolves without ever being played (the `is_bye`-style auto-resolution

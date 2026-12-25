@@ -20,11 +20,13 @@ from matches.models import (
     TournamentPlayerEntry,
     count_series_wins,
 )
-from matches.schedule_generator import generate_schedule
 from matches.standings import match_score
 
 # The three elimination sub-brackets the detail tree always renders, in order.
 _ELIM_BRACKET_TYPES: tuple[str, ...] = ("winners", "losers", "grand_final")
+
+# A pair meets at most four times: three round robins and a Split pool.
+_LEG_KEYS: tuple[str, ...] = ("leg1", "leg2", "leg3", "leg4")
 
 # ANG-01f — the derived name of a Player-pool draw played as RR->DE.
 _RANDOM_DRAW_LABEL = "Random Draw"
@@ -162,24 +164,21 @@ def _build_rr_crosstable(tournament: Tournament, rows: list) -> list:
     ``rows`` is the already-computed ``round_robin_standings()`` output (passed
     in by the caller so it is computed once and shared with the standings table).
 
-    Each persisted RR node carries the two legs of a fixture across two nodes
-    (round_number 1 and round_number 2). The node only stores
-    bracket_round=matchday + position, so the leg's round_number is recovered
-    by re-deriving the schedule (``generate_schedule(team_ids)``) and matching
-    each persisted node by ``(matchday, position-within-matchday)`` — the exact
-    key ``lock_and_build`` used.
+    A pair's Matches are its legs in playing order (``bracket_round``, then
+    ``position``), a **Split pool** Match being the last one.
 
-    Cell-mapping rule: leg round_number==1 -> cell[team_a][team_b]; leg
-    round_number==2 -> cell[team_b][team_a]; diagonal blank.
+    Cell-mapping rule: legs 1 and 3 -> cell[team_a][team_b]; legs 2 and 4 ->
+    cell[team_b][team_a]; diagonal blank. An odd last leg has no partner on the
+    other side of the diagonal, so it shows in both cells.
 
     Returns ``list[{"team": Team, "cells": [<cell | None>, ...]}]`` — one row
     per team in Standings order, each ``cells`` the N-long row of per-opponent
     cells in the same team order. A ``<cell>`` is ``None`` (diagonal) or a dict
-    ``{"opponent_team_id", "leg1", "leg2"}`` where a leg is ``None`` or
-    ``{"node_id", "team_score", "opp_score", "match_team", "match_opp",
-    "played", "match_id"}`` from the row team's perspective — ``team_score`` /
-    ``opp_score`` are total points, ``match_team`` / ``match_opp`` the 6-point
-    Match score.
+    ``{"opponent_team_id", "leg1", "leg2", "leg3", "leg4"}`` where a leg is
+    ``None`` or ``{"node_id", "team_score", "opp_score", "match_team",
+    "match_opp", "played", "match_id"}`` from the row team's perspective —
+    ``team_score`` / ``opp_score`` are total points, ``match_team`` /
+    ``match_opp`` the 6-point Match score.
     """
     participants = list(tournament.participants.select_related("team"))
     team_by_id = {p.team_id: p.team for p in participants}
@@ -188,7 +187,7 @@ def _build_rr_crosstable(tournament: Tournament, rows: list) -> list:
     # A crosstable needs at least 2 teams. A player_pool Tournament sits in
     # `setup` with NO participants until the draw runs, so the detail page is
     # rendered (pool stage) before any team exists — short-circuit to an empty
-    # crosstable rather than letting `generate_schedule([])` raise.
+    # crosstable.
     if len(team_ids) < 2:
         return []
 
@@ -201,16 +200,6 @@ def _build_rr_crosstable(tournament: Tournament, rows: list) -> list:
     order_index = {tid: i for i, tid in enumerate(ordered_team_ids)}
     n = len(ordered_team_ids)
 
-    # Map each persisted RR node to its fixture's round_number via the
-    # (matchday, position-within-matchday) key the builder used.
-    fixtures = generate_schedule(team_ids)
-    fixture_round_by_key: dict[tuple[int, int], int] = {}
-    pos_by_matchday: dict[int, int] = {}
-    for fixture in fixtures:
-        pos = pos_by_matchday.get(fixture.matchday, 0)
-        fixture_round_by_key[(fixture.matchday, pos)] = fixture.round_number
-        pos_by_matchday[fixture.matchday] = pos + 1
-
     nodes = list(
         tournament.nodes.filter(bracket_type="round_robin")
         .select_related("team_a", "team_b")
@@ -220,7 +209,7 @@ def _build_rr_crosstable(tournament: Tournament, rows: list) -> list:
         .order_by("bracket_round", "position")
     )
 
-    # cell[row_index][col_index] -> {"opponent_team_id", "leg1", "leg2"} | None
+    # cell[row_index][col_index] -> {"opponent_team_id", "leg1".."leg4"} | None
     grid: list[list] = [[None] * n for _ in range(n)]
 
     def _leg_dict(node, row_is_team_a: bool):
@@ -265,34 +254,26 @@ def _build_rr_crosstable(tournament: Tournament, rows: list) -> list:
             "match_id": match_id,
         }
 
+    def _place(node: BracketNode, leg: int, row_id: int, col_id: int) -> None:
+        ri, ci = order_index[row_id], order_index[col_id]
+        if grid[ri][ci] is None:
+            grid[ri][ci] = {"opponent_team_id": col_id, **dict.fromkeys(_LEG_KEYS)}
+        grid[ri][ci][f"leg{leg}"] = _leg_dict(node, row_id == node.team_a_id)
+
+    nodes_by_pair: dict[tuple[int, int], list[BracketNode]] = {}
     for node in nodes:
-        a_id = node.team_a_id
-        b_id = node.team_b_id
+        a_id, b_id = node.team_a_id, node.team_b_id
         if a_id not in order_index or b_id not in order_index:
             continue
-        # Recover the leg's round_number; position is the per-matchday index.
-        # Re-derive the position within the node's matchday from node ordering.
-        round_number = fixture_round_by_key.get((node.bracket_round, node.position))
-        if round_number == 1:
-            row_id, col_id = a_id, b_id
-        elif round_number == 2:
-            row_id, col_id = b_id, a_id
-        else:
-            # Defensive: unmatched node — skip rather than crash.
-            continue
-        ri = order_index[row_id]
-        ci = order_index[col_id]
-        cell = grid[ri][ci]
-        if cell is None:
-            cell = {"opponent_team_id": col_id, "leg1": None, "leg2": None}
-            grid[ri][ci] = cell
-        # The row team is whichever of (a, b) equals row_id.
-        row_is_team_a = row_id == a_id
-        leg = _leg_dict(node, row_is_team_a)
-        if round_number == 1:
-            cell["leg1"] = leg
-        else:
-            cell["leg2"] = leg
+        nodes_by_pair.setdefault((min(a_id, b_id), max(a_id, b_id)), []).append(node)
+
+    for (low_id, high_id), pair_nodes in nodes_by_pair.items():
+        for leg, node in enumerate(pair_nodes, start=1):
+            unpaired = leg % 2 == 1 and leg == len(pair_nodes)
+            if leg % 2 == 1:
+                _place(node, leg, low_id, high_id)
+            if leg % 2 == 0 or unpaired:
+                _place(node, leg, high_id, low_id)
 
     crosstable = []
     for ri, row_id in enumerate(ordered_team_ids):
@@ -434,8 +415,9 @@ def _crosstable_payload(crosstable: list) -> list[dict]:
                     if cell is None
                     else {
                         "opponent_team_id": cell["opponent_team_id"],
-                        "leg1": _crosstable_leg_payload(cell["leg1"]),
-                        "leg2": _crosstable_leg_payload(cell["leg2"]),
+                        **{
+                            key: _crosstable_leg_payload(cell[key]) for key in _LEG_KEYS
+                        },
                     }
                 )
                 for cell in row["cells"]
@@ -496,6 +478,8 @@ def tournament_fields(tournament: Tournament) -> dict:
         "wb_advancers": tournament.wb_advancers,
         "lb_advancers": tournament.lb_advancers,
         "swiss_rounds": tournament.swiss_rounds,
+        "rr_legs": tournament.rr_legs,
+        "split_pool": tournament.split_pool,
         "manager": tournament.manager_id,
         # DRF's ISO-8601 rendering, so list rows and the detail match exactly.
         "created_at": DateTimeField().to_representation(tournament.created_at),

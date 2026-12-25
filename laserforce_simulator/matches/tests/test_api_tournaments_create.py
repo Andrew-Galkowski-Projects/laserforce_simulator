@@ -123,6 +123,63 @@ class TournamentCreatePresetTests(LeagueApiTestCase):
             (5, 3, 1, 3),
         )
 
+    def test_pool_play_options_persist(self) -> None:
+        ids = self._team_ids()
+        body = {"teams": ids, "rr_legs": 3, "split_pool": "alternating"}
+        for fmt, expected in (
+            ("round_robin", (3, "alternating")),
+            ("round_robin_double_elim", (3, "alternating")),
+            # A format without pool play keeps the defaults.
+            ("swiss", (2, "")),
+        ):
+            with self.subTest(format=fmt):
+                data = self.ok(
+                    self.api.post(
+                        LIST_URL,
+                        {"name": f"Pools {fmt}", "format": fmt, **body},
+                        format="json",
+                    ),
+                    201,
+                )
+                self.assertEqual((data["rr_legs"], data["split_pool"]), expected)
+
+    def test_every_team_combo_is_resolved_at_lock(self) -> None:
+        data = self.ok(
+            self.api.post(
+                LIST_URL,
+                {
+                    "name": "Everyone",
+                    "format": "round_robin_double_elim",
+                    "teams": self._team_ids(5),
+                    "rrde_combo": "all",
+                },
+                format="json",
+            ),
+            201,
+        )
+        self.assertEqual((data["wb_advancers"], data["lb_advancers"]), (0, 0))
+        locked = self.ok(self.api.post(f"{LIST_URL}{data['id']}/lock/", format="json"))
+        self.assertEqual((locked["wb_advancers"], locked["lb_advancers"]), (5, 0))
+
+    def test_bad_pool_play_options_are_field_errors(self) -> None:
+        for field, value in (("rr_legs", 4), ("split_pool", "thirds")):
+            with self.subTest(field=field):
+                self.error(
+                    self.api.post(
+                        LIST_URL,
+                        {
+                            "name": "Bad",
+                            "format": "round_robin",
+                            "teams": self._team_ids(prefix=field),
+                            field: value,
+                        },
+                        format="json",
+                    ),
+                    400,
+                    "invalid_choice",
+                    field=field,
+                )
+
     def test_swiss_rounds_persist(self) -> None:
         data = self.ok(
             self.api.post(

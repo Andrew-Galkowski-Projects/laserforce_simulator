@@ -1,0 +1,25 @@
+<section class="past-event" aria-labelledby="past-event-title">
+  <h2 id="past-event-title">Start from a past event</h2>
+  <p class="past-event__intro">
+    Real Nationals, Internationals and other events, with the format, teams and players they had.
+    Player ratings come from how each player did at that event.
+  </p>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+    <mat-label>Past event</mat-label>
+    <mat-select [value]="key()" (valueChange)="key.set($event)">
+      @for (template of templates(); track template.key) {
+        <mat-option [value]="template.key">{{ template.name }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  @if (selected(); as template) {
+    <p class="past-event__format">{{ template.host }}. {{ template.description }}</p>
+    <p class="past-event__teams">{{ template.team_names.join(', ') }}</p>
+    <button mat-flat-button type="button" [disabled]="busy()" (click)="create(template)">
+      Create {{ template.name }}
+    </button>
+  }
+</section>

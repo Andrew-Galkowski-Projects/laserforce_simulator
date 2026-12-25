@@ -12,6 +12,7 @@ import {
   PoolEntry,
   Tournament,
   TournamentDetail,
+  TournamentTemplate,
 } from './tournaments.models';
 import { TournamentsService } from './tournaments.service';
 
@@ -35,6 +36,8 @@ const TOURNAMENT: Tournament = {
   wb_advancers: 0,
   lb_advancers: 0,
   swiss_rounds: 0,
+  rr_legs: 2,
+  split_pool: '',
   manager: 1,
   created_at: '2026-10-27T09:15:00Z',
 };
@@ -166,6 +169,30 @@ describe('TournamentsService', () => {
     expect(req.request.body).toEqual(body);
     req.flush({ data: DETAIL, meta: {} }, { status: 201, statusText: 'Created' });
     expect(await result).toEqual(DETAIL);
+  });
+
+  it('lists the past events with GET tournaments/templates/', async () => {
+    const template: TournamentTemplate = {
+      key: 'nationals_2012',
+      name: 'Nationals 2012',
+      year: 2012,
+      host: 'Carmichael',
+      description: '6 teams: triple round robin, no finals.',
+      team_names: ['Syracuse', 'Detroit'],
+    };
+    const result = firstValueFrom(tournaments.templates());
+    const req = http.expectOne(`${BASE}/tournaments/templates/`);
+    expect(req.request.method).toBe('GET');
+    req.flush({ data: [template], meta: {} });
+    expect(await result).toEqual([template]);
+  });
+
+  it('creates a past event with POST tournaments/from-template/ and its key', () => {
+    tournaments.createFromTemplate('nationals_2012').subscribe();
+    const req = http.expectOne(`${BASE}/tournaments/from-template/`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ template: 'nationals_2012' });
+    req.flush({ data: {}, meta: {} });
   });
 
   it('reports a create error by field (too_few_teams on teams)', async () => {

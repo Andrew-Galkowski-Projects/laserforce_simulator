@@ -323,7 +323,7 @@ def _collapse_drop_byes(tournament: Tournament) -> None:
     """Apply any DE Drop-bye collapses ready after a loser Drop.
 
     A collapsed LB node (one slot filled, the other fed only by a WB Bye that
-    produces no loser) has its surviving team auto-advanced and is itself marked
+    produces no loser, or by an LB node that two WB Byes left empty) has its surviving team auto-advanced and is itself marked
     ``is_bye`` / ``winner`` so ``find_next_node`` never returns it; that promotion
     can itself complete the next LB node, so the pass loops to a fixpoint.
     """
@@ -335,37 +335,30 @@ def _collapse_drop_byes(tournament: Tournament) -> None:
             .select_related("advances_to", "loser_advances_to")
             .prefetch_related("series_matches")
         )
-        flat = [_node_to_dict(n) for n in nodes]
 
-        def feeder_is_dead(target_btype, target_br, target_pos, slot) -> bool:
-            feeders = []
-            for d in flat:
-                adv = d.get("advances_to")
-                if (
-                    adv is not None
-                    and d.get("advances_to_slot") == slot
-                    and adv[0] == target_br
-                    and adv[1] == target_pos
-                ):
-                    feeders.append(("winner", d))
-                ld = d.get("loser_advances_to")
-                if (
-                    ld is not None
-                    and d.get("loser_advances_to_slot") == slot
-                    and ld[0] == target_btype
-                    and ld[1] == target_br
-                    and ld[2] == target_pos
-                ):
-                    feeders.append(("loser", d))
-            if not feeders:
-                return False
-            for kind, d in feeders:
-                if kind == "loser":
-                    if not d.get("is_bye"):
-                        return False
-                else:
-                    return False
-            return True
+        def feeder_is_dead(target: "BracketNode", slot: str) -> bool:
+            # Mirrors ``bracket._resolve_bye_chain_de``: a loser feeder that is a
+            # Bye drops nobody; a winner feeder is dead only as an empty Bye.
+            # Matched on the node FKs, as a WB and an LB node share coordinates.
+            winners = [
+                n
+                for n in nodes
+                if n.advances_to_id == target.id and n.advances_to_slot == slot
+            ]
+            losers = [
+                n
+                for n in nodes
+                if n.loser_advances_to_id == target.id
+                and n.loser_advances_to_slot == slot
+            ]
+            return (
+                bool(winners or losers)
+                and all(
+                    n.is_bye and (n.team_a_id is None and n.team_b_id is None)
+                    for n in winners
+                )
+                and all(n.is_bye for n in losers)
+            )
 
         for n in nodes:
             if n.is_bye or n.winner_id is not None:
@@ -375,7 +368,7 @@ def _collapse_drop_byes(tournament: Tournament) -> None:
             if a == b:
                 continue
             empty = "b" if a else "a"
-            if not feeder_is_dead(n.bracket_type, n.bracket_round, n.position, empty):
+            if not feeder_is_dead(n, empty):
                 continue
             # Collapse: the surviving team auto-advances; mark the node a bye.
             surv_team = n.team_a if a else n.team_b

@@ -39,6 +39,8 @@ function row(overrides: Partial<Tournament> = {}): Tournament {
     wb_advancers: 0,
     lb_advancers: 0,
     swiss_rounds: 0,
+    rr_legs: 2,
+    split_pool: '',
     manager: 1,
     created_at: CREATED,
     ...overrides,

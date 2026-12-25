@@ -42,6 +42,11 @@ _RRDE_COMBO_BY_VALUE: dict[str, tuple[int, int]] = {
     value: (wb, lb) for value, wb, lb in RRDE_COMBOS
 }
 _DEFAULT_RRDE_COMBO = "4/0"
+# LG-02x-3 -- every Team enters the Winners bracket. Stored as 0/0, which
+# ``Tournament.lock_and_build`` resolves to the participant count. Not one of
+# ``RRDE_COMBOS``: a Season phase needs a fixed count.
+EVERY_TEAM_COMBO = "all"
+_POOL_PLAY_FORMATS = ("round_robin", "round_robin_double_elim")
 
 _SERIES_LENGTH_CHOICES = ((1, "Best of 1"), (3, "Best of 3"), (5, "Best of 5"))
 SERIES_LENGTH_FIELDS: tuple[str, ...] = (
@@ -58,6 +63,11 @@ MIN_PRESET_TEAMS = 4
 _MIN_GENERATED_PLAYERS = 6
 _GENERATED_MEAN = 50
 _GENERATED_STD_DEV = 15
+
+
+def rrde_advancers(combo: str) -> tuple[int, int]:
+    """``(wb_advancers, lb_advancers)`` for a ``rrde_combo`` value."""
+    return (0, 0) if combo == EVERY_TEAM_COMBO else _RRDE_COMBO_BY_VALUE[combo]
 
 
 def _series_length_field() -> forms.TypedChoiceField:
@@ -88,7 +98,15 @@ class TournamentCreateForm(forms.Form):
     generate_count = forms.IntegerField(min_value=0, required=False)
     generate_ppt = forms.IntegerField(min_value=_MIN_GENERATED_PLAYERS, required=False)
     rrde_combo = forms.ChoiceField(
-        choices=[(value, value) for value, _, _ in RRDE_COMBOS], required=False
+        choices=[(value, value) for value, _, _ in RRDE_COMBOS]
+        + [(EVERY_TEAM_COMBO, "Every team")],
+        required=False,
+    )
+    rr_legs = forms.TypedChoiceField(
+        choices=Tournament.RR_LEGS_CHOICES, coerce=int, required=False, empty_value=2
+    )
+    split_pool = forms.ChoiceField(
+        choices=Tournament.SPLIT_POOL_CHOICES, required=False
     )
     swiss_rounds = forms.IntegerField(min_value=0, required=False)
     role_assignment_mode = forms.ChoiceField(
@@ -166,9 +184,15 @@ def create_tournament(
     manager = user if user is not None and user.is_authenticated else None
     tournament_format = data["format"]
     if tournament_format == "round_robin_double_elim":
-        wb_advancers, lb_advancers = _RRDE_COMBO_BY_VALUE[data["rrde_combo"]]
+        wb_advancers, lb_advancers = rrde_advancers(data["rrde_combo"])
     else:
         wb_advancers, lb_advancers = 0, 0
+    # Pool play belongs to the round-robin formats; the rest keep the defaults.
+    pool_play = (
+        {"rr_legs": data["rr_legs"], "split_pool": data["split_pool"]}
+        if tournament_format in _POOL_PLAY_FORMATS
+        else {}
+    )
 
     tournament = Tournament.objects.create(
         name=data["name"],
@@ -180,10 +204,11 @@ def create_tournament(
         team_assembly=data["team_assembly"],
         role_assignment_mode=data["role_assignment_mode"],
         manager=manager,
+        **pool_play,
         **{field: data[field] for field in SERIES_LENGTH_FIELDS},
     )
     if data["team_assembly"] == "preset":
-        _add_preset_participants(tournament, _preset_teams(data, manager))
+        add_preset_participants(tournament, _preset_teams(data, manager))
     return tournament
 
 
@@ -207,7 +232,7 @@ def _preset_teams(
     return teams
 
 
-def _add_preset_participants(tournament: Tournament, teams: list[Team]) -> None:
+def add_preset_participants(tournament: Tournament, teams: list[Team]) -> None:
     """Enter ``teams`` with the default Seeding (dense seeds 1..N)."""
     rating_by_id = mean_ratings_by_team(t.id for t in teams)
     seed_order = default_seed_order([(t.id, rating_by_id[t.id]) for t in teams])

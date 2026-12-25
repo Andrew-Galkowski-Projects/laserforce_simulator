@@ -1578,9 +1578,19 @@ class TestBuildDoubleElimBracket(SimpleTestCase):
         self.assertEqual(len(byes), 2)
 
     def test_byes_only_in_winners_bracket(self) -> None:
-        parts = self._by_type(self._build(5))
+        parts = self._by_type(self._build(6))
         for s in parts["losers"] + parts["grand_final"]:
             self.assertFalse(s.is_bye, "LB / GF specs must not be byes pre-resolve")
+
+    def test_an_lb_node_fed_by_two_byes_is_an_empty_bye(self) -> None:
+        # No loser ever reaches it, so it must not be waited for. Such nodes
+        # exist when fewer than a quarter of the slots are real R1 pairings.
+        for n, empty in ((5, [1]), (9, [1, 2, 3]), (10, [1, 3]), (11, [1]), (12, [])):
+            with self.subTest(n=n):
+                parts = self._by_type(self._build(n))
+                byes = [s for s in parts["losers"] if s.is_bye]
+                self.assertEqual({s.bracket_round for s in byes} - {1}, set())
+                self.assertEqual(sorted(s.position for s in byes), empty)
 
     # -- error guards (mirror build_bracket) ----------------------------------
 

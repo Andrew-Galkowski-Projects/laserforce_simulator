@@ -1,0 +1,1279 @@
+[
+ {
+  "key": "internationals_2026",
+  "name": "Internationals 2026",
+  "year": 2026,
+  "host": "Syracuse",
+  "format": "round_robin_double_elim",
+  "rr_legs": 1,
+  "split_pool": "halves",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Altitude Issues",
+    "players": [
+     {"name": "ˢᵖᵃᵃʳʳᵏᶻ☆⭒˚.⭒", "slot": "commander", "rating": 54, "preferred_roles": ["commander"]},
+     {"name": "TheBabe", "slot": "heavy", "rating": 51, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Rooks2NR", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Judoku", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Sgt Tucker", "slot": "medic", "rating": 49, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Asra", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo", "heavy"]},
+     {"name": "G H O 5 T", "slot": "", "rating": 47, "preferred_roles": ["medic"]}
+    ]
+   },
+   {
+    "name": "Armagedd You",
+    "players": [
+     {"name": "Stealth Elf", "slot": "commander", "rating": 34, "preferred_roles": ["commander"]},
+     {"name": "RedNecTec", "slot": "heavy", "rating": 26, "preferred_roles": ["heavy"]},
+     {"name": "Grumpy", "slot": "scout_1", "rating": 26, "preferred_roles": ["scout"]},
+     {"name": "Papa Smurf", "slot": "scout_2", "rating": 32, "preferred_roles": ["scout"]},
+     {"name": "PlayBudderCraft", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "Skillz", "slot": "ammo", "rating": 39, "preferred_roles": ["ammo", "heavy"]}
+    ]
+   },
+   {
+    "name": "HYBRIS",
+    "players": [
+     {"name": "Prawn Boy", "slot": "commander", "rating": 50, "preferred_roles": ["commander"]},
+     {"name": "Leech", "slot": "heavy", "rating": 51, "preferred_roles": ["heavy"]},
+     {"name": "Fire-Sword", "slot": "scout_1", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Vulcan", "slot": "scout_2", "rating": 47, "preferred_roles": ["scout"]},
+     {"name": "xoxLiLBiTxox", "slot": "medic", "rating": 39, "preferred_roles": ["medic"]},
+     {"name": "Glaedr", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Hidden Valley Sanch",
+    "players": [
+     {"name": "Oguri Cap", "slot": "commander", "rating": 52, "preferred_roles": ["commander"]},
+     {"name": "Black Hammer", "slot": "heavy", "rating": 54, "preferred_roles": ["heavy"]},
+     {"name": "Beanz", "slot": "scout_1", "rating": 61, "preferred_roles": ["scout"]},
+     {"name": "Evol hate on me", "slot": "scout_2", "rating": 57, "preferred_roles": ["scout", "medic"]},
+     {"name": "Princess", "slot": "medic", "rating": 56, "preferred_roles": ["medic"]},
+     {"name": "DoNotPassGo", "slot": "ammo", "rating": 53, "preferred_roles": ["ammo"]},
+     {"name": "Thee Merlin", "slot": "", "rating": 58, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Loveland Reloaded",
+    "players": [
+     {"name": "Sabo ♥", "slot": "commander", "rating": 54, "preferred_roles": ["commander"]},
+     {"name": "Lizzy Lizard", "slot": "heavy", "rating": 49, "preferred_roles": ["heavy"]},
+     {"name": "Celly Bee", "slot": "scout_1", "rating": 47, "preferred_roles": ["scout"]},
+     {"name": "฿ Ⱡ ₳ ₵ ₭ Ø Ʉ ₮", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout", "heavy"]},
+     {"name": "The Fear Turkey", "slot": "medic", "rating": 60, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Mr.mischief", "slot": "ammo", "rating": 57, "preferred_roles": ["ammo", "medic"]},
+     {"name": "C.Arsyn", "slot": "", "rating": 47, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "No Lives From Jackal",
+    "players": [
+     {"name": "Jackal", "slot": "commander", "rating": 56, "preferred_roles": ["commander"]},
+     {"name": "Foxroundfindout", "slot": "heavy", "rating": 46, "preferred_roles": ["heavy", "ammo"]},
+     {"name": "AlexBoxes!", "slot": "scout_1", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Zerg", "slot": "scout_2", "rating": 52, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Fenrir", "slot": "medic", "rating": 51, "preferred_roles": ["medic", "scout"]},
+     {"name": "DiscoStu", "slot": "ammo", "rating": 49, "preferred_roles": ["ammo", "medic"]}
+    ]
+   },
+   {
+    "name": "Sweets And Savory",
+    "players": [
+     {"name": "Sweets", "slot": "commander", "rating": 54, "preferred_roles": ["commander"]},
+     {"name": "Spooky", "slot": "heavy", "rating": 55, "preferred_roles": ["heavy"]},
+     {"name": "EboMike", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Halange", "slot": "scout_2", "rating": 59, "preferred_roles": ["scout"]},
+     {"name": "Anchovy", "slot": "medic", "rating": 51, "preferred_roles": ["medic"]},
+     {"name": "Ender", "slot": "ammo", "rating": 53, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Team Olympus",
+    "players": [
+     {"name": "Kodama", "slot": "commander", "rating": 51, "preferred_roles": ["commander"]},
+     {"name": "Odin's Fist", "slot": "heavy", "rating": 48, "preferred_roles": ["heavy"]},
+     {"name": "Dill", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "DyscoMonkee", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Death Knight", "slot": "medic", "rating": 52, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Oddum", "slot": "ammo", "rating": 49, "preferred_roles": ["ammo"]},
+     {"name": "Applesauce", "slot": "", "rating": 50, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Juggernaut", "slot": "", "rating": 40, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "The Expendables",
+    "players": [
+     {"name": "Nobody", "slot": "commander", "rating": 33, "preferred_roles": ["commander"]},
+     {"name": "Axman", "slot": "heavy", "rating": 41, "preferred_roles": ["heavy"]},
+     {"name": "Dogebuster", "slot": "scout_1", "rating": 38, "preferred_roles": ["scout"]},
+     {"name": "Woz", "slot": "scout_2", "rating": 31, "preferred_roles": ["scout"]},
+     {"name": "RazorWires", "slot": "medic", "rating": 35, "preferred_roles": ["medic"]},
+     {"name": "Mama Bear", "slot": "ammo", "rating": 39, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Utah Heatseekers",
+    "players": [
+     {"name": "Sslaughtermelon", "slot": "commander", "rating": 56, "preferred_roles": ["commander"]},
+     {"name": "Snufflez", "slot": "heavy", "rating": 60, "preferred_roles": ["heavy"]},
+     {"name": "Metalface", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "Rockwood", "slot": "scout_2", "rating": 54, "preferred_roles": ["scout"]},
+     {"name": "Chaser", "slot": "medic", "rating": 55, "preferred_roles": ["medic"]},
+     {"name": "Medz", "slot": "ammo", "rating": 54, "preferred_roles": ["ammo"]},
+     {"name": "CopeWithIt", "slot": "", "rating": 52, "preferred_roles": ["scout"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "europe_championship_2026",
+  "name": "Europe Championship 2026",
+  "year": 2026,
+  "host": "Ricany",
+  "format": "round_robin_double_elim",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Flying Unicorns",
+    "players": [
+     {"name": "Fujka293^. .^₎⟆", "slot": "commander", "rating": 45, "preferred_roles": ["commander"]},
+     {"name": "Thomiiik", "slot": "heavy", "rating": 53, "preferred_roles": ["heavy"]},
+     {"name": "FLY Dominanz", "slot": "scout_1", "rating": 49, "preferred_roles": ["scout"]},
+     {"name": "Wezza", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "FLY Lord_Logan", "slot": "medic", "rating": 45, "preferred_roles": ["medic"]},
+     {"name": "Shigiros^. .^₎⟆", "slot": "ammo", "rating": 45, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Gammers Beauties",
+    "players": [
+     {"name": "Sn3kyBen", "slot": "commander", "rating": 46, "preferred_roles": ["commander"]},
+     {"name": "Smally McSmall", "slot": "heavy", "rating": 36, "preferred_roles": ["heavy"]},
+     {"name": "Poison Ivy", "slot": "scout_1", "rating": 40, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Terano", "slot": "scout_2", "rating": 39, "preferred_roles": ["scout"]},
+     {"name": "Void", "slot": "medic", "rating": 39, "preferred_roles": ["medic", "scout"]},
+     {"name": "Agent Jaikei", "slot": "ammo", "rating": 31, "preferred_roles": ["ammo", "medic"]}
+    ]
+   },
+   {
+    "name": "Hyper Hobbits",
+    "players": [
+     {"name": "[HyHo] Zwähn", "slot": "commander", "rating": 63, "preferred_roles": ["commander", "scout"]},
+     {"name": "[HyHo] Sariel", "slot": "heavy", "rating": 62, "preferred_roles": ["heavy"]},
+     {"name": "[HyHo]El Diablo", "slot": "scout_1", "rating": 59, "preferred_roles": ["scout"]},
+     {"name": "[HyHo]Sir Robbe", "slot": "scout_2", "rating": 57, "preferred_roles": ["scout"]},
+     {"name": "[HyHo]XenOn", "slot": "medic", "rating": 60, "preferred_roles": ["medic"]},
+     {"name": "[HyHo] ReFolix", "slot": "ammo", "rating": 64, "preferred_roles": ["ammo"]},
+     {"name": "[HyHo]Fives", "slot": "", "rating": 59, "preferred_roles": ["commander", "scout"]}
+    ]
+   },
+   {
+    "name": "Hyper Hobbits 2",
+    "players": [
+     {"name": "[HyHo] Veltiar", "slot": "commander", "rating": 58, "preferred_roles": ["commander"]},
+     {"name": "[HyHo] Kamish", "slot": "heavy", "rating": 52, "preferred_roles": ["heavy"]},
+     {"name": "[HyHo] M!ka", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout"]},
+     {"name": "[HyHo] Colt 45", "slot": "scout_2", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "[HyHo] Ainsel", "slot": "medic", "rating": 54, "preferred_roles": ["medic"]},
+     {"name": "[HyHo] Kayce", "slot": "ammo", "rating": 58, "preferred_roles": ["ammo"]},
+     {"name": "[HyHo]IronGuard", "slot": "", "rating": 54, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Lasergame Říčany",
+    "players": [
+     {"name": "DarKnight", "slot": "commander", "rating": 39, "preferred_roles": ["commander"]},
+     {"name": "Majdík Králík", "slot": "heavy", "rating": 32, "preferred_roles": ["heavy"]},
+     {"name": "LukasRostak", "slot": "scout_1", "rating": 39, "preferred_roles": ["scout", "commander"]},
+     {"name": "VoKu", "slot": "scout_2", "rating": 39, "preferred_roles": ["scout"]},
+     {"name": "Bum", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "Matlafousek", "slot": "ammo", "rating": 36, "preferred_roles": ["ammo", "scout"]},
+     {"name": "[TTL]Almatirka2", "slot": "", "rating": 50, "preferred_roles": ["heavy"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "loveland_random_draw_2026",
+  "name": "Loveland Random Draw 2026",
+  "year": 2026,
+  "host": "Loveland",
+  "format": "round_robin",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "",
+  "teams": [
+   {
+    "name": "Team Critical",
+    "players": [
+     {"name": "Sweets", "slot": "commander", "rating": 55, "preferred_roles": ["commander", "medic"]},
+     {"name": "Fire-Sword", "slot": "heavy", "rating": 50, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Death Knight", "slot": "scout_1", "rating": 57, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Judoku", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout", "heavy"]},
+     {"name": "RaidenGL", "slot": "medic", "rating": 41, "preferred_roles": ["medic", "scout"]},
+     {"name": "Rooks2NR", "slot": "ammo", "rating": 59, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Team Deck of Many Missiles",
+    "players": [
+     {"name": "C.Arsyn", "slot": "commander", "rating": 40, "preferred_roles": ["scout", "ammo"]},
+     {"name": "TheBabe", "slot": "heavy", "rating": 50, "preferred_roles": ["heavy"]},
+     {"name": "Oddum", "slot": "scout_1", "rating": 44, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Beanz", "slot": "scout_2", "rating": 52, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Vulcan", "slot": "medic", "rating": 47, "preferred_roles": ["medic", "scout"]},
+     {"name": "@s1mply0k", "slot": "ammo", "rating": 57, "preferred_roles": ["ammo", "scout"]}
+    ]
+   },
+   {
+    "name": "Team Dorkness Rising",
+    "players": [
+     {"name": "ElderBerry", "slot": "commander", "rating": 27, "preferred_roles": ["ammo", "heavy"]},
+     {"name": "฿ Ⱡ ₳ ₵ ₭ Ø Ʉ ₮", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy", "scout"]},
+     {"name": "MrMischieF", "slot": "scout_1", "rating": 49, "preferred_roles": ["scout", "medic"]},
+     {"name": "ˢᵖᵃᵃʳʳᵏᶻ", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout", "commander"]},
+     {"name": "Metalface", "slot": "medic", "rating": 42, "preferred_roles": ["scout", "medic"]},
+     {"name": "Poopies", "slot": "ammo", "rating": 41, "preferred_roles": ["ammo", "commander"]}
+    ]
+   },
+   {
+    "name": "Team Than and the Band",
+    "players": [
+     {"name": "OldManThanatos", "slot": "commander", "rating": 52, "preferred_roles": ["scout", "commander"]},
+     {"name": "Chaser", "slot": "heavy", "rating": 50, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Celly Bee", "slot": "scout_1", "rating": 43, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Ender", "slot": "scout_2", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "♥Sabo♥", "slot": "medic", "rating": 60, "preferred_roles": ["medic", "commander"]},
+     {"name": "Snufflez", "slot": "ammo", "rating": 61, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Team The House",
+    "players": [
+     {"name": "Shadow Dagger", "slot": "commander", "rating": 32, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Warlord", "slot": "heavy", "rating": 59, "preferred_roles": ["medic"]},
+     {"name": "Rockwood", "slot": "scout_1", "rating": 41, "preferred_roles": ["scout"]},
+     {"name": "Turbkey", "slot": "scout_2", "rating": 54, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Asra", "slot": "medic", "rating": 44, "preferred_roles": ["ammo", "medic"]},
+     {"name": "松嶋 みちる", "slot": "ammo", "rating": 50, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Team Turkey So EZ",
+    "players": [
+     {"name": "EboMike", "slot": "commander", "rating": 45, "preferred_roles": ["ammo", "scout"]},
+     {"name": "DyscoMonkee", "slot": "heavy", "rating": 54, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Nami Swan", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout", "medic"]},
+     {"name": "The Lizzler ;)", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Sslaughtermelon", "slot": "medic", "rating": 64, "preferred_roles": ["medic", "commander"]},
+     {"name": "Odin's Fist", "slot": "ammo", "rating": 56, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Squish", "slot": "", "rating": 43, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2025",
+  "name": "Internationals 2025",
+  "year": 2025,
+  "host": "Brisbane",
+  "format": "round_robin_double_elim",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "All American Supercharged",
+    "players": [
+     {"name": "Beanz2d2", "slot": "commander", "rating": 49, "preferred_roles": ["commander", "scout"]},
+     {"name": "Brew", "slot": "heavy", "rating": 53, "preferred_roles": ["heavy"]},
+     {"name": "松嶋 みちる", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "Thomiiik", "slot": "scout_2", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "Disco Stu", "slot": "medic", "rating": 43, "preferred_roles": ["medic", "scout"]},
+     {"name": "DoNotPassGo", "slot": "ammo", "rating": 41, "preferred_roles": ["ammo", "medic"]},
+     {"name": "S C Y T H E", "slot": "", "rating": 45, "preferred_roles": ["commander", "scout"]}
+    ]
+   },
+   {
+    "name": "Auckland A",
+    "players": [
+     {"name": "Morange!!!", "slot": "commander", "rating": 47, "preferred_roles": ["commander"]},
+     {"name": "Leech", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy"]},
+     {"name": "Esnc", "slot": "scout_1", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Knowitall", "slot": "scout_2", "rating": 48, "preferred_roles": ["scout"]},
+     {"name": "Guy Next Door", "slot": "medic", "rating": 46, "preferred_roles": ["medic"]},
+     {"name": "LoneSoul", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "BDRL",
+    "players": [
+     {"name": "Twin", "slot": "commander", "rating": 51, "preferred_roles": ["commander"]},
+     {"name": "Screaver", "slot": "heavy", "rating": 59, "preferred_roles": ["heavy"]},
+     {"name": "Prawn Boy", "slot": "scout_1", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Rook", "slot": "scout_2", "rating": 57, "preferred_roles": ["scout"]},
+     {"name": "Danta", "slot": "medic", "rating": 55, "preferred_roles": ["medic"]},
+     {"name": "Archdruid", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "BrisBOOM",
+    "players": [
+     {"name": "Taipan", "slot": "commander", "rating": 69, "preferred_roles": ["commander", "medic"]},
+     {"name": "Rr Uu Ss Tt Yy", "slot": "heavy", "rating": 70, "preferred_roles": ["heavy", "ammo"]},
+     {"name": "Basil", "slot": "scout_1", "rating": 63, "preferred_roles": ["scout", "commander"]},
+     {"name": "J.F.K", "slot": "scout_2", "rating": 62, "preferred_roles": ["scout"]},
+     {"name": "Sharp Shooter", "slot": "medic", "rating": 67, "preferred_roles": ["medic", "scout"]},
+     {"name": "Glaedr", "slot": "ammo", "rating": 61, "preferred_roles": ["ammo", "heavy"]}
+    ]
+   },
+   {
+    "name": "International Men of Mystery",
+    "players": [
+     {"name": "@s1mply0k", "slot": "commander", "rating": 54, "preferred_roles": ["commander"]},
+     {"name": "TheFearTurkey", "slot": "heavy", "rating": 55, "preferred_roles": ["heavy"]},
+     {"name": "El Diablo", "slot": "scout_1", "rating": 47, "preferred_roles": ["scout"]},
+     {"name": "SgtTucker", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "OldManThanatos", "slot": "medic", "rating": 50, "preferred_roles": ["medic"]},
+     {"name": "Fireball DK!!!", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Laserforce Crew",
+    "players": [
+     {"name": "Sexy mEoW!", "slot": "commander", "rating": 44, "preferred_roles": ["commander", "scout"]},
+     {"name": "~Troyoda~", "slot": "heavy", "rating": 41, "preferred_roles": ["heavy"]},
+     {"name": "Jeff Pecks", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "Scrapz", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout", "commander"]},
+     {"name": "Lucidun", "slot": "medic", "rating": 47, "preferred_roles": ["medic"]},
+     {"name": "ataPATasaurus", "slot": "ammo", "rating": 43, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Loveland Curveballs",
+    "players": [
+     {"name": "Sabo ♥", "slot": "commander", "rating": 46, "preferred_roles": ["commander"]},
+     {"name": "AshVD", "slot": "heavy", "rating": 42, "preferred_roles": ["heavy", "scout"]},
+     {"name": "RedNecTec", "slot": "scout_1", "rating": 33, "preferred_roles": ["scout"]},
+     {"name": "Lizzy Lizard", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout", "medic"]},
+     {"name": "WaffleRaptorTB", "slot": "medic", "rating": 42, "preferred_roles": ["heavy", "medic"]},
+     {"name": "A.n.g.e.l", "slot": "ammo", "rating": 36, "preferred_roles": ["ammo"]},
+     {"name": "Asra", "slot": "", "rating": 43, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Olympus (Zone)",
+    "players": [
+     {"name": "Dart", "slot": "commander", "rating": 27, "preferred_roles": ["commander"]},
+     {"name": "Gaza", "slot": "heavy", "rating": 35, "preferred_roles": ["heavy"]},
+     {"name": "Lilbo", "slot": "scout_1", "rating": 30, "preferred_roles": ["scout"]},
+     {"name": "Wildcard", "slot": "scout_2", "rating": 40, "preferred_roles": ["scout"]},
+     {"name": "Phynn", "slot": "medic", "rating": 30, "preferred_roles": ["medic"]},
+     {"name": "CoolBeans", "slot": "ammo", "rating": 30, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "ect_2025",
+  "name": "ECT 2025",
+  "year": 2025,
+  "host": "Syracuse",
+  "format": "round_robin_double_elim",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Team Assassin",
+    "players": [
+     {"name": "Ender", "slot": "commander", "rating": 50, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Stealth Elf", "slot": "heavy", "rating": 49, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Odin's Fist", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout", "medic"]},
+     {"name": "Assassin", "slot": "scout_2", "rating": 54, "preferred_roles": ["scout"]},
+     {"name": "Kodama", "slot": "medic", "rating": 60, "preferred_roles": ["medic", "scout"]},
+     {"name": "Disco Boxes", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo", "scout"]}
+    ]
+   },
+   {
+    "name": "Team No Lives from Jackal",
+    "players": [
+     {"name": "Slaughtermelon", "slot": "commander", "rating": 58, "preferred_roles": ["commander", "scout"]},
+     {"name": "EboMike", "slot": "heavy", "rating": 41, "preferred_roles": ["scout", "heavy"]},
+     {"name": "xoxLiLBiTxox", "slot": "scout_1", "rating": 37, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Mo Fox Given", "slot": "scout_2", "rating": 48, "preferred_roles": ["scout", "medic"]},
+     {"name": "Jackal", "slot": "medic", "rating": 54, "preferred_roles": ["scout", "medic"]},
+     {"name": "Cody'sTinyShirt", "slot": "ammo", "rating": 52, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Princess", "slot": "", "rating": 54, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Team Reya",
+    "players": [
+     {"name": "Jerome", "slot": "commander", "rating": 49, "preferred_roles": ["scout", "commander"]},
+     {"name": "Halange", "slot": "heavy", "rating": 42, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Bagel", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout", "ammo"]},
+     {"name": "↕|3è@ñ$↕", "slot": "scout_2", "rating": 59, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Reya Blackthorn", "slot": "medic", "rating": 44, "preferred_roles": ["medic", "heavy"]},
+     {"name": "Razz", "slot": "ammo", "rating": 49, "preferred_roles": ["ammo", "medic"]},
+     {"name": "Daymon", "slot": "", "rating": 44, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Team Stay Golden Pony Boi",
+    "players": [
+     {"name": "Evol hate on me", "slot": "commander", "rating": 58, "preferred_roles": ["commander", "scout"]},
+     {"name": "Brew", "slot": "heavy", "rating": 60, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Oddum", "slot": "scout_1", "rating": 45, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Anchovy", "slot": "scout_2", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "DyscoMonkee", "slot": "medic", "rating": 48, "preferred_roles": ["scout", "medic"]},
+     {"name": "Golden Pony Boy", "slot": "ammo", "rating": 53, "preferred_roles": ["commander", "medic"]},
+     {"name": "DoNotPassGo", "slot": "", "rating": 52, "preferred_roles": ["heavy", "commander"]}
+    ]
+   },
+   {
+    "name": "Team Strickva",
+    "players": [
+     {"name": "Strickva", "slot": "commander", "rating": 51, "preferred_roles": ["scout", "commander"]},
+     {"name": "The Gracken", "slot": "heavy", "rating": 33, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Death Knight", "slot": "scout_1", "rating": 54, "preferred_roles": ["scout"]},
+     {"name": "松嶋 みちる", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Acer", "slot": "medic", "rating": 41, "preferred_roles": ["scout"]},
+     {"name": "DiscoStu", "slot": "ammo", "rating": 46, "preferred_roles": ["scout", "ammo"]},
+     {"name": "No Pasarás Ir", "slot": "", "rating": 54, "preferred_roles": ["heavy", "scout"]}
+    ]
+   },
+   {
+    "name": "Team Sweets",
+    "players": [
+     {"name": "Minette", "slot": "commander", "rating": 39, "preferred_roles": ["commander", "scout"]},
+     {"name": "Asra", "slot": "heavy", "rating": 42, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Snufflez", "slot": "scout_1", "rating": 57, "preferred_roles": ["scout"]},
+     {"name": "Daddy Hammer", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Sadders", "slot": "medic", "rating": 41, "preferred_roles": ["medic", "scout"]},
+     {"name": "Sweets", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo", "medic"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "inter_nationals_2024",
+  "name": "(Inter)Nationals 2024",
+  "year": 2024,
+  "host": "Loveland",
+  "format": "round_robin_double_elim",
+  "rr_legs": 1,
+  "split_pool": "alternating",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "California Inner Peace",
+    "players": [
+     {"name": "Dill", "slot": "commander", "rating": 56, "preferred_roles": ["commander"]},
+     {"name": "Kodama", "slot": "heavy", "rating": 59, "preferred_roles": ["heavy"]},
+     {"name": "Death Knight", "slot": "scout_1", "rating": 60, "preferred_roles": ["scout"]},
+     {"name": "Sweets", "slot": "scout_2", "rating": 61, "preferred_roles": ["scout"]},
+     {"name": "Applesauce", "slot": "medic", "rating": 57, "preferred_roles": ["medic"]},
+     {"name": "OldManThanatos", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Cedar City Sentinels",
+    "players": [
+     {"name": "Sslaughtermelon", "slot": "commander", "rating": 59, "preferred_roles": ["commander"]},
+     {"name": "Snufflez", "slot": "heavy", "rating": 60, "preferred_roles": ["heavy"]},
+     {"name": "Metalface", "slot": "scout_1", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Thunder", "slot": "scout_2", "rating": 59, "preferred_roles": ["scout"]},
+     {"name": "Medz", "slot": "medic", "rating": 58, "preferred_roles": ["medic"]},
+     {"name": "Chaser", "slot": "ammo", "rating": 57, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Five Nights at Loveland",
+    "players": [
+     {"name": "Strickva", "slot": "commander", "rating": 50, "preferred_roles": ["commander"]},
+     {"name": "WhiteNiɳʝα", "slot": "heavy", "rating": 44, "preferred_roles": ["heavy"]},
+     {"name": "Judoku", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "The ROOOOOK", "slot": "scout_2", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "The Rat", "slot": "medic", "rating": 48, "preferred_roles": ["medic"]},
+     {"name": "Asra", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Los Angeles Phaser Department",
+    "players": [
+     {"name": "Snowflake", "slot": "commander", "rating": 47, "preferred_roles": ["commander", "scout"]},
+     {"name": "Odin's Fist", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy", "commander"]},
+     {"name": "DyscoMonkee", "slot": "scout_1", "rating": 48, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Poopies", "slot": "scout_2", "rating": 44, "preferred_roles": ["scout"]},
+     {"name": "Minette", "slot": "medic", "rating": 44, "preferred_roles": ["medic"]},
+     {"name": "Oddum", "slot": "ammo", "rating": 45, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Loveland Phoenix",
+    "players": [
+     {"name": "The Fear Turkey", "slot": "commander", "rating": 60, "preferred_roles": ["commander", "scout"]},
+     {"name": "MiSCHiEF", "slot": "heavy", "rating": 61, "preferred_roles": ["heavy"]},
+     {"name": "Bromatized", "slot": "scout_1", "rating": 61, "preferred_roles": ["scout"]},
+     {"name": "Loki", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "SgtTucker", "slot": "medic", "rating": 60, "preferred_roles": ["medic"]},
+     {"name": "@s1mply0k", "slot": "ammo", "rating": 62, "preferred_roles": ["ammo", "commander"]},
+     {"name": "G H O 5 T", "slot": "", "rating": 60, "preferred_roles": ["scout", "commander"]}
+    ]
+   },
+   {
+    "name": "Motor City Mutts",
+    "players": [
+     {"name": "Reya Blackthorn", "slot": "commander", "rating": 30, "preferred_roles": ["commander", "scout"]},
+     {"name": "P H N T M", "slot": "heavy", "rating": 37, "preferred_roles": ["commander", "heavy"]},
+     {"name": "xoxLiLBiTxox", "slot": "scout_1", "rating": 25, "preferred_roles": ["scout"]},
+     {"name": "฿ Ⱡ ₳ ₵ ₭ Ø Ʉ ₮", "slot": "scout_2", "rating": 42, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Lizzy Lizard", "slot": "medic", "rating": 37, "preferred_roles": ["medic", "scout"]},
+     {"name": "DiscoStu", "slot": "ammo", "rating": 32, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sewercuse",
+    "players": [
+     {"name": "Beanz", "slot": "commander", "rating": 53, "preferred_roles": ["commander", "ammo"]},
+     {"name": "松嶋 みちる", "slot": "heavy", "rating": 50, "preferred_roles": ["heavy", "commander"]},
+     {"name": "DoNotPassGo", "slot": "scout_1", "rating": 42, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Evol hate on me", "slot": "scout_2", "rating": 42, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Jackal", "slot": "medic", "rating": 46, "preferred_roles": ["medic", "scout"]},
+     {"name": "King Fox", "slot": "ammo", "rating": 36, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Dr. Wookie", "slot": "", "rating": 35, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "St George Sunbeams",
+    "players": [
+     {"name": "El Diablo", "slot": "commander", "rating": 31, "preferred_roles": ["commander"]},
+     {"name": "Sadders", "slot": "heavy", "rating": 24, "preferred_roles": ["heavy"]},
+     {"name": "Rockwood", "slot": "scout_1", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "Vulcan", "slot": "scout_2", "rating": 40, "preferred_roles": ["scout"]},
+     {"name": "Imathis", "slot": "medic", "rating": 34, "preferred_roles": ["medic", "ammo"]},
+     {"name": "The Gracken", "slot": "ammo", "rating": 26, "preferred_roles": ["ammo", "scout"]},
+     {"name": "Vulcan (2)", "slot": "", "rating": 33, "preferred_roles": ["scout", "medic"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2023",
+  "name": "Internationals 2023",
+  "year": 2023,
+  "host": "Auckland",
+  "format": "round_robin_double_elim",
+  "rr_legs": 3,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Auckland A",
+    "players": [
+     {"name": "Morange!!!", "slot": "commander", "rating": 53, "preferred_roles": ["commander", "scout"]},
+     {"name": "GuyNextDoor", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy", "ammo"]},
+     {"name": "2KKing", "slot": "scout_1", "rating": 48, "preferred_roles": ["scout"]},
+     {"name": "Leech", "slot": "scout_2", "rating": 54, "preferred_roles": ["scout", "commander"]},
+     {"name": "Sneak", "slot": "medic", "rating": 49, "preferred_roles": ["medic"]},
+     {"name": "Lyte", "slot": "ammo", "rating": 48, "preferred_roles": ["ammo", "heavy"]}
+    ]
+   },
+   {
+    "name": "Auckland B",
+    "players": [
+     {"name": "Knowitall", "slot": "commander", "rating": 45, "preferred_roles": ["commander", "scout"]},
+     {"name": "Mr Doom", "slot": "heavy", "rating": 34, "preferred_roles": ["heavy"]},
+     {"name": "DK", "slot": "scout_1", "rating": 44, "preferred_roles": ["scout", "commander"]},
+     {"name": "Stallion", "slot": "scout_2", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "Minette", "slot": "medic", "rating": 42, "preferred_roles": ["medic", "scout"]},
+     {"name": "DiscoStu", "slot": "ammo", "rating": 39, "preferred_roles": ["ammo"]},
+     {"name": "Dmihawk", "slot": "", "rating": 42, "preferred_roles": ["medic"]}
+    ]
+   },
+   {
+    "name": "Brisbane",
+    "players": [
+     {"name": "Taipan", "slot": "commander", "rating": 57, "preferred_roles": ["commander", "heavy"]},
+     {"name": "-=Rusty=-", "slot": "heavy", "rating": 64, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Basil", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "J.F.K", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Troyoda", "slot": "medic", "rating": 54, "preferred_roles": ["medic"]},
+     {"name": "Glaedr", "slot": "ammo", "rating": 56, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Oakleigh Hybrid",
+    "players": [
+     {"name": "Hoodlum", "slot": "commander", "rating": 36, "preferred_roles": ["commander", "medic"]},
+     {"name": "Duckman", "slot": "heavy", "rating": 40, "preferred_roles": ["heavy"]},
+     {"name": "RedNecTec", "slot": "scout_1", "rating": 27, "preferred_roles": ["scout"]},
+     {"name": "El Diablo", "slot": "scout_2", "rating": 35, "preferred_roles": ["scout", "commander"]},
+     {"name": "Lucidun", "slot": "medic", "rating": 39, "preferred_roles": ["medic"]},
+     {"name": "Nite Owl", "slot": "ammo", "rating": 37, "preferred_roles": ["ammo"]},
+     {"name": "LoneSoul", "slot": "", "rating": 46, "preferred_roles": ["ammo", "scout"]}
+    ]
+   },
+   {
+    "name": "USA fEast",
+    "players": [
+     {"name": "¿ßë@ñ§®?", "slot": "commander", "rating": 56, "preferred_roles": ["commander", "scout"]},
+     {"name": "松嶋 みちる", "slot": "heavy", "rating": 50, "preferred_roles": ["heavy"]},
+     {"name": "Cheeseburger", "slot": "scout_1", "rating": 56, "preferred_roles": ["scout", "commander"]},
+     {"name": "Cookie Dough", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout"]},
+     {"name": "Applesauce", "slot": "medic", "rating": 51, "preferred_roles": ["medic"]},
+     {"name": "Sweets4theweak", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "USA West or whatever",
+    "players": [
+     {"name": "Slaughtermelon", "slot": "commander", "rating": 53, "preferred_roles": ["commander"]},
+     {"name": "Kodama", "slot": "heavy", "rating": 54, "preferred_roles": ["heavy"]},
+     {"name": "Snufflez", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout"]},
+     {"name": "Thunder", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout"]},
+     {"name": "Death Knight", "slot": "medic", "rating": 56, "preferred_roles": ["medic"]},
+     {"name": "Odin's Fist", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "wct_2022",
+  "name": "WCT 2022",
+  "year": 2022,
+  "host": "Loveland",
+  "format": "round_robin_double_elim",
+  "rr_legs": 1,
+  "split_pool": "halves",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Adam and Eves",
+    "players": [
+     {"name": "Slaughtermelon", "slot": "commander", "rating": 60, "preferred_roles": ["commander"]},
+     {"name": "Tandaor", "slot": "heavy", "rating": 61, "preferred_roles": ["heavy"]},
+     {"name": "Snufflez", "slot": "scout_1", "rating": 64, "preferred_roles": ["scout"]},
+     {"name": "Thunder", "slot": "scout_2", "rating": 64, "preferred_roles": ["scout"]},
+     {"name": "Medz", "slot": "medic", "rating": 63, "preferred_roles": ["medic"]},
+     {"name": "Inferno", "slot": "ammo", "rating": 61, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Bakery",
+    "players": [
+     {"name": "BagelBites", "slot": "commander", "rating": 52, "preferred_roles": ["commander", "scout"]},
+     {"name": "Bagel 5", "slot": "heavy", "rating": 37, "preferred_roles": ["heavy"]},
+     {"name": "Bagel 6", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "Bagel 3", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout"]},
+     {"name": "Bagel 1", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "Bagel 4", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]},
+     {"name": "Bagel 2", "slot": "", "rating": 40, "preferred_roles": ["scout"]},
+     {"name": "Dr. Feelgood", "slot": "", "rating": 51, "preferred_roles": ["heavy"]}
+    ]
+   },
+   {
+    "name": "Friends Not Food",
+    "players": [
+     {"name": "Dill", "slot": "commander", "rating": 51, "preferred_roles": ["commander"]},
+     {"name": "A Kodama", "slot": "heavy", "rating": 51, "preferred_roles": ["heavy"]},
+     {"name": "Dinkleberg", "slot": "scout_1", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Soy Boy", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Applesauce", "slot": "medic", "rating": 52, "preferred_roles": ["medic"]},
+     {"name": "Sleep4TheWeak", "slot": "ammo", "rating": 50, "preferred_roles": ["ammo"]},
+     {"name": "Lil Pencil", "slot": "", "rating": 52, "preferred_roles": ["scout", "heavy"]}
+    ]
+   },
+   {
+    "name": "Get in the Van 🚐",
+    "players": [
+     {"name": "I B Titch CBA", "slot": "commander", "rating": 38, "preferred_roles": ["commander"]},
+     {"name": "Wolfman", "slot": "heavy", "rating": 45, "preferred_roles": ["heavy"]},
+     {"name": "Smally McSmall", "slot": "scout_1", "rating": 37, "preferred_roles": ["scout"]},
+     {"name": "Hewey", "slot": "scout_2", "rating": 34, "preferred_roles": ["scout"]},
+     {"name": "Poison Ivy", "slot": "medic", "rating": 39, "preferred_roles": ["medic"]},
+     {"name": "xThanatoSx", "slot": "ammo", "rating": 44, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Korean BBQ Too",
+    "players": [
+     {"name": "松嶋 みちる", "slot": "commander", "rating": 50, "preferred_roles": ["commander"]},
+     {"name": "PapaTucker", "slot": "heavy", "rating": 43, "preferred_roles": ["heavy"]},
+     {"name": "[HyHo]El Diablo", "slot": "scout_1", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "[HyHo]XenOn", "slot": "scout_2", "rating": 44, "preferred_roles": ["scout"]},
+     {"name": "Judoku", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "RaidenGL", "slot": "ammo", "rating": 36, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Lazer Tazers",
+    "players": [
+     {"name": "Metalface", "slot": "commander", "rating": 38, "preferred_roles": ["commander"]},
+     {"name": "DyscoMonkee", "slot": "heavy", "rating": 42, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Fluffycloud", "slot": "scout_1", "rating": 45, "preferred_roles": ["scout"]},
+     {"name": "Rockwood", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout"]},
+     {"name": "Sadders", "slot": "medic", "rating": 40, "preferred_roles": ["medic"]},
+     {"name": "Oddum", "slot": "ammo", "rating": 44, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Loki's Revengers",
+    "players": [
+     {"name": "@s1mply0k", "slot": "commander", "rating": 53, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Mischief", "slot": "heavy", "rating": 54, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Bromatized", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Loki", "slot": "scout_2", "rating": 47, "preferred_roles": ["scout"]},
+     {"name": "Feeder", "slot": "medic", "rating": 55, "preferred_roles": ["medic"]},
+     {"name": "ShavedApe", "slot": "ammo", "rating": 50, "preferred_roles": ["ammo"]},
+     {"name": "ShavedApe (2)", "slot": "", "rating": 47, "preferred_roles": ["ammo"]},
+     {"name": "Xallai", "slot": "", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "WiggleSticks", "slot": "", "rating": 47, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "🥞Stacked Team🥞",
+    "players": [
+     {"name": "Brew", "slot": "commander", "rating": 55, "preferred_roles": ["commander", "ammo"]},
+     {"name": "4KG M1CrO", "slot": "heavy", "rating": 57, "preferred_roles": ["heavy", "scout"]},
+     {"name": "xVenoMx", "slot": "scout_1", "rating": 54, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Odin's Fist", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout"]},
+     {"name": "GuyNextDoor", "slot": "medic", "rating": 53, "preferred_roles": ["medic"]},
+     {"name": "Fireball DK!!!", "slot": "ammo", "rating": 54, "preferred_roles": ["ammo", "medic"]},
+     {"name": "S C Y T H E", "slot": "", "rating": 59, "preferred_roles": ["scout", "commander"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2019",
+  "name": "Internationals 2019",
+  "year": 2019,
+  "host": "Detroit",
+  "format": "round_robin_double_elim",
+  "rr_legs": 1,
+  "split_pool": "alternating",
+  "rrde_combo": "8/0",
+  "teams": [
+   {
+    "name": "Auckland",
+    "players": [
+     {"name": "Morange!!!", "slot": "commander", "rating": 41, "preferred_roles": ["commander"]},
+     {"name": "GuyNextDoor", "slot": "heavy", "rating": 45, "preferred_roles": ["heavy"]},
+     {"name": "RedNecTec", "slot": "scout_1", "rating": 37, "preferred_roles": ["scout"]},
+     {"name": "Mr Doom", "slot": "scout_2", "rating": 41, "preferred_roles": ["scout"]},
+     {"name": "Kamikaze", "slot": "medic", "rating": 50, "preferred_roles": ["medic"]},
+     {"name": "LoneSoul", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Brisbane Drop Bears",
+    "players": [
+     {"name": "RrUuSsTtYy", "slot": "commander", "rating": 52, "preferred_roles": ["commander"]},
+     {"name": "Brew", "slot": "heavy", "rating": 59, "preferred_roles": ["heavy"]},
+     {"name": "Tragedy", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "A Kodama", "slot": "scout_2", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "El", "slot": "medic", "rating": 45, "preferred_roles": ["medic"]},
+     {"name": "Freddo", "slot": "ammo", "rating": 42, "preferred_roles": ["ammo"]},
+     {"name": "Striker", "slot": "", "rating": 51, "preferred_roles": ["scout", "medic"]}
+    ]
+   },
+   {
+    "name": "Detroit A",
+    "players": [
+     {"name": "S C Y T H E", "slot": "commander", "rating": 57, "preferred_roles": ["commander"]},
+     {"name": "4KG M1CrO", "slot": "heavy", "rating": 60, "preferred_roles": ["heavy"]},
+     {"name": "Wolfman", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "A D H D", "slot": "scout_2", "rating": 54, "preferred_roles": ["scout"]},
+     {"name": "Yo Get On Apex", "slot": "medic", "rating": 58, "preferred_roles": ["medic"]},
+     {"name": "DiscoStu", "slot": "ammo", "rating": 50, "preferred_roles": ["ammo"]},
+     {"name": "SuperMarioBros", "slot": "", "rating": 60, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Detroit B",
+    "players": [
+     {"name": "Jerbear", "slot": "commander", "rating": 50, "preferred_roles": ["commander"]},
+     {"name": "Try HARDER", "slot": "heavy", "rating": 42, "preferred_roles": ["heavy"]},
+     {"name": "Sp00ky", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "DRock", "slot": "scout_2", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Tilt", "slot": "medic", "rating": 49, "preferred_roles": ["medic"]},
+     {"name": "MyLittlePony", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]},
+     {"name": "Crystal Camp", "slot": "", "rating": 45, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Loveland Lady Killers",
+    "players": [
+     {"name": "Goldfish", "slot": "commander", "rating": 38, "preferred_roles": ["commander", "scout"]},
+     {"name": "P H N T M", "slot": "heavy", "rating": 50, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Ivy", "slot": "scout_1", "rating": 49, "preferred_roles": ["scout"]},
+     {"name": "Dank Memer", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Izzy", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "Feeder", "slot": "ammo", "rating": 46, "preferred_roles": ["ammo", "medic"]},
+     {"name": "Sgt Tucker", "slot": "", "rating": 45, "preferred_roles": ["ammo", "commander"]}
+    ]
+   },
+   {
+    "name": "Loveland Lightning",
+    "players": [
+     {"name": "The Fear Turkey", "slot": "commander", "rating": 51, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Mischief", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy", "scout"]},
+     {"name": "SlaughterMelon", "slot": "scout_1", "rating": 50, "preferred_roles": ["commander", "scout"]},
+     {"name": "Otaku Lord", "slot": "scout_2", "rating": 48, "preferred_roles": ["scout"]},
+     {"name": "Zenliss", "slot": "medic", "rating": 47, "preferred_roles": ["medic"]},
+     {"name": "Dr Feel Good", "slot": "ammo", "rating": 46, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Not Dead Yet (Sac B)",
+    "players": [
+     {"name": "Bronwyn", "slot": "commander", "rating": 47, "preferred_roles": ["commander"]},
+     {"name": "Oddum", "slot": "heavy", "rating": 43, "preferred_roles": ["heavy"]},
+     {"name": "B. Origami", "slot": "scout_1", "rating": 41, "preferred_roles": ["scout"]},
+     {"name": "Starkiller", "slot": "scout_2", "rating": 37, "preferred_roles": ["scout"]},
+     {"name": "Minette", "slot": "medic", "rating": 47, "preferred_roles": ["medic"]},
+     {"name": "Applesauce", "slot": "ammo", "rating": 45, "preferred_roles": ["ammo"]},
+     {"name": "Gascon", "slot": "", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "XxThe!13th!xX", "slot": "", "rating": 42, "preferred_roles": ["commander", "scout"]}
+    ]
+   },
+   {
+    "name": "Sacramento A",
+    "players": [
+     {"name": "Odin's Fist", "slot": "commander", "rating": 50, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Fireball DK!!!", "slot": "heavy", "rating": 53, "preferred_roles": ["heavy", "commander"]},
+     {"name": "DyscoMonkee", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "Nimitz", "slot": "scout_2", "rating": 49, "preferred_roles": ["scout"]},
+     {"name": "Wace", "slot": "medic", "rating": 50, "preferred_roles": ["medic"]},
+     {"name": "DudeBromanEsq", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sewer-Cuse",
+    "players": [
+     {"name": "I Am Groot", "slot": "commander", "rating": 57, "preferred_roles": ["commander", "scout"]},
+     {"name": "Thee Merlin", "slot": "heavy", "rating": 44, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Black Hammer", "slot": "scout_1", "rating": 51, "preferred_roles": ["medic", "scout"]},
+     {"name": "Assassin", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Princess Peach", "slot": "medic", "rating": 51, "preferred_roles": ["ammo", "medic"]},
+     {"name": "ScoonybooJonson", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo", "scout"]},
+     {"name": "Evol Hate On Me", "slot": "", "rating": 52, "preferred_roles": ["commander", "heavy"]}
+    ]
+   },
+   {
+    "name": "St. George",
+    "players": [
+     {"name": "Inferno", "slot": "commander", "rating": 54, "preferred_roles": ["commander", "ammo"]},
+     {"name": "Thunder", "slot": "heavy", "rating": 50, "preferred_roles": ["heavy"]},
+     {"name": "Snufflez", "slot": "scout_1", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Tandaor", "slot": "scout_2", "rating": 61, "preferred_roles": ["commander", "scout"]},
+     {"name": "AceKnight", "slot": "medic", "rating": 49, "preferred_roles": ["medic", "scout"]},
+     {"name": "Off the Wall", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo", "medic"]},
+     {"name": "Krypt", "slot": "", "rating": 51, "preferred_roles": ["medic", "scout"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2017",
+  "name": "Internationals 2017",
+  "year": 2017,
+  "host": "Carmichael",
+  "format": "round_robin_double_elim",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Brisbane",
+    "players": [
+     {"name": "Rr Uu Ss Tt Yy", "slot": "commander", "rating": 59, "preferred_roles": ["commander"]},
+     {"name": "Taipan", "slot": "heavy", "rating": 57, "preferred_roles": ["heavy"]},
+     {"name": "Brew", "slot": "scout_1", "rating": 61, "preferred_roles": ["scout"]},
+     {"name": "Freddo", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout"]},
+     {"name": "Glaedr", "slot": "medic", "rating": 55, "preferred_roles": ["medic"]},
+     {"name": "Tragedy", "slot": "ammo", "rating": 58, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Chula Vista",
+    "players": [
+     {"name": "A Kodama", "slot": "commander", "rating": 44, "preferred_roles": ["commander", "heavy"]},
+     {"name": "LilSnowflake", "slot": "heavy", "rating": 47, "preferred_roles": ["heavy", "commander"]},
+     {"name": "RedNecTec", "slot": "scout_1", "rating": 36, "preferred_roles": ["scout"]},
+     {"name": "Starkiller", "slot": "scout_2", "rating": 36, "preferred_roles": ["scout"]},
+     {"name": "AppleSauce!", "slot": "medic", "rating": 40, "preferred_roles": ["medic"]},
+     {"name": "Sleep4TheWeak", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Detroit",
+    "players": [
+     {"name": "S C Y T H E", "slot": "commander", "rating": 57, "preferred_roles": ["commander"]},
+     {"name": "Wolfman", "slot": "heavy", "rating": 45, "preferred_roles": ["heavy"]},
+     {"name": "N00b", "slot": "scout_1", "rating": 44, "preferred_roles": ["scout"]},
+     {"name": "B. Origami", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Death2All", "slot": "medic", "rating": 51, "preferred_roles": ["medic"]},
+     {"name": "NomaD", "slot": "ammo", "rating": 45, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Loveland",
+    "players": [
+     {"name": "The Fear Turkey", "slot": "commander", "rating": 46, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Rosey", "slot": "heavy", "rating": 43, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Slaughtermelon", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout", "commander"]},
+     {"name": "Phant0m", "slot": "scout_2", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "The Gracken", "slot": "medic", "rating": 41, "preferred_roles": ["medic"]},
+     {"name": "Krypt", "slot": "ammo", "rating": 40, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sac A",
+    "players": [
+     {"name": "xVenoMx", "slot": "commander", "rating": 52, "preferred_roles": ["commander", "scout"]},
+     {"name": "Yama", "slot": "heavy", "rating": 54, "preferred_roles": ["heavy"]},
+     {"name": "Cordash", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "Fireball DK!!!", "slot": "scout_2", "rating": 60, "preferred_roles": ["scout", "commander"]},
+     {"name": "Maniac", "slot": "medic", "rating": 54, "preferred_roles": ["medic"]},
+     {"name": "DudeBromanEsq", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sac B",
+    "players": [
+     {"name": "Nimitz", "slot": "commander", "rating": 56, "preferred_roles": ["commander", "scout"]},
+     {"name": "DyscoMonkee", "slot": "heavy", "rating": 46, "preferred_roles": ["heavy"]},
+     {"name": "Odin's Fist", "slot": "scout_1", "rating": 44, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Dark Knight", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Oddum", "slot": "medic", "rating": 48, "preferred_roles": ["medic"]},
+     {"name": "Bronwyn", "slot": "ammo", "rating": 51, "preferred_roles": ["scout", "ammo"]}
+    ]
+   },
+   {
+    "name": "Sacland",
+    "players": [
+     {"name": "Virus", "slot": "commander", "rating": 46, "preferred_roles": ["commander"]},
+     {"name": "GuyNextDoor", "slot": "heavy", "rating": 39, "preferred_roles": ["heavy"]},
+     {"name": "2KKing", "slot": "scout_1", "rating": 54, "preferred_roles": ["scout"]},
+     {"name": "D K", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout"]},
+     {"name": "xThanatoSx", "slot": "medic", "rating": 54, "preferred_roles": ["medic"]},
+     {"name": "LaJou", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "St. Cuse",
+    "players": [
+     {"name": "DoNotPassGo", "slot": "commander", "rating": 52, "preferred_roles": ["commander", "scout"]},
+     {"name": "Thunder", "slot": "heavy", "rating": 58, "preferred_roles": ["heavy"]},
+     {"name": "Royal Flash", "slot": "scout_1", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Z Merlin", "slot": "scout_2", "rating": 49, "preferred_roles": ["scout", "commander"]},
+     {"name": "Off the Wall", "slot": "medic", "rating": 48, "preferred_roles": ["medic"]},
+     {"name": "Beanz", "slot": "ammo", "rating": 48, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2015",
+  "name": "Internationals 2015",
+  "year": 2015,
+  "host": "Loveland",
+  "format": "round_robin_double_elim",
+  "rr_legs": 1,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Brisbane",
+    "players": [
+     {"name": "RrUuSsTtYy", "slot": "commander", "rating": 59, "preferred_roles": ["commander"]},
+     {"name": "Tragedy", "slot": "heavy", "rating": 62, "preferred_roles": ["heavy"]},
+     {"name": "Glaedr", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout"]},
+     {"name": "Yama", "slot": "scout_2", "rating": 59, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Ivy", "slot": "medic", "rating": 52, "preferred_roles": ["medic"]},
+     {"name": "Freddo", "slot": "ammo", "rating": 58, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Detroit",
+    "players": [
+     {"name": "S C Y T H E", "slot": "commander", "rating": 68, "preferred_roles": ["commander", "scout"]},
+     {"name": "Tsantua", "slot": "heavy", "rating": 53, "preferred_roles": ["heavy"]},
+     {"name": "Tank", "slot": "scout_1", "rating": 52, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Cyclone", "slot": "scout_2", "rating": 55, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Lei Lei", "slot": "medic", "rating": 55, "preferred_roles": ["medic"]},
+     {"name": "Bam Bam", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo", "commander"]},
+     {"name": "Aristocrat", "slot": "", "rating": 62, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Pebbles", "slot": "", "rating": 53, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Geddon",
+    "players": [
+     {"name": "Krypt", "slot": "commander", "rating": 38, "preferred_roles": ["commander"]},
+     {"name": "RedNecTec", "slot": "heavy", "rating": 37, "preferred_roles": ["heavy"]},
+     {"name": "Straight2VHS", "slot": "scout_1", "rating": 28, "preferred_roles": ["scout"]},
+     {"name": "Hockeygy99", "slot": "scout_2", "rating": 33, "preferred_roles": ["scout"]},
+     {"name": "Grizzly", "slot": "medic", "rating": 43, "preferred_roles": ["medic"]},
+     {"name": "Beard-diful", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Loveland 1",
+    "players": [
+     {"name": "Maroon", "slot": "commander", "rating": 45, "preferred_roles": ["commander"]},
+     {"name": "Bayani", "slot": "heavy", "rating": 41, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Kiingtong", "slot": "scout_1", "rating": 45, "preferred_roles": ["scout", "heavy"]},
+     {"name": "No Cole No", "slot": "scout_2", "rating": 48, "preferred_roles": ["scout"]},
+     {"name": "Sgt. Tucker", "slot": "medic", "rating": 51, "preferred_roles": ["medic"]},
+     {"name": "Loki", "slot": "ammo", "rating": 46, "preferred_roles": ["ammo"]},
+     {"name": "Sir Polidor", "slot": "", "rating": 33, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Loveland 2",
+    "players": [
+     {"name": "Rainbow Pantha", "slot": "commander", "rating": 39, "preferred_roles": ["commander", "scout"]},
+     {"name": "Ryujin", "slot": "heavy", "rating": 37, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Auest", "slot": "scout_1", "rating": 37, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Otaku Lord", "slot": "scout_2", "rating": 42, "preferred_roles": ["scout"]},
+     {"name": "Zenliss", "slot": "medic", "rating": 45, "preferred_roles": ["medic"]},
+     {"name": "Calvin Kline", "slot": "ammo", "rating": 41, "preferred_roles": ["ammo"]},
+     {"name": "Kha'ato", "slot": "", "rating": 39, "preferred_roles": ["scout"]}
+    ]
+   },
+   {
+    "name": "Sac A",
+    "players": [
+     {"name": "xVenoMx", "slot": "commander", "rating": 55, "preferred_roles": ["commander", "heavy"]},
+     {"name": "xDeath KnighTx", "slot": "heavy", "rating": 56, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Bronwyn", "slot": "scout_1", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Morphen", "slot": "scout_2", "rating": 56, "preferred_roles": ["scout"]},
+     {"name": "xThanatoSx", "slot": "medic", "rating": 57, "preferred_roles": ["medic"]},
+     {"name": "xStockeRx", "slot": "ammo", "rating": 48, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sac B",
+    "players": [
+     {"name": "DudeBromanEsq", "slot": "commander", "rating": 50, "preferred_roles": ["commander"]},
+     {"name": "Dark Knight", "slot": "heavy", "rating": 48, "preferred_roles": ["heavy"]},
+     {"name": "DyscoMonkee", "slot": "scout_1", "rating": 45, "preferred_roles": ["scout", "medic"]},
+     {"name": "Nimitz", "slot": "scout_2", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "Oddum", "slot": "medic", "rating": 43, "preferred_roles": ["medic", "scout"]},
+     {"name": "Maniac", "slot": "ammo", "rating": 49, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "San Marcos",
+    "players": [
+     {"name": "Commander", "slot": "commander", "rating": 45, "preferred_roles": ["commander", "heavy"]},
+     {"name": "TheGod", "slot": "heavy", "rating": 50, "preferred_roles": ["heavy", "commander"]},
+     {"name": "R3DFaction", "slot": "scout_1", "rating": 39, "preferred_roles": ["scout"]},
+     {"name": "Stealth", "slot": "scout_2", "rating": 36, "preferred_roles": ["scout"]},
+     {"name": "Neko", "slot": "medic", "rating": 48, "preferred_roles": ["medic"]},
+     {"name": "Jake", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "St George",
+    "players": [
+     {"name": "Tandaor", "slot": "commander", "rating": 57, "preferred_roles": ["commander"]},
+     {"name": "Thunder", "slot": "heavy", "rating": 56, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Ace", "slot": "scout_1", "rating": 54, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Off the Wall", "slot": "scout_2", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Thor", "slot": "medic", "rating": 47, "preferred_roles": ["medic"]},
+     {"name": "Fonzoreli", "slot": "ammo", "rating": 45, "preferred_roles": ["ammo", "heavy"]}
+    ]
+   },
+   {
+    "name": "Syracuse",
+    "players": [
+     {"name": "Doom Six", "slot": "commander", "rating": 52, "preferred_roles": ["commander", "scout"]},
+     {"name": "DoNotPassGo", "slot": "heavy", "rating": 51, "preferred_roles": ["heavy"]},
+     {"name": "Beanz", "slot": "scout_1", "rating": 56, "preferred_roles": ["scout", "commander"]},
+     {"name": "Z Merlin", "slot": "scout_2", "rating": 57, "preferred_roles": ["scout"]},
+     {"name": "Death2All", "slot": "medic", "rating": 52, "preferred_roles": ["medic"]},
+     {"name": "Dr. Wookie", "slot": "ammo", "rating": 42, "preferred_roles": ["ammo", "medic"]},
+     {"name": "King Fox", "slot": "", "rating": 44, "preferred_roles": ["ammo", "scout"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "internationals_2014",
+  "name": "Internationals 2014",
+  "year": 2014,
+  "host": "Brisbane",
+  "format": "round_robin_double_elim",
+  "rr_legs": 2,
+  "split_pool": "",
+  "rrde_combo": "all",
+  "teams": [
+   {
+    "name": "Brisbane 1",
+    "players": [
+     {"name": "Rr Uu Ss Tt Yy", "slot": "commander", "rating": 60, "preferred_roles": ["commander"]},
+     {"name": "Tragedy", "slot": "heavy", "rating": 62, "preferred_roles": ["heavy"]},
+     {"name": "Mallet", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout"]},
+     {"name": "boomTRAIN", "slot": "scout_2", "rating": 60, "preferred_roles": ["scout"]},
+     {"name": "Scorpion", "slot": "medic", "rating": 61, "preferred_roles": ["medic"]},
+     {"name": "Anarki", "slot": "ammo", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Brisbane 2",
+    "players": [
+     {"name": "Sexy Taipan", "slot": "commander", "rating": 60, "preferred_roles": ["commander"]},
+     {"name": "Sexy Striker", "slot": "heavy", "rating": 53, "preferred_roles": ["heavy"]},
+     {"name": "Sexy Dezza", "slot": "scout_1", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "Sexy mEoW!", "slot": "scout_2", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "Sexy Nilthing", "slot": "medic", "rating": 48, "preferred_roles": ["medic"]},
+     {"name": "Sexy LaserDude", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]},
+     {"name": "Sexy Cookie", "slot": "", "rating": 52, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Brisbane 3",
+    "players": [
+     {"name": "Monkey Crap", "slot": "commander", "rating": 56, "preferred_roles": ["commander"]},
+     {"name": "Wilson", "slot": "heavy", "rating": 54, "preferred_roles": ["heavy"]},
+     {"name": "Prd > Oldskool", "slot": "scout_1", "rating": 58, "preferred_roles": ["scout"]},
+     {"name": "~Troyoda~", "slot": "scout_2", "rating": 50, "preferred_roles": ["scout"]},
+     {"name": "Glaedr", "slot": "medic", "rating": 55, "preferred_roles": ["medic", "ammo"]},
+     {"name": "Squiza", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo", "medic"]}
+    ]
+   },
+   {
+    "name": "Hybrid",
+    "players": [
+     {"name": "A*N*G*E*L :D", "slot": "commander", "rating": 41, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Yipsty", "slot": "heavy", "rating": 39, "preferred_roles": ["heavy", "ammo"]},
+     {"name": "Qeronic", "slot": "scout_1", "rating": 40, "preferred_roles": ["scout", "commander"]},
+     {"name": "Siony", "slot": "scout_2", "rating": 37, "preferred_roles": ["scout"]},
+     {"name": "Compgeek", "slot": "medic", "rating": 41, "preferred_roles": ["medic"]},
+     {"name": "Sneaky", "slot": "ammo", "rating": 40, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Smuppet", "slot": "", "rating": 43, "preferred_roles": ["commander"]}
+    ]
+   },
+   {
+    "name": "Joes",
+    "players": [
+     {"name": "Hooded Joe", "slot": "commander", "rating": 47, "preferred_roles": ["commander"]},
+     {"name": "Papa Joe", "slot": "heavy", "rating": 44, "preferred_roles": ["heavy", "scout"]},
+     {"name": "Joe Next Door", "slot": "scout_1", "rating": 45, "preferred_roles": ["scout"]},
+     {"name": "Angry Joe", "slot": "scout_2", "rating": 44, "preferred_roles": ["scout", "ammo"]},
+     {"name": "Fried Joe Fish", "slot": "medic", "rating": 42, "preferred_roles": ["medic"]},
+     {"name": "Bearded Joe", "slot": "ammo", "rating": 50, "preferred_roles": ["ammo", "scout"]}
+    ]
+   },
+   {
+    "name": "Mildura",
+    "players": [
+     {"name": "Lusky", "slot": "commander", "rating": 35, "preferred_roles": ["commander"]},
+     {"name": "Maximus", "slot": "heavy", "rating": 35, "preferred_roles": ["heavy"]},
+     {"name": "Dude", "slot": "scout_1", "rating": 35, "preferred_roles": ["scout"]},
+     {"name": "Knightmare", "slot": "scout_2", "rating": 43, "preferred_roles": ["scout"]},
+     {"name": "Rags", "slot": "medic", "rating": 43, "preferred_roles": ["medic"]},
+     {"name": "7", "slot": "ammo", "rating": 44, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "USA",
+    "players": [
+     {"name": "Z Merlin", "slot": "commander", "rating": 48, "preferred_roles": ["commander"]},
+     {"name": "S C Y T H E", "slot": "heavy", "rating": 56, "preferred_roles": ["heavy"]},
+     {"name": "#!TRIPWIRE!#", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "Beanz2d2", "slot": "scout_2", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "SHaGaDeLiC", "slot": "medic", "rating": 49, "preferred_roles": ["medic"]},
+     {"name": "xDeathKnighTx", "slot": "ammo", "rating": 58, "preferred_roles": ["ammo"]}
+    ]
+   }
+  ]
+ },
+ {
+  "key": "nationals_2012",
+  "name": "Nationals 2012",
+  "year": 2012,
+  "host": "Carmichael",
+  "format": "round_robin",
+  "rr_legs": 3,
+  "split_pool": "",
+  "rrde_combo": "",
+  "teams": [
+   {
+    "name": "Brisbane",
+    "players": [
+     {"name": "Rusty", "slot": "commander", "rating": 59, "preferred_roles": ["commander"]},
+     {"name": "Tragedy", "slot": "heavy", "rating": 62, "preferred_roles": ["heavy"]},
+     {"name": "DezzaConda", "slot": "scout_1", "rating": 54, "preferred_roles": ["scout", "medic"]},
+     {"name": "Jared", "slot": "scout_2", "rating": 61, "preferred_roles": ["scout"]},
+     {"name": "Cookie", "slot": "medic", "rating": 51, "preferred_roles": ["medic", "scout"]},
+     {"name": "Freddo", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Detroit",
+    "players": [
+     {"name": "S C Y T H E", "slot": "commander", "rating": 50, "preferred_roles": ["commander", "heavy"]},
+     {"name": "Killjoy", "slot": "heavy", "rating": 45, "preferred_roles": ["heavy", "commander"]},
+     {"name": "Death2All", "slot": "scout_1", "rating": 47, "preferred_roles": ["scout"]},
+     {"name": "RedLeader", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout", "commander"]},
+     {"name": "Ivy", "slot": "medic", "rating": 46, "preferred_roles": ["medic"]},
+     {"name": "Disco Stu", "slot": "ammo", "rating": 47, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "NZ/US Hybrid",
+    "players": [
+     {"name": "xDeathKnighTx", "slot": "commander", "rating": 55, "preferred_roles": ["commander"]},
+     {"name": "Morpheus", "slot": "heavy", "rating": 56, "preferred_roles": ["heavy", "scout"]},
+     {"name": "GuyNextDoor", "slot": "scout_1", "rating": 53, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Pintsize", "slot": "scout_2", "rating": 53, "preferred_roles": ["scout"]},
+     {"name": "Feakk", "slot": "medic", "rating": 50, "preferred_roles": ["medic"]},
+     {"name": "xThanatoSx", "slot": "ammo", "rating": 55, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "Sacramento A",
+    "players": [
+     {"name": "xFlinTx", "slot": "commander", "rating": 54, "preferred_roles": ["commander"]},
+     {"name": "Yama", "slot": "heavy", "rating": 51, "preferred_roles": ["heavy"]},
+     {"name": "Cordash", "slot": "scout_1", "rating": 52, "preferred_roles": ["scout"]},
+     {"name": "xVenoMx", "slot": "scout_2", "rating": 51, "preferred_roles": ["scout"]},
+     {"name": "LaJou", "slot": "medic", "rating": 54, "preferred_roles": ["medic", "scout"]},
+     {"name": "Lucky", "slot": "ammo", "rating": 51, "preferred_roles": ["ammo"]}
+    ]
+   },
+   {
+    "name": "St. George",
+    "players": [
+     {"name": "Tandoar", "slot": "commander", "rating": 49, "preferred_roles": ["commander"]},
+     {"name": "Thunder", "slot": "heavy", "rating": 48, "preferred_roles": ["heavy", "ammo"]},
+     {"name": "Tank", "slot": "scout_1", "rating": 46, "preferred_roles": ["scout"]},
+     {"name": "The Specialist", "slot": "scout_2", "rating": 39, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Ace Knight", "slot": "medic", "rating": 43, "preferred_roles": ["scout", "medic"]},
+     {"name": "Off the Wall", "slot": "ammo", "rating": 42, "preferred_roles": ["ammo", "medic"]}
+    ]
+   },
+   {
+    "name": "Syracuse",
+    "players": [
+     {"name": "!3E@n$", "slot": "commander", "rating": 45, "preferred_roles": ["commander", "scout"]},
+     {"name": "DoNotPassGo", "slot": "heavy", "rating": 44, "preferred_roles": ["heavy"]},
+     {"name": "PoundCake", "slot": "scout_1", "rating": 38, "preferred_roles": ["scout"]},
+     {"name": "Z Merlin", "slot": "scout_2", "rating": 46, "preferred_roles": ["scout", "heavy"]},
+     {"name": "Drake135", "slot": "medic", "rating": 41, "preferred_roles": ["medic"]},
+     {"name": "deeonE", "slot": "ammo", "rating": 42, "preferred_roles": ["scout", "ammo"]}
+    ]
+   }
+  ]
+ }
+]

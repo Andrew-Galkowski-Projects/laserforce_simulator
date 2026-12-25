@@ -12,16 +12,19 @@ import { TeamListItem } from '../../api/teams.models';
 import { TeamsService } from '../../api/teams.service';
 import {
   RoleAssignmentMode,
-  RrdeCombo,
+  RoundRobinLegs,
   SeriesLength,
+  SplitPool,
   TEAM_ASSEMBLY_LABELS,
   TeamAssembly,
+  TournamentCombo,
   TournamentCreateInput,
   TournamentFormat,
 } from '../../api/tournaments.models';
 import { TournamentsService } from '../../api/tournaments.service';
 import { apiMessage } from '../../shared/api-message';
 import { GENERIC_ERROR_MESSAGE, applyApiErrors, clearServerErrors } from '../../shared/form-errors';
+import { PastEvent } from './past-event/past-event';
 
 interface Choice<T> {
   value: T;
@@ -48,14 +51,29 @@ const ROLE_MODE_CHOICES: readonly Choice<RoleAssignmentMode>[] = [
   { value: 'per_tier', label: 'Per-tier bijection (both teams)' },
 ];
 
-/** `RRDE_COMBOS`, in select order; the first is the Form's default. */
-const RRDE_CHOICES: readonly Choice<RrdeCombo>[] = [
+/** `RRDE_COMBOS` then `EVERY_TEAM_COMBO`, in select order; the first is the Form's default. */
+const RRDE_CHOICES: readonly Choice<TournamentCombo>[] = [
   { value: '4/0', label: '4 WB, 0 LB' },
   { value: '4/2', label: '4 WB, 2 LB' },
   { value: '8/0', label: '8 WB, 0 LB' },
   { value: '8/4', label: '8 WB, 4 LB' },
   { value: '16/0', label: '16 WB, 0 LB' },
   { value: '16/8', label: '16 WB, 8 LB' },
+  { value: 'all', label: 'Every team in the WB' },
+];
+
+/** `Tournament.RR_LEGS_CHOICES`. */
+const LEGS_CHOICES: readonly Choice<RoundRobinLegs>[] = [
+  { value: 1, label: 'Single round robin' },
+  { value: 2, label: 'Double round robin' },
+  { value: 3, label: 'Triple round robin' },
+];
+
+/** `Tournament.SPLIT_POOL_CHOICES`. */
+const SPLIT_CHOICES: readonly Choice<SplitPool>[] = [
+  { value: '', label: 'No split pool' },
+  { value: 'halves', label: 'Top half / bottom half' },
+  { value: 'alternating', label: 'Odd ranks / even ranks' },
 ];
 
 /** `_SERIES_LENGTH_CHOICES`. */
@@ -87,6 +105,8 @@ interface Visible {
   preset: boolean;
   swissRounds: boolean;
   rrdeCombo: boolean;
+  /** Round robins and Split pool. */
+  poolPlay: boolean;
   series: boolean;
 }
 
@@ -96,6 +116,7 @@ function visibleFields(format: TournamentFormat, assembly: TeamAssembly): Visibl
     preset: assembly === 'preset',
     swissRounds: format === 'swiss',
     rrdeCombo: format === 'round_robin_double_elim',
+    poolPlay: format === 'round_robin' || format === 'round_robin_double_elim',
     series: format !== 'round_robin' && format !== 'swiss',
   };
 }
@@ -103,7 +124,8 @@ function visibleFields(format: TournamentFormat, assembly: TeamAssembly): Visibl
 /**
  * `/tournaments/new`: the Create Tournament form, porting `tournament_create.html` and
  * `TournamentCreateForm`. A hidden field's control is disabled, so it neither blocks the submit
- * nor goes in the body: the server then applies its default.
+ * nor goes in the body: the server then applies its default. `PastEvent` above it creates one from
+ * a real event instead.
  */
 @Component({
   selector: 'app-tournament-create',
@@ -118,6 +140,7 @@ function visibleFields(format: TournamentFormat, assembly: TeamAssembly): Visibl
     MatLabel,
     MatOption,
     MatSelect,
+    PastEvent,
   ],
   styleUrl: './tournament-create.scss',
   templateUrl: './tournament-create.html',
@@ -131,6 +154,8 @@ export class TournamentCreate {
   protected readonly assemblyChoices = ASSEMBLY_CHOICES;
   protected readonly roleModeChoices = ROLE_MODE_CHOICES;
   protected readonly rrdeChoices = RRDE_CHOICES;
+  protected readonly legsChoices = LEGS_CHOICES;
+  protected readonly splitChoices = SPLIT_CHOICES;
   protected readonly seriesChoices = SERIES_CHOICES;
   protected readonly seriesFields = SERIES_FIELDS;
   protected readonly minGeneratedPlayers = MIN_GENERATED_PLAYERS;
@@ -149,7 +174,9 @@ export class TournamentCreate {
     role_assignment_mode: ['random' as RoleAssignmentMode],
     format: ['single_elimination' as TournamentFormat],
     swiss_rounds: new FormControl<number | null>(0),
-    rrde_combo: ['4/0' as RrdeCombo],
+    rrde_combo: ['4/0' as TournamentCombo],
+    rr_legs: [2 as RoundRobinLegs],
+    split_pool: ['' as SplitPool],
     final_series_length: [1 as SeriesLength],
     semifinal_series_length: [1 as SeriesLength],
     quarterfinal_series_length: [1 as SeriesLength],
@@ -166,6 +193,7 @@ export class TournamentCreate {
   private readonly visible = computed(() => visibleFields(this.format(), this.assembly()));
   protected readonly showSwissRounds = computed(() => this.visible().swissRounds);
   protected readonly showRrdeCombo = computed(() => this.visible().rrdeCombo);
+  protected readonly showPoolPlay = computed(() => this.visible().poolPlay);
   protected readonly showSeries = computed(() => this.visible().series);
   protected readonly playerPool = computed(() => !this.visible().preset);
 
@@ -207,6 +235,8 @@ export class TournamentCreate {
         this.toggle('role_assignment_mode', !visible.preset);
         this.toggle('swiss_rounds', visible.swissRounds);
         this.toggle('rrde_combo', visible.rrdeCombo);
+        this.toggle('rr_legs', visible.poolPlay);
+        this.toggle('split_pool', visible.poolPlay);
         for (const field of SERIES_FIELDS) this.toggle(field.value, visible.series);
       });
   }
