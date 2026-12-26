@@ -356,6 +356,9 @@ class BatchSimulator:
             "blue_scores": blue_scores,
             "avg_seeds": avg_seeds,
             "outlier_seeds": outlier_seeds,
+            # Every game's [seed, flipped], in the order of red_scores / blue_scores.
+            # Seeds are strings: 63 bits do not fit a JavaScript number.
+            "game_seeds": [[str(s), f] for _, s, f in round_seeds],
             # Raw map-side advantage signal across the batch.
             "side_advantage": {
                 "n": n,

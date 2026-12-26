@@ -16,6 +16,7 @@ import {
   BatchAggregate,
   BatchRunStarted,
   BatchRunStatus,
+  SaveGamesPick,
   SaveGameType,
 } from '../../api/batch.models';
 import { BatchService } from '../../api/batch.service';
@@ -34,6 +35,7 @@ import {
 import { sideTag } from '../shared/side-tag';
 import { scoreHistogram } from './score-histogram';
 import { ScoreHistogramChart } from './score-histogram-chart';
+import { BatchGames } from './batch-games/batch-games';
 
 /** Django `BatchSimulateForm.N_CHOICES`. */
 const N_CHOICES: readonly number[] = [10, 50, 100, 500];
@@ -61,11 +63,12 @@ interface SaveMessage {
 
 /**
  * `/matches/batch`: a Batch run of 10 to 500 in-memory games between two Teams, polled live, with
- * its Average and Highlight games savable as Rounds. Ports `batch_simulate.html`.
+ * its Average and Highlight games, or any one game picked by score, savable as Rounds. Ports `batch_simulate.html`.
  */
 @Component({
   selector: 'app-batch-simulate',
   imports: [
+    BatchGames,
     DecimalPipe,
     ReactiveFormsModule,
     RouterLink,
@@ -156,7 +159,7 @@ export class BatchSimulate {
     return (
       this.phase() === 'complete' &&
       agg !== null &&
-      agg.avg_seeds.length + agg.outlier_seeds.length > 0
+      agg.avg_seeds.length + agg.outlier_seeds.length + agg.game_seeds.length > 0
     );
   });
   /** A save is being started or polled: both save buttons are disabled. */
@@ -165,6 +168,8 @@ export class BatchSimulate {
   protected readonly saveMessage = signal<SaveMessage | null>(null);
   /** The Rounds the last save made. */
   protected readonly savedRounds = signal<number[]>([]);
+  /** This run's re-created games: game number to its Round. */
+  protected readonly recreated = signal<ReadonlyMap<number, number>>(new Map());
 
   /** The pending status poll (or the wait before it). */
   private poll: Subscription | null = null;
@@ -212,9 +217,25 @@ export class BatchSimulate {
 
   /** Saves the picked number of Average (`avg`) or Highlight (`outlier`) games of the run. */
   protected save(gameType: SaveGameType): void {
+    const n = this.saveCounts.controls[gameType].value;
+    this.startSave({ game_type: gameType, n }, `Saving ${n} game(s)…`);
+  }
+
+  /** Re-creates one game of the run, by its number, as a Round. */
+  protected recreate(game: number): void {
+    this.startSave({ game_type: 'pick', game }, `Re-creating game ${game}…`, ([roundId]) =>
+      this.recreated.update((rounds) => new Map(rounds).set(game, roundId)),
+    );
+  }
+
+  /** Starts a save of `picked` and polls it; `saved` gets the Rounds it made. */
+  private startSave(
+    picked: SaveGamesPick,
+    progress: string,
+    saved?: (roundIds: number[]) => void,
+  ): void {
     const run = this.run();
     if (!run) return;
-    const n = this.saveCounts.controls[gameType].value;
     this.saving.set(true);
     this.savedRounds.set([]);
     this.saveMessage.set({ tone: 'info', text: 'Starting save…' });
@@ -223,13 +244,12 @@ export class BatchSimulate {
         team_red: run.team_red_id,
         team_blue: run.team_blue_id,
         arena_map: run.arena_map_id,
-        game_type: gameType,
-        n,
+        ...picked,
       })
       .subscribe({
         next: ({ job_id }) => {
-          this.saveMessage.set({ tone: 'info', text: `Saving ${n} game(s)…` });
-          this.pollSave(job_id);
+          this.saveMessage.set({ tone: 'info', text: progress });
+          this.pollSave(job_id, saved);
         },
         error: (error: unknown) => this.saveFailed(apiMessage(error, GENERIC_ERROR_MESSAGE)),
       });
@@ -272,12 +292,13 @@ export class BatchSimulate {
   }
 
   /** Asks for the save's status; a `running` answer asks again `SAVE_POLL_MS` later. */
-  private pollSave(saveJobId: string): void {
+  private pollSave(saveJobId: string, saved?: (roundIds: number[]) => void): void {
     this.savePoll = this.batch.saveStatus(saveJobId).subscribe({
       next: (status) => {
         if (status.status === 'complete') {
           this.saving.set(false);
           this.savedRounds.set(status.round_ids);
+          saved?.(status.round_ids);
           this.saveMessage.set({
             tone: 'success',
             text: `Saved ${status.round_ids.length} Round(s).`,
@@ -286,7 +307,7 @@ export class BatchSimulate {
         } else if (status.status === 'error') {
           this.saveFailed(`Save failed: ${status.error ?? 'unknown error'}`);
         } else {
-          this.savePoll = timer(SAVE_POLL_MS).subscribe(() => this.pollSave(saveJobId));
+          this.savePoll = timer(SAVE_POLL_MS).subscribe(() => this.pollSave(saveJobId, saved));
         }
       },
       error: (error: unknown) => this.saveFailed(apiMessage(error, GENERIC_ERROR_MESSAGE)),
@@ -310,6 +331,7 @@ export class BatchSimulate {
     this.saving.set(false);
     this.saveMessage.set(null);
     this.savedRounds.set([]);
+    this.recreated.set(new Map());
   }
 
   private stopPolling(): void {

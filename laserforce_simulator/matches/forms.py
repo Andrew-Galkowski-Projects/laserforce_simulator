@@ -1,5 +1,5 @@
 from collections import Counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
@@ -590,13 +590,31 @@ class SaveBatchGamesForm(forms.Form):
 
     API-03 has no HTML Form for the save step, so ADR-0039's Form-bound-write
     rule is met with this one. ``n`` is strict here (the HTML view clamps).
+
+    ``avg`` / ``outlier`` save the first ``n`` games of that category; ``pick``
+    saves the one game numbered ``game`` (from 1, in the batch's order).
     """
 
     team_red = forms.IntegerField(min_value=1)
     team_blue = forms.IntegerField(min_value=1)
     arena_map = forms.IntegerField(min_value=1, required=False)
-    game_type = forms.ChoiceField(choices=[("avg", "avg"), ("outlier", "outlier")])
-    n = forms.IntegerField(min_value=1, max_value=10)
+    game_type = forms.ChoiceField(
+        choices=[("avg", "avg"), ("outlier", "outlier"), ("pick", "pick")]
+    )
+    n = forms.IntegerField(min_value=1, max_value=10, required=False)
+    game = forms.IntegerField(min_value=1, required=False)
+
+    def clean(self) -> dict[str, Any]:
+        """Require ``game`` for a pick and ``n`` for everything else."""
+        cleaned_data = super().clean() or {}
+        needed = "game" if cleaned_data.get("game_type") == "pick" else "n"
+        if needed not in self.errors and cleaned_data.get(needed) is None:
+            field = self.fields[needed]
+            self.add_error(
+                needed,
+                forms.ValidationError(field.error_messages["required"], "required"),
+            )
+        return cleaned_data
 
 
 # ---------------------------------------------------------------------------

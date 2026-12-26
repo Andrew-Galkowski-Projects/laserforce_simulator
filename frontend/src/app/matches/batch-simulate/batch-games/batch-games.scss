@@ -1,0 +1,88 @@
+// Every game of the Batch run: the score search, the sortable table and its pages.
+:host {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+h3 {
+  margin: 0 0 0.75rem;
+  font-family: var(--lf-font-heading);
+  font-size: 1rem;
+}
+
+.intro {
+  margin: 0 0 1rem;
+  color: var(--lf-text-muted);
+  font-size: 0.875rem;
+}
+
+// A phone scrolls the table sideways, not the page.
+.scroll {
+  margin-top: 0.75rem;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--lf-border);
+  background: var(--lf-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--lf-border);
+  white-space: nowrap;
+}
+
+th {
+  background: var(--lf-surface-alt);
+  color: var(--lf-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  button {
+    padding: 0.4rem 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  &[aria-sort='ascending'],
+  &[aria-sort='descending'] {
+    color: var(--lf-text);
+
+    .arrow {
+      color: var(--lf-accent);
+      opacity: 1;
+    }
+  }
+}
+
+.arrow {
+  font-size: 0.65rem;
+  opacity: 0.45;
+}
+
+.num {
+  text-align: right;
+}
+
+.won {
+  color: var(--side-text);
+  font-weight: 700;
+}
+
+.seed {
+  color: var(--lf-text-muted);
+  font-size: 0.8rem;
+  user-select: all;
+}
+
+.action {
+  text-align: right;
+}

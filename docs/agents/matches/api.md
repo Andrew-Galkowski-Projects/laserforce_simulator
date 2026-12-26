@@ -226,7 +226,8 @@ rounds / teams / players to compare." (`field` null) — checked **before** the 
   Order: Form → `resolve_batch_teams` → `AsyncResult(job_id).state != "SUCCESS"` (incl. unknown /
   PENDING / FAILURE) ⇒ **409 `job_not_complete`** (`JobNotComplete(APIException)` in
   `matches/api_views.py`) → `avg_seeds` / `outlier_seeds[:n]`, empty ⇒ 400 "No saved seeds for this
-  category." → `save_games_task.delay(..., manager_id=request.user.pk)` ⇒ **200** `{job_id}` (the
+  category."; `game_type: "pick"` takes `game` (from 1) instead of `n` and saves that one entry of
+  `game_seeds`, past the end ⇒ 400 on `game` → `save_games_task.delay(..., manager_id=request.user.pk)` ⇒ **200** `{job_id}` (the
   status every Job-enqueue endpoint uses).
 - **Save status** (`GET /api/simulate-batch/save/<save_job_id>/`) —
   `matches.job_status.build_save_status_response`; never 4xx (unknown ⇒ `running`).

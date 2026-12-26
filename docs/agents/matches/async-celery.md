@@ -89,6 +89,12 @@ Match / New Single Round.
 - **Save games:** 1 / 5 / 10 Average (`avg`) or Highlight (`outlier`) games, polled every 1.5 s,
   no overlapping saves, "Saved N Round(s)." plus a `/rounds/<id>` link each. A save after the 1 h
   result TTL is refused 409 and shows the server's message.
+- **Every game** (`batch-simulate/batch-games/`): the aggregate's `game_seeds` lists each game's
+  `[seed, flipped]` in the order of `red_scores` / `blue_scores`, with the seed as a **string** so
+  the client can show all its digits. `app-batch-games` tables them once the run completes (ten a
+  page, sortable by either score or the difference, or ordered by closeness to a typed score).
+  Re-create posts `{game_type: "pick", game}` (the game's number, from 1); the server reads the
+  seed from the job result, and the row then links its Round.
 - **Histogram:** `scoreHistogram` (5,000-point bins over both Teams' range; a negative score
   counts in the first bin) feeds `app-score-histogram`, a Chart.js bar chart (ADR-0045) whose
   Side colours come from `--lf-side-*` at runtime and follow the OS colour scheme.

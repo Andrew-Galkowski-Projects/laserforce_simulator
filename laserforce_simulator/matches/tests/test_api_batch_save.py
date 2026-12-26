@@ -142,6 +142,37 @@ class TestBatchSaveEndToEnd(_BatchSaveTestCase):
         for game_round in GameRound.objects.filter(id__in=round_ids):
             self.assertEqual(game_round.manager_id, self.user_a.pk)
 
+    def test_picked_game_is_recreated_with_its_score_and_seed(self) -> None:
+        batch_job = self._run_batch()
+        batch = self.api.get(f"/api/simulate-batch/{batch_job}/").json()["data"][
+            "partial"
+        ]
+        for game in (1, 2):  # one game on each Side
+            with self.subTest(game=game):
+                payload = self.payload(game_type="pick", game=game)
+                del payload["n"]
+                response = self.post_save(batch_job, payload)
+                self.assertEqual(response.status_code, 200, response.content)
+                save_job = response.json()["data"]["job_id"]
+                (round_id,) = self.api.get(
+                    f"/api/simulate-batch/save/{save_job}/"
+                ).json()["data"]["round_ids"]
+                saved = GameRound.objects.get(id=round_id)
+                seed, flipped = batch["game_seeds"][game - 1]
+                self.assertEqual(str(saved.rng_seed), seed)
+                points = {
+                    saved.team_red_id: saved.red_points,
+                    saved.team_blue_id: saved.blue_points,
+                }
+                self.assertEqual(
+                    points,
+                    {
+                        self.red.pk: batch["red_scores"][game - 1],
+                        self.blue.pk: batch["blue_scores"][game - 1],
+                    },
+                )
+                self.assertEqual(saved.team_red_id == self.blue.pk, flipped)
+
     def test_status_matches_html_save_status_json(self) -> None:
         # ANG-08e: asserts the API save-status body on its own (the HTML
         # ``save_batch_status`` endpoint it used to be compared with is going).
@@ -244,6 +275,27 @@ class TestBatchSaveJobState(_BatchSaveTestCase):
         self.assertEqual(data["status"], "complete")
         self.assertEqual(len(data["round_ids"]), 2)
 
+    def test_picked_game_past_the_run_is_a_field_error(self) -> None:
+        results: list[dict] = [{"game_seeds": [["101", False]]}, {"avg_seeds": []}]
+        for result in results:
+            with self.subTest(result=result), patch(
+                "matches.api_views.AsyncResult",
+                _stub_async_result("SUCCESS", result),
+            ):
+                response = self.post_save(
+                    "done-job", self.payload(game_type="pick", game=2)
+                )
+                self.assertEqual(
+                    self.errors(response, 400),
+                    [
+                        {
+                            "code": "invalid",
+                            "message": "This batch has no game 2.",
+                            "field": "game",
+                        }
+                    ],
+                )
+
     def test_outlier_category_saves(self) -> None:
         with patch(
             "matches.api_views.AsyncResult",
@@ -317,6 +369,22 @@ class TestBatchSaveErrors(_BatchSaveTestCase):
         self.assertEqual(
             self.codes_fields(self.post_save(_UNKNOWN_JOB, self.payload(n=11))),
             [("max_value", "n")],
+        )
+
+    def test_pick_needs_a_game_not_a_count(self) -> None:
+        payload = self.payload(game_type="pick")
+        del payload["n"]
+        self.assertEqual(
+            self.codes_fields(self.post_save(_UNKNOWN_JOB, payload)),
+            [("required", "game")],
+        )
+
+    def test_pick_game_zero_is_min_value(self) -> None:
+        self.assertEqual(
+            self.codes_fields(
+                self.post_save(_UNKNOWN_JOB, self.payload(game_type="pick", game=0))
+            ),
+            [("min_value", "game")],
         )
 
     def test_bad_game_type_is_invalid_choice(self) -> None:
