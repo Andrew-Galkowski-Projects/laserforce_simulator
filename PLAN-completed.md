@@ -10927,6 +10927,66 @@ MOVE-06 (Goal-location noise to reduce balling-up) is **[DONE]**; see `PLAN-comp
 
 MOVE-07 (Varied pathing + action-choice sweep) is **[DONE]**; see `PLAN-completed.md`.
 
+### MOVE-10 · [DONE] A Downed player in view keeps moving (owner, 2026-11-08)
+
+**[DONE] Shipped (2026-12-26).** Shipped with MECH-18. A Taggable Downed player on a cell an Active
+enemy it knows of can see walks to the nearest cover away from that enemy
+(`downed_option.flee_cell`), re-chosen every tick. 32 Test games, seed 42: walking on 81% of its
+watched ticks (32% before), Tags in the Reset window 134 to 105 a round, Tags a round unchanged.
+#596 pinned the 11 rounds in `test_map.py`; no red team stuck on spawn at tick 40 in 500 seeds.
+
+From the owner's review of a CAL-02 round: "a decent portion of the time the downed player just
+sits there after getting tagged; they should be moving nearly all the time if they are in view of
+an opponent that is active while they are deactivated." Today MOVE-08's Downed option is rolled
+once at the Down and kept until Active: **Stay hidden** sits on the Down cell for the whole Down
+(the 50% hide miss is its only protection), **Shuffle to cover** moves at most 5 ft once, and only
+**Make a trail** keeps moving (10 ft out and back). The MECH-10 probe found Downed players move in
+about 5% of their Downed ticks. Rule to build: while a Downed player is Taggable (from 8 ticks
+after the Down) and an Active enemy it knows of (seen, remembered or the tagger) can see its cell,
+it moves every tick, away from that enemy toward the nearest cell no known enemy sees, re-chosen
+each tick as enemies move; Stay hidden is allowed only on a cell no known Active enemy can see.
+Measure with `round_probe` (share of Downed ticks moved, times tagged in the Reset window, the
+MECH-10 Trail length) and the CAL-02 counter (times tagged per role): a moving Downed player is
+tagged less in its Reset window and leaves a longer Trail for the Follow rule. Keep the MOVE-08
+formula's three options as the choice when no enemy sees the player.
+
+**Ticket to carry (owner, 2026-11-11): #596** pins the 11 `simulate_single_round_detailed` calls in
+`test_map.py` that pass no `rng_seed`. Without a seed the round draws its own from OS entropy, so the
+tests' `random.seed` never reaches it. Attach #596 as a sub-issue when MOVE-10's spec issue is
+created. Run it early: MOVE-10 changes the Downed options, which caused the #595 failure. Since
+CAL-03, about 0.65% of seeds let blue Down red within a tick on the open 10×10 floor, and red's Stay
+hidden and trail-back-to-spot left the whole team on spawn at tick 40. Re-measure that rate under
+the new rule.
+
+### MECH-18 · [DONE] Re-engage a known enemy the tick it comes back into sight (owner, 2026-11-08)
+
+**[DONE] Shipped (2026-12-26).** Shipped with MOVE-10. A Re-sighting (`sim_helpers/sighting.py`): a
+remembered enemy back in line of sight is shot at that tick with the chance player_awareness. 32
+Test games, seed 42: shot at on the tick 3% to 29%, within one tick 28% to 45%, Tags a round 410 to
+412 (real 403). Heavy shot-first stays 0% (real 8%), and the Medic's hit ratio fell from 0.88 to
+0.69 (real 0.87).
+
+**From CAL-03 (2026-11-10):** in the sim a defender's planned Shot never lands before its
+attacker's: every shot-first Tag is a Reaction or Follow-up. Defenders tag their attacker in the
+2 s before the Down, real / sim: Commander 24 / 17%, Heavy 8 / 0%, Scout 18 / 7%, Ammo 19 / 8%,
+Medic 20 / 4% (CAL-03's trade measures).
+
+From the same review: "a player will trade, the losing player goes behind a wall, then when they
+come back out it still takes several ticks for the players, in each other's sights, who assumedly
+knew where each other were, to tag each other." They should be attempting to tag each other at
+once, most of the time. Today a Shot needs a `tag_player` roll to come up (the Commander rolls it
+on about half its Active ticks, the Scout on a fifth, after the decision-making spread), planning
+runs before the Advance (so a player who steps into view is shot at a tick later at the earliest),
+and only a Holding player's Overwatch fires the moment an enemy enters its line of sight. Rule to
+build: a **sighting**: when an enemy the player remembers (fresh memory, including the cell it was
+last tagged from, CAL-02 decision 12) comes into the player's line of sight, or the player comes
+into the enemy's, the player attempts a Shot that tick with a probability from `player_awareness`
+(so an aware player fires at once and a poor one still dithers), without waiting for the action
+roll; the shooter must be Active with a shot and the target Taggable, as for any Shot. Both players
+of a trade get the rule, so the one who steps out is shot as it shoots. Measure on the CAL-02
+counter: ticks from mutual sight to the first Shot (today several), tags and times tagged per role,
+and the shot cadence against the TDF bins; keep the MECH-17 Still / squares numbers.
+
 ---
 
 ---

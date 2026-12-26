@@ -32,8 +32,9 @@ from ..sim_helpers.combat import (
 from ..sim_helpers.base_run import start_on_nuke_fire, tick_base_run, tick_draws
 from ..sim_helpers.board_flip import crossing, tick_flip
 from ..sim_helpers.down import record_down
-from ..sim_helpers.downed_option import overrides_stay_hidden, plan_is_live
+from ..sim_helpers.downed_option import flee, overrides_stay_hidden, plan_is_live
 from ..sim_helpers.hiding import hide_cell, holds_in_place
+from ..sim_helpers.sighting import sighting_attempts
 from ..sim_helpers.event_log import EventLog
 from ..sim_helpers.follow_rule import may_tag, record_step
 from ..sim_helpers.map_loader import (
@@ -185,6 +186,21 @@ def _chunk_size_for(n: int) -> int:
     partial-aggregate snapshot.
     """
     return max(1, min(25, n // 50))
+
+
+#: MECH-18: the plans that use the player's tick, so no Re-sighting Shot joins them.
+_BUSY_PLANS = frozenset(
+    {
+        "tag",
+        "early_shot",
+        "missile",
+        "resupply_ammo",
+        "resupply_lives",
+        "capture_base",
+        "use_special",
+        "dodge",
+    }
+)
 
 
 def _settle_beside_goal(
@@ -1527,6 +1543,13 @@ class BatchSimulator:
             tag_attempts.extend(
                 self._collect_overwatch_attempts(all_alive, second, movement_ctx)
             )
+            # MECH-18: a known enemy who came back into sight this tick is shot at
+            # now, by anyone who has not used the tick on something else.
+            busy = {id(plan["actor"]) for plan in plans if plan["type"] in _BUSY_PLANS}
+            busy.update(id(lock.attacker) for lock in ctx.missile_locks.values())
+            tag_attempts.extend(
+                sighting_attempts(all_alive, second, movement_ctx, busy)
+            )
 
             if batch_resupply_requestors:
                 # EventLog candidate: the legacy ``_batch_emit`` lambda
@@ -1660,7 +1683,11 @@ class BatchSimulator:
             player, all_alive, movement_ctx
         ):
             return None
-        return hide_cell(player, second, movement_ctx)
+        cell = hide_cell(player, second, movement_ctx)
+        # MOVE-10: a Downed player does not stay hidden on a cell in view.
+        if cell == (player.cell_row, player.cell_col) and plan_is_live(player, second):
+            return flee(player, second, movement_ctx) or cell
+        return cell
 
     def _advance_player(
         self,

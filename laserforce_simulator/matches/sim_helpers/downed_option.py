@@ -14,6 +14,11 @@ Distances are feet, turned into the map's squares by ``MapContext.squares``.
 
 A Resupply can also lead to Make a trail (``RESUPPLY_TRAIL_CHANCE``).
 
+**In view (MOVE-10)**: whatever the option, a Taggable player on a cell that an
+enemy it knows to be Active can see leaves it (``flee_cell``), re-chosen every tick
+until it is out of sight, and then holds that cover. Stay hidden stands only on a
+cell no such enemy can see.
+
 **Formula** (tunable; also written out in docs/agents/matches/sim-helpers.md):
 
     stay    = STAY_BASE_WEIGHT * (1.5 - p) * (1.5 - (speed + stamina) / 200)
@@ -24,11 +29,13 @@ A Resupply can also lead to Make a trail (``RESUPPLY_TRAIL_CHANCE``).
 0 = most hidden, 1 = most open). The weights are normalised and drawn with
 one ``random.random()`` in the order stay, shuffle, trail.
 
-Three entry points:
+Four entry points:
 
 - ``choose_downed_option(player, tagger, tick, ctx)`` from ``record_down``.
 - ``choose_resupply_trail(player, tick, ctx)`` from ``combat._reset_resupplied``.
 - ``downed_goal(player, tick, movement_ctx)`` from ``choose_goal_cell``.
+- ``flee(player, tick, movement_ctx)`` from the walking hide
+  (``BatchSimulator._hide_goal``) and a Resupply visit standing still.
 
 State is the transient ``PlayerState.downed_plan``. Map-less rounds: inert.
 """
@@ -44,6 +51,7 @@ if TYPE_CHECKING:
     from .map_context import MapContext
     from .round_context import RoundContext
 
+from . import support_survival
 from .time_constants import RESPAWN_TICKS
 
 # ── Formula constants (MOVE-08 decisions 9, 15, 17) ──────────────────────
@@ -60,6 +68,9 @@ TRAIL_FEET: float = 10.0
 TAGGER_MIN_FEET: float = 10.0
 #: Cover farther than this by walking turns Shuffle to cover into Stay hidden.
 SHUFFLE_MAX_FEET: float = 5.0
+#: MOVE-10: how far by walking a player in view looks for cover: what the fastest
+#: player covers in the 4 s Reset window (10 ft/s).
+FLEE_MAX_FEET: float = 40.0
 
 STAY_HIDDEN = "stay_hidden"
 SHUFFLE_TO_COVER = "shuffle_to_cover"
@@ -144,6 +155,71 @@ def remembered_enemy_cells(player, tick: float) -> list[Cell]:
 
     enemy_color = "blue" if player.team_color == "red" else "red"
     return _known_enemies_from_memory(player, enemy_color, tick, "ticks")
+
+
+def _active_enemy_cells(player, tick: float) -> list[Cell]:
+    """MOVE-10: the remembered cells of the enemies *player* takes to be Active:
+    fresh entries, less those last seen Downed a Respawn cooldown ago or sooner."""
+    enemy_color = "blue" if player.team_color == "red" else "red"
+    table = support_survival.stale_table("ticks")
+    cells = []
+    for tag_id, entry in player.player_memory.items():
+        age = tick - entry["timestamp"]
+        if (
+            not tag_id.startswith(enemy_color)
+            or entry.get("cell") is None
+            or age > table.get(entry.get("role", "scout"), table["scout"])
+            or (entry.get("status", "active") != "active" and age < RESPAWN_TICKS)
+        ):
+            continue
+        cells.append((int(entry["cell"][0]), int(entry["cell"][1])))
+    return cells
+
+
+def flee_cell(player, tick: float, movement_ctx: MapContext) -> Optional[Cell]:
+    """MOVE-10: the cell a player in view walks to, or None when no enemy it takes
+    to be Active can see its cell.
+
+    The nearest cell within ``FLEE_MAX_FEET`` by walking that no remembered enemy
+    can see, one that does not close on the nearest watcher first; ties go to the
+    farther from it, then ``(row, col)``. With no cover in reach, the cell farthest
+    from it other than the player's own, so the player keeps moving. No RNG.
+    """
+    here = _cell(player)
+    watchers = [
+        cell
+        for cell in _active_enemy_cells(player, tick)
+        if movement_ctx.can_see(cell, here)
+    ]
+    if not watchers:
+        return None
+
+    def gap(cell: Cell) -> float:
+        return min(hypot(cell[0] - w[0], cell[1] - w[1]) for w in watchers)
+
+    enemies = set(remembered_enemy_cells(player, tick))
+    now = gap(here)
+    distances = movement_ctx.walk_distances(here, movement_ctx.squares(FLEE_MAX_FEET))
+    del distances[here]
+    covers = [
+        cell
+        for cell in distances
+        if not any(movement_ctx.can_see(enemy, cell) for enemy in enemies)
+    ]
+    if covers:
+        return min(covers, key=lambda c: (gap(c) < now, distances[c], -gap(c), c))
+    return min(distances, key=lambda c: (-gap(c), distances[c], c), default=None)
+
+
+def flee(player, tick: float, movement_ctx: MapContext) -> Optional[Cell]:
+    """MOVE-10: ``flee_cell`` as the player's goal, or None when it is not in view.
+    The Downed plan becomes the walk to that cover, held once out of sight."""
+    cover = flee_cell(player, tick, movement_ctx)
+    if cover is not None:
+        plan = player.downed_plan
+        plan.option, plan.cover = SHUFFLE_TO_COVER, cover
+        player.is_hiding = False
+    return cover
 
 
 def _nearest_cover(
@@ -287,6 +363,12 @@ def downed_goal(player, tick: float, movement_ctx: MapContext) -> Optional[Cell]
         player._committed_goal = None
         return None
     here = _cell(player)
+    # MOVE-10: in view, the option gives way to getting out of it. Before the
+    # player is Taggable only a Stay hidden does; the other two are moving.
+    if player.is_taggable_at(tick) or plan.option == STAY_HIDDEN:
+        away = flee(player, tick, movement_ctx)
+        if away is not None:
+            return away
     if plan.option == SHUFFLE_TO_COVER:
         watchers = remembered_enemy_cells(player, tick)
         if any(movement_ctx.can_see(w, plan.cover) for w in watchers):

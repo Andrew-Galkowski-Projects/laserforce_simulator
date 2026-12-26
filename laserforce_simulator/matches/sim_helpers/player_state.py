@@ -262,6 +262,10 @@ class PlayerState:
     _pace_until: int = 0
     _sprinted_at: int = -99
 
+    # MECH-18: the ``tag_id_key`` of every enemy in line of sight after the last
+    # tick's Advances (transient), managed by ``sighting.sighting_attempts``.
+    enemies_in_sight: set[str] = field(default_factory=set)
+
     # MOVE-07: this player's fixed route-noise seed for the round (drawn at
     # round start; ``pathfinding.route_noise``), None = plain shortest routes.
     route_seed: Optional[int] = None

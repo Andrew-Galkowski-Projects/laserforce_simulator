@@ -38,6 +38,7 @@ from matches.round_probe import (
     Measure,
     ProbeResult,
     RoleMeasures,
+    SightMeasures,
     probe_seeds,
     run_probe,
 )
@@ -652,7 +653,34 @@ def format_result(result: ProbeResult, targets: Mapping | None = None) -> list[s
         lines += _flip_lines(result.flips)
     if result.base_runs.runs_per_support:
         lines += _base_run_lines(result.base_runs, result.roles, real)
+    if result.sight.shot_within:
+        lines += _sight_lines(result.sight)
     return lines
+
+
+def _sight_lines(sight: SightMeasures) -> list[str]:
+    """MOVE-10 and MECH-18: how Downed players move under an Active enemy's eyes,
+    and how soon a remembered enemy back in sight is shot at."""
+
+    def value(measure: Measure) -> str:
+        return f"{measure.mean:.1f} +/- {measure.se:.1f}"
+
+    delay = "none" if sight.median_delay is None else f"{sight.median_delay:.0f}"
+    return [
+        "Downed in an Active enemy's sight (MOVE-10), Taggable ticks, both teams:",
+        f"  Ticks per round: {value(sight.watched_ticks)}",
+        f"  Walking %: {value(sight.walking)}",
+        f"  Moved %: {value(sight.moved)}",
+        f"  Times tagged in the Reset window per round: {value(sight.reset_tags)}",
+        f"  Squares walked per Down: {value(sight.squares_per_down)}",
+        "Remembered enemies back in sight (MECH-18), both teams:",
+        f"  Per round: {value(sight.resightings)}",
+        *(
+            f"  Shot at within {window} ticks %: {value(measure)}"
+            for window, measure in sight.shot_within.items()
+        ),
+        f"  Median ticks to the first Shot: {delay}",
+    ]
 
 
 # MECH-26c: the real share of support captures within 10 s (20 ticks) of an
