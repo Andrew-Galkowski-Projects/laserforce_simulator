@@ -114,6 +114,12 @@ State is transient on `PlayerState` (`_trail`, `_chases`), never flushed. A `Tra
 - **Shuffle to cover** (`SHUFFLE_TO_COVER`): the nearest cell by walking, within `SHUFFLE_MAX_FEET` (5 ft), that no remembered enemy (`_known_enemies_from_memory`, tick domain) can see (`MapContext.can_see`); ties by (row, col). No remembered enemy, no such cell, or already in cover ⇒ Stay hidden. Re-picked from the current cell when a remembered enemy can now see the cover (none ⇒ Stay hidden there).
 - **Make a trail** (`MAKE_A_TRAIL`): walk to a turn cell `TRAIL_FEET` (10 ft) away by walking (the farthest reachable within it when none is that far), then back to the spot, so a following enemy becomes a MECH-10 Chaser. Turn-cell tie-break: farthest from the tagger by walking, then straight line, then (row, col). Allowed only when the tagger is more than `TAGGER_MIN_FEET` (10 ft) away by walking (no tagger counts as allowed).
 
+**In view (MOVE-10).** The option gives way to getting out of sight: a player with a live plan who is Taggable (or on Stay hidden, at any time) and stands where an enemy it takes to be Active can see it walks to `flee_cell`, re-chosen every tick. The plan then becomes the walk to that cover (`SHUFFLE_TO_COVER`, `plan.cover`), so out of sight the player holds it instead of trailing back to a spot in view.
+
+- `flee_cell(player, tick, movement_ctx)`: None with no watcher. The watchers are the fresh remembered enemies whose remembered cell sees the player, less those last seen not Active under `RESPAWN_TICKS` ago. Of the cells within `FLEE_MAX_FEET` (40 ft) by walking that no remembered enemy sees, the minimum of `(closes on the nearest watcher, walk, -gap to it, cell)`; with none, the cell farthest from the nearest watcher, never the player's own, so a cornered player still moves. No RNG.
+- `flee(player, tick, movement_ctx)`: `flee_cell` as the goal, writing the plan and dropping the hide. Callers: `downed_goal`; `BatchSimulator._hide_goal`, when the walking hide would keep a cell in view; and `choose_goal_cell` step 1 (through `downed_goal`), when a Downed visitor's goal is its own cell. A Resupply starts no plan, so a resupplied player is not covered unless it rolled a trail.
+- The player only knows what it remembers: an enemy who steps into view after this tick's sightings is fled from the next tick.
+
 ### Downed option formula (tunable)
 
 One `random.random()` draw at the Down over the normalised weights, in the order stay, shuffle, trail:
@@ -135,7 +141,7 @@ trail   = TRAIL_WEIGHT (30) if allowed else 0
 
 Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move off 27% (from ~5%), options 73% Stay / 3% Shuffle / 23% Trail; cover within 5 ft is rare on Syracuse's long sight lines.
 
-**Tests:** `matches/tests/test_downed_option.py` — the formula, each option, the overrides, the resupply roll, the Stationary rules, `TestFeetScale` at 5 ft a square, engine wiring, and seeded Syracuse rounds (more than 20% of Downs move off).
+**Tests:** `matches/tests/test_downed_option.py` — the formula, each option, `TestInView` (MOVE-10), the overrides, the resupply roll, the Stationary rules, `TestFeetScale` at 5 ft a square, engine wiring, and seeded Syracuse rounds (more than 20% of Downs move off).
 
 ## hiding.py
 
@@ -146,6 +152,18 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 - **`BatchSimulator._advance_player` / `_hide_goal`** — a hiding player (outside the `overrides_stay_hidden` pull-out) stays put when `holds_in_place`, else takes `hide_cell` as this tick's goal in place of `choose_goal_cell`, and Advances there at normal speed (an `only_move` roll does not double it). The goal is recomputed every tick, outside MOVE-04's Goal commitment. At Active it clears the Downed plan and the committed goal, as `downed_goal` does on the path it skips. `hold` and `capture_base` stay Stationary.
 
 **Tests:** `matches/tests/test_hiding.py` — every `hide_cell` ordering rule, the 15 ft reach at 5 ft a square, staleness, one `holds_in_place` fixture per condition, and `_advance_player` (walks, holds, walks again when seen, normal speed, Stay hidden, the Active clear, the arming Commander). Serial == parallel on a walled map where players hide: `test_batch_sim.py::TestMech23HidingDeterminism`.
+
+## sighting.py
+
+**MECH-18 the Re-sighting** (GLOSSARY.md **Re-sighting**). `sighting_attempts(all_alive, tick, movement_ctx, busy) -> list[dict]` runs once a tick in `_simulate_round`, after the Advances and `_collect_overwatch_attempts`, and its attempts join `tag_attempts` as ordinary `initial` Shots (Reaction and Follow-up included). Map rounds only.
+
+- **Trigger:** an enemy in the player's sight now and not after the last tick's Advances (`PlayerState.enemies_in_sight`), with a memory entry inside the staleness table. Someone never seen or called out is no Re-sighting.
+- **Chance:** one `random.random() * 100 < player_awareness` roll per player with a target. `mechanics.choose_tag_target` picks among the enemies just back in sight, so the Taggable, Follow rule and target-priority rules hold. No target, no RNG.
+- **Who:** Active, with Shots, not Holding (its Overwatch fires), and not in `busy`: a plan this tick in `entrypoints._BUSY_PLANS`, or a live Lock of its own, which a Shot would end.
+- **Waiting:** a Re-sighting lasts its tick, fired or not, except that a player on shot cooldown, or whose sprint made it miss the sight (`pace.misses_sightings`), gets it again next tick if the enemy is still there.
+- `REENGAGE = False` turns it off and draws nothing.
+
+**Tests:** `matches/tests/test_sighting.py`.
 
 ## board_flip.py
 
