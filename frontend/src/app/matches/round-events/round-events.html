@@ -125,16 +125,20 @@
             <span class="re-row__desc">{{ e.description }}</span>
             <span class="re-row__who">
               <span class="re-row__actor" [attr.data-lf-side]="e.actor_side">
-                <span class="re-sidetag">{{ sideTag(e.actor_side) }}</span>
-                {{ e.actor_name }}
+                <span class="re-sidetag">{{ sideTag(e.actor_side) }}</span
+                >&ngsp;
+                <a [routerLink]="['/rounds', r.id, 'players', e.actor_id]">{{ e.actor_name }}</a>
               </span>
               @if (e.target_name !== null) {
                 <span class="re-muted">&rarr;</span>
                 <span class="re-row__target" [attr.data-lf-side]="e.target_side">
                   @if (e.target_side !== null) {
-                    <span class="re-sidetag">{{ sideTag(e.target_side) }}</span>
+                    <span class="re-sidetag">{{ sideTag(e.target_side) }}</span
+                    >&ngsp;
                   }
-                  {{ e.target_name }}
+                  <a [routerLink]="['/rounds', r.id, 'players', e.target_id]">{{
+                    e.target_name
+                  }}</a>
                 </span>
               }
             </span>

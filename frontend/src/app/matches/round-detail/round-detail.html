@@ -97,9 +97,12 @@
                 <tr [class.is-out]="p.is_eliminated" [class.is-top-mvp]="p.mvp === topMvp()">
                   <td>
                     @if (p.mvp === topMvp()) {
-                      <span class="rd-star" title="Top MVP of the round">&#9733;</span>
+                      <span class="rd-star" title="Top MVP of the round">&#9733;</span>&ngsp;
                     }
-                    {{ p.name }}
+                    <a class="rd-player" [routerLink]="['/rounds', r.id, 'players', p.player_id]">{{
+                      p.name
+                    }}</a
+                    >&ngsp;
                     @if (p.player_id === selfId()) {
                       <span class="rd-you">You</span>
                     }

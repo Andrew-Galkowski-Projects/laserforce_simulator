@@ -1,0 +1,135 @@
+@if (load.notFound()) {
+  <app-record-not-found noun="Round" />
+} @else if (load.loadError(); as message) {
+  <p class="rp-error" role="alert">{{ message }}</p>
+} @else if (load.record(); as rec) {
+  @let r = rec.round;
+  @if (row(); as p) {
+    <div class="rp-pagehead" [attr.data-lf-side]="p.team_color">
+      <div>
+        <p class="rp-kicker">
+          {{ r.team_red_name }} vs {{ r.team_blue_name }} &middot; Round
+          {{ r.round_number }} &middot; {{ r.date_played | date: 'MMM d, y HH:mm' }}
+        </p>
+        <h1>{{ p.name }}</h1>
+        <p class="rp-meta">
+          <app-role-icon [role]="p.role" [side]="p.team_color" />
+          {{ roleLabel(p.role) }} &middot;
+          <span class="rp-sidetag">{{ sideTag(p.team_color) }}</span
+          >&ngsp;
+          <span class="rp-team">{{ teamName(r, p) }}</span>
+          &middot;
+          {{ p.is_eliminated ? 'Eliminated at ' + p.eliminated_timestamp : 'Survived' }}
+        </p>
+      </div>
+      <div class="rp-actions">
+        <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
+        <a mat-stroked-button [routerLink]="['/players', p.player_id, 'stats']">Career stats</a>
+      </div>
+    </div>
+
+    <section class="rp-stats" aria-label="Stat line">
+      @for (group of stats(); track group.title) {
+        <div class="rp-card">
+          <h2>{{ group.title }}</h2>
+          <dl class="rp-statgrid">
+            @for (s of group.stats; track s.label) {
+              <div class="rp-stat">
+                <dt>{{ s.label }}</dt>
+                <dd>{{ s.value }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+      }
+    </section>
+
+    <section aria-label="Charts">
+      <div class="rp-charts">
+        @for (card of cards(); track card.key) {
+          <div class="rp-card">
+            <h2>{{ card.title }}</h2>
+            <div class="rp-chart">
+              <app-line-chart
+                [title]="card.title"
+                [datasets]="card.datasets"
+                [maxSec]="maxSec()"
+                [theme]="theme()"
+                [yMax]="card.yMax"
+                [overlays]="overlays()"
+              />
+            </div>
+          </div>
+        }
+      </div>
+      @if (overlays().length > 0) {
+        <p class="rp-key">
+          Vertical lines:
+          @for (k of overlayKinds; track k.kind) {
+            <span class="rp-key__kind" [style.--rp-ev]="'var(' + k.token + ')'">{{ k.label }}</span>
+          }
+        </p>
+      }
+    </section>
+
+    <div class="rp-columns">
+      <section class="rp-card rp-events" aria-labelledby="rp-events-title">
+        <div class="rp-events__head">
+          <h2 id="rp-events-title">Events ({{ events().length | number }})</h2>
+          <mat-checkbox [checked]="showMovement()" (change)="showMovement.set($event.checked)"
+            >Show movement</mat-checkbox
+          >
+        </div>
+        @if (events().length === 0) {
+          <p class="rp-muted">No events for this player</p>
+        } @else {
+          <!-- Focusable, so the list also scrolls from the keyboard. -->
+          <ul class="rp-events__list" tabindex="0" aria-labelledby="rp-events-title">
+            @for (row of events(); track $index) {
+              @let e = row.event;
+              <li class="rp-event" [style.--rp-ev]="'var(' + group(e).token + ')'">
+                <span class="rp-event__time">{{ clock(e.tick) }}</span>
+                <span class="rp-event__chip">{{ group(e).label }}</span>
+                <span class="rp-event__desc">{{ e.description }}</span>
+                <span class="rp-event__other" [attr.data-lf-side]="row.other?.side">
+                  @if (row.other; as o) {
+                    @if (o.side !== null) {
+                      <span class="rp-sidetag">{{ sideTag(o.side) }}</span
+                      >&ngsp;
+                    }
+                    <a [routerLink]="['/rounds', r.id, 'players', o.id]">{{ o.name }}</a>
+                  }
+                </span>
+                <span class="rp-event__points">{{ row.points }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="rp-card rp-movement" aria-labelledby="rp-movement-title">
+        <h2 id="rp-movement-title">Movement</h2>
+        @if (heatmapError(); as message) {
+          <p class="rp-error" role="alert">{{ message }}</p>
+        } @else if (heatmap(); as h) {
+          @if (h.has_map && h.arena_map) {
+            <app-arena-heat
+              [arenaMap]="h.arena_map"
+              [zoneSize]="h.zone_size"
+              [occupancy]="occupancy()"
+              (failed)="heatmapError.set($event)"
+            />
+          } @else {
+            <p class="rp-muted">{{ h.map_notice ?? 'No map — heatmap unavailable.' }}</p>
+          }
+        } @else {
+          <p class="rp-muted" role="status">Loading the heatmap…</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <h1>Player not found</h1>
+    <p>This player did not play in {{ r.team_red_name }} vs {{ r.team_blue_name }}.</p>
+    <p><a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a></p>
+  }
+}

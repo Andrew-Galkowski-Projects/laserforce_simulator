@@ -491,3 +491,23 @@ action row after Charts. Both load the Round with
   name (`round-<id>-<red>-vs-<blue>.pdf`), via `ApiClient.getFile` and the
   `CORS_EXPOSE_HEADERS` setting (see `api.md`, CORS), falling back to `round-<id>.pdf`.
 - **Not ported:** player names in Missile log rows (the API sends roles only), a heatmap legend.
+
+## HX-02 Round player page
+
+`/rounds/:id/players/:playerId` (`matches/round-player/`): one player in one Round. Linked from
+each callsign on the Round scoreboard and each name on the Event log. No API, model or simulator
+change: it reads `rounds/<id>/`, `timeline/` and `playback/` together, then `heatmap/`.
+
+- **Stat line:** the player's Round scoreboard row in three groups (Score, Combat, Resources).
+  Lives and Shots left read "—" when an Imported round's log did not record them.
+- **Charts:** `buildEventCharts` over `playerTimeline(timeline, playerId)`, one line each. Chart
+  overlays are the player's part of the log: their own Specials and Nukes have no label, their own
+  Elimination reads "Out", another player's keeps that player's name.
+- **Events** (`player-timeline.ts`, pure): events where the player is actor or target, plus Nukes and
+  team specials that list them in `metadata.targets`. Points show only on events the player acted
+  in. Movement is hidden until "Show movement" is ticked. Names link to the other player's page.
+- **Movement:** `filteredOccupancy` for the one player, drawn by `shared/arena-heat/`
+  (`app-arena-heat`, extracted from the Movement heatmap screen). A failed heatmap leaves the rest
+  of the page up.
+- **Not found:** a player id not on the Round's scoreboard shows "Player not found"; a missing or
+  another Account's Round shows "Round not found".
