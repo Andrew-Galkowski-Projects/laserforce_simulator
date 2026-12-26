@@ -297,7 +297,11 @@ describe('Event log (/rounds/:id/events)', () => {
       expect(text(actor)).toBe('R Ace');
       expect(text(actor?.querySelector('.re-sidetag'))).toBe('R');
       expect(actor?.getAttribute('data-lf-side')).toBe('red');
+      expect(actor?.querySelector('a')?.getAttribute('href')).toMatch(
+        /^\/rounds\/\d+\/players\/101$/,
+      );
       const target = tag.querySelector('.re-row__target');
+      expect(target?.querySelector('a')?.getAttribute('href')).toMatch(/\/players\/201$/);
       expect(text(target)).toBe('B Bolt');
       expect(text(target?.querySelector('.re-sidetag'))).toBe('B');
       expect(target?.getAttribute('data-lf-side')).toBe('blue');

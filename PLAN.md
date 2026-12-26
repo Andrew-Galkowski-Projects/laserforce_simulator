@@ -405,12 +405,12 @@ IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
 Mechanics items can run in parallel with Phase 8, because they don't touch the frontend. Analytics
-items that add pages (RV-04, RES-05, HX-02) should wait for ANG-06, so they are built once, in
+items that add pages (RV-04, RES-05) should wait for ANG-06, so they are built once, in
 Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
   CAL-01 (MECH-09, MOVE-10 and MECH-18 are scheduled above).
-- **Phase 4 — Analytics:** RV-04, RES-05, HX-02, HX-03.
+- **Phase 4 — Analytics:** RV-04, RES-05, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -911,24 +911,7 @@ series the events page builds (per-player SP / shots / lives / points over time,
 `GameEvent` rows — RES-02 contract); the helper does not need Chart.js. Charts won't be pixel-identical
 to the on-screen Chart.js versions, but carry the same data.
 
-### HX-02 · Individual performance per round page
-
-A **single-round, single-player** drilldown — distinct from HX-01, which aggregates a player's career
-across *all* rounds. New page `/matches/game-round/<id>/player/<pid>/` (URL name e.g.
-`round_player_detail`), linked from each player row on the round detail scoreboard
-(`game_round_detail.html`) and from the round events page. Surfaces that player's performance **within
-this one round**: their `PlayerRoundState` stat line (points, MVP, tags made / times tagged, accuracy
-%, final lives, resupplies given, missiles landed, specials used, follow-up / reaction shots, combo
-resupplies), their personal `GameEvent` timeline filtered to events where they are actor or target,
-and their SP / shots / lives curves over the round (the RES-02 series, filtered to this player). If the
-round has a movement heatmap (RES-04 `cell_occupancy_json`), embed this player's per-cell occupancy as
-a mini-heatmap.
-
-**Depends on:** existing `PlayerRoundState` + `GameEvent` data (no new persistence); reuses RES-01
-accuracy, RES-02 SP series, and optionally RES-04 occupancy. **Scope:** read-only/derived — no model
-change, no migration, no simulator change. **Acceptance:** the page renders the correct stat line and
-event timeline for the given (round, player); a player who has no `PlayerRoundState` on the round
-404s; the per-player charts show only that player's series; the round-detail scoreboard links to it.
+HX-02 (Individual performance per round page) is **[DONE]**; see `PLAN-completed.md`.
 
 ### HX-03 · Export individual performance as PDF (extends HX-02)
 
