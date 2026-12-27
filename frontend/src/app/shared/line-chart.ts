@@ -12,6 +12,7 @@ import {
 import {
   Chart,
   ChartConfiguration,
+  Filler,
   Legend,
   LineController,
   LineElement,
@@ -25,7 +26,7 @@ import { TICKS_PER_SECOND, tickClock } from '../matches/shared/clock';
 
 // Only what a line chart draws (ADR-0045): no `registerables`. Our own plugins are never
 // registered here; each chart gets them inline through its `plugins:` array (the RES-02 lesson).
-Chart.register(LineController, LineElement, PointElement, LinearScale, Legend, Tooltip);
+Chart.register(LineController, LineElement, PointElement, LinearScale, Filler, Legend, Tooltip);
 
 /**
  * One point of a line: `sec` is the x value (seconds into the Round on the `clock` axis, the
@@ -46,6 +47,10 @@ export interface LineSeries {
   dashed?: boolean;
   /** The point markers' radius in pixels (default 0: no markers). */
   pointRadius?: number;
+  /** Fills between the line and 0, in one concrete colour above it and another below. */
+  fill?: { above: string; below: string };
+  /** On a `clock` axis: joins the points with straight lines instead of steps. */
+  smooth?: boolean;
 }
 
 /**
@@ -71,6 +76,9 @@ export interface ChartTheme {
   /** The font family of every label (`--lf-font-body`). */
   font: string;
 }
+
+/** Overlays closer than this (a label's height) would print their labels over each other. */
+const OVERLAY_LABEL_PX = 11;
 
 /** The second as `mm:ss`. */
 const clock = (sec: number): string => tickClock(sec * TICKS_PER_SECOND, { pad: true });
@@ -154,6 +162,8 @@ export class LineChart {
     id: 'lfOverlays',
     afterDatasetsDraw: (chart) => {
       const { ctx, chartArea } = chart;
+      /** The end of the label before, for the next one to start below when they would touch. */
+      let last = { x: -Infinity, bottom: 0 };
       for (const overlay of this.overlays()) {
         const x = chart.scales['x'].getPixelForValue(overlay.sec);
         ctx.save();
@@ -168,7 +178,9 @@ export class LineChart {
         ctx.fillStyle = overlay.color;
         ctx.font = `10px ${this.theme().font}`;
         ctx.textAlign = 'right';
-        ctx.translate(x - 2, chartArea.top + 2);
+        const top = x - last.x < OVERLAY_LABEL_PX ? last.bottom + 6 : 2;
+        last = { x, bottom: top + ctx.measureText(overlay.label).width };
+        ctx.translate(x - 2, chartArea.top + top);
         ctx.rotate(-Math.PI / 2);
         ctx.fillText(overlay.label, 0, 0);
         ctx.restore();
@@ -201,7 +213,8 @@ export class LineChart {
           borderWidth: 1.5,
           borderDash: s.dashed ? [6, 4] : [],
           pointRadius: s.pointRadius ?? 0,
-          stepped: isClock ? ('before' as const) : false,
+          stepped: isClock && !s.smooth ? ('before' as const) : false,
+          fill: s.fill ? { target: 'origin', ...s.fill } : false,
         })),
       },
       options: {

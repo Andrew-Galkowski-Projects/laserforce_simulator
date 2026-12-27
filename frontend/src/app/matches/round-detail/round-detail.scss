@@ -46,6 +46,60 @@ h1 {
   font-weight: 400;
 }
 
+// ---- Highlights -----------------------------------------------------------------------------
+.rd-highlights {
+  margin-bottom: 1.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface);
+
+  h2 {
+    margin: 0 0 0.4rem;
+    font: 700 1rem var(--lf-font-heading);
+  }
+
+  ul {
+    max-height: 11rem;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: 3rem 10rem 1fr;
+    gap: 0 0.75rem;
+    align-items: baseline;
+    padding: 0.2rem 0;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 599px) {
+    li {
+      grid-template-columns: 3rem 1fr;
+
+      > :last-child {
+        grid-column: 2;
+      }
+    }
+  }
+}
+
+.rd-highlight__time {
+  font-family: var(--lf-font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.rd-highlight__time a {
+  color: var(--lf-accent);
+}
+
+.rd-highlight__kind {
+  color: var(--lf-text-muted);
+}
+
 // ---- Team strip -----------------------------------------------------------------------------
 .rd-team {
   margin-bottom: 1.75rem;
@@ -149,8 +203,15 @@ h1 {
 }
 
 .rd-tablewrap {
+  // The Player track is as wide as this box, not as the table (see .rd-track).
+  container-type: inline-size;
   max-height: 26rem;
   overflow: auto;
+
+  // An open row needs the height: the page scrolls instead.
+  &.is-open {
+    max-height: none;
+  }
 }
 
 .rd-table {
@@ -255,6 +316,63 @@ tr.is-out td {
 
 .rd-player {
   color: inherit;
+}
+
+// The arrow that opens a row, and the numbers that open a breakdown.
+.rd-expand,
+.rd-open {
+  border: 0;
+  background: none;
+  color: var(--lf-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.rd-expand {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.25rem 0.1rem -0.25rem -0.4rem;
+  padding: 0;
+
+  &::before {
+    content: '\25B8';
+    display: inline-block;
+  }
+
+  &[aria-expanded='true']::before {
+    transform: rotate(90deg);
+  }
+}
+
+.rd-open {
+  padding: 0.1rem 0.25rem;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    text-decoration-style: solid;
+  }
+}
+
+.rd-table .rd-trackrow td {
+  padding: 0;
+  border-right: 0;
+  font-weight: 400;
+  white-space: normal;
+}
+
+// Stays in view while the wide table scrolls sideways under it.
+.rd-track {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqw;
+  padding: 0.75rem 0.9rem;
+
+  a {
+    color: var(--lf-accent);
+    font-size: 0.8rem;
+  }
 }
 
 .rd-star {

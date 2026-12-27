@@ -49,6 +49,7 @@ _GAME_ROUND_DETAIL_KEYS = {
     "player_states",
     # ANG-06d-A: the Round scoreboard joined the detail / create contract.
     "scoreboard",
+    "highlights",
 }
 
 

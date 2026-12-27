@@ -1,14 +1,23 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { GameRound, ScoreboardRow, ScoreboardSide, Side } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
 import { AuthService } from '../../auth/auth.service';
+import { apiMessage } from '../../shared/api-message';
 import { saveBlob } from '../../shared/save-blob';
-import { tickClock } from '../shared/clock';
+import { HitDialog, HitDialogData, RoundLog } from '../breakdowns/hit-dialog';
+import { MvpDialog } from '../breakdowns/mvp-dialog';
+import { PlayerTrack } from '../player-track/player-track';
+import { TICKS_PER_SECOND, tickClock } from '../shared/clock';
+import { highlightLabel } from '../shared/highlight-label';
 import { RecordNotFound } from '../shared/record-not-found';
 import { roleLabel } from '../shared/role-label';
+import { endedPlayback } from '../shared/round-end';
 import { loadRouteRecord } from '../shared/route-record';
 import { sideTag } from '../shared/side-tag';
 
@@ -55,7 +64,7 @@ const COLUMNS: Column[] = [
   { key: 'shots', label: 'Shots', num: true, value: (r) => r.final_shots },
   { key: 'msls', label: 'Msls', num: true, value: (r) => r.missiles_landed },
   { key: 'msld', label: 'Msld', num: true, value: (r) => r.times_missiled },
-  { key: 'shotTeam', label: 'Shot Team', num: true, value: (r) => r.specific_tags_count },
+  { key: 'shotTeam', label: 'Shot Team', num: true, value: (r) => r.team_hits },
   { key: 'sp', label: 'SP', num: true, value: specialSpent },
   {
     key: 'elim',
@@ -64,6 +73,9 @@ const COLUMNS: Column[] = [
     value: (r) => (r.is_eliminated ? (r.was_eliminated_at ?? 0) : SURVIVED_TICK),
   },
 ];
+
+/** A Highlight's replay starts this many seconds before it, to show what led up to it. */
+const REPLAY_LEAD_SECONDS = 5;
 
 const DEFAULT_SORT: SortState = { key: 'score', dir: 'desc' };
 
@@ -95,16 +107,22 @@ function sortRows(rows: readonly ScoreboardRow[], state: SortState): ScoreboardR
  * `/rounds/:id`: the Round detail in ADR-0043 layout B. A page head, one strip per Side (base
  * score, muted elim bonus, badges, players and survivors) and one sortable **Round scoreboard**
  * table per Side, from the API's `scoreboard`. Export PDF downloads the Round report.
+ *
+ * HX-05, after LFstats: a row's arrow opens the player's Round over time under it, its MVP and
+ * Hit Diff open their breakdowns, and the Highlights link into Playback. The charts and the hits
+ * need the Event log, which is large, so it loads the first time one of them is opened.
  */
 @Component({
   selector: 'app-round-detail',
-  imports: [DatePipe, DecimalPipe, MatAnchor, MatButton, RecordNotFound, RouterLink],
+  imports: [DatePipe, DecimalPipe, MatAnchor, MatButton, PlayerTrack, RecordNotFound, RouterLink],
   templateUrl: './round-detail.html',
   styleUrl: './round-detail.scss',
 })
 export class RoundDetail {
   private readonly rounds = inject(RoundsService);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly load = loadRouteRecord('Round', (id) => this.rounds.get(id));
   protected readonly sides: Side[] = ['red', 'blue'];
@@ -129,6 +147,99 @@ export class RoundDetail {
     const all = [...board.red.players, ...board.blue.players];
     return all.length ? Math.max(...all.map((r) => r.mvp)) : null;
   });
+
+  // ---- The Event log, for the player charts and the hit breakdown --------------------------
+
+  /** The log and the Round it belongs to; `log` is null while they are not this Round's. */
+  private readonly loadedLog = signal<{ round: number; log: RoundLog } | null>(null);
+  private readonly failedLog = signal<{ round: number; message: string } | null>(null);
+  /** The Round whose log is on its way. */
+  private loadingLog: number | null = null;
+
+  protected readonly log = computed<RoundLog | null>(() => {
+    const loaded = this.loadedLog();
+    return loaded && loaded.round === this.load.record()?.id ? loaded.log : null;
+  });
+  protected readonly logError = computed<string | null>(() => {
+    const failed = this.failedLog();
+    return failed && failed.round === this.load.record()?.id ? failed.message : null;
+  });
+
+  /** Fetches the Round's log unless it is here or on its way; after a failure, tries again. */
+  private needLog({ id: round, eliminated_at }: GameRound): void {
+    if (this.loadingLog === round || this.loadedLog()?.round === round) return;
+    this.loadingLog = round;
+    this.failedLog.set(null);
+    forkJoin({ timeline: this.rounds.timeline(round), playback: this.rounds.playback(round) })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (log) => {
+          // The page may have moved on to another Round meanwhile.
+          if (this.loadingLog !== round) return;
+          this.loadingLog = null;
+          const playback = endedPlayback({ eliminated_at }, log.playback);
+          this.loadedLog.set({ round, log: { ...log, playback } });
+        },
+        error: (error: unknown) => {
+          if (this.loadingLog !== round) return;
+          this.loadingLog = null;
+          const message = apiMessage(error, 'Could not load the event log.');
+          this.failedLog.set({ round, message });
+        },
+      });
+  }
+
+  /** The open rows, as `<round>:<player>`. */
+  private readonly openRows = signal<ReadonlySet<string>>(new Set());
+
+  protected isOpen(round: GameRound, row: ScoreboardRow): boolean {
+    return this.openRows().has(`${round.id}:${row.player_id}`);
+  }
+
+  protected hasOpenRow(round: GameRound, side: Side): boolean {
+    return round.scoreboard[side].players.some((p) => this.isOpen(round, p));
+  }
+
+  protected toggleRow(round: GameRound, row: ScoreboardRow): void {
+    const key = `${round.id}:${row.player_id}`;
+    const open = new Set(this.openRows());
+    if (!open.delete(key)) {
+      open.add(key);
+      this.needLog(round);
+    }
+    this.openRows.set(open);
+  }
+
+  protected openMvp(row: ScoreboardRow): void {
+    this.dialog.open<MvpDialog, ScoreboardRow>(MvpDialog, { data: row, width: '26rem' });
+  }
+
+  protected openHits(round: GameRound, row: ScoreboardRow): void {
+    this.needLog(round);
+    this.dialog.open<HitDialog, HitDialogData>(HitDialog, {
+      data: { row, log: this.log, error: this.logError },
+      width: '38rem',
+      maxWidth: '95vw',
+    });
+  }
+
+  // ---- Highlights --------------------------------------------------------------------------
+
+  /**
+   * All but the Medic resets, which would bury the rest here (the Event log lists them). Opening
+   * the log can make the Round store its Highlights, so the log's come first.
+   */
+  protected readonly highlights = computed(() =>
+    (this.log()?.timeline.highlights ?? this.load.record()?.highlights ?? []).filter(
+      (h) => h.kind !== 'medic_reset',
+    ),
+  );
+  protected readonly highlightLabel = highlightLabel;
+
+  /** Where Playback starts for a Highlight, in seconds. */
+  protected replayFrom(tick: number): number {
+    return Math.max(0, Math.floor(tick / TICKS_PER_SECOND) - REPLAY_LEAD_SECONDS);
+  }
 
   /** True while the report PDF is being generated. */
   protected readonly exporting = signal(false);

@@ -111,9 +111,9 @@ template removal in between); Phase 3.5 (LFS-01 / LFS-02) waits until after all 
 [ADR-0043](docs/adr/0043-visual-theme-lfstats-layout-and-token-contract.md): layout B (lfstats-like)
 structure, the `--lf-*` tokens and `data-lf-side` only (no hex in components), Material kept and
 themed, round score = base + a separate muted `(+N elim bonus)`. Candidates left out of ANG-04b
-(spec #246) for ANG-06 to scope: the MVP breakdown dialog, the player side sheet, per-player
-expandable timelines, momentum and score charts (and choosing a charting library), replay controls
-and log search, and position icons (roles stay CMD / HVY / SCT / AMO / MED until then).
+(spec #246) for ANG-06 to scope: the player side sheet, replay controls and log search (the MVP
+breakdown dialog, per-player timelines, momentum and score charts shipped as HX-05),
+and position icons (roles stay CMD / HVY / SCT / AMO / MED until then).
 
 **Note (ANG-01 re-slice, 2026-10-14):** the League / Season, League-screens and Tournament surfaces
 will have full API coverage from ANG-01d-1 / ANG-01d-2 / ANG-01e / ANG-01f, but they are **not yet planned** as
@@ -866,6 +866,8 @@ series the events page builds (per-player SP / shots / lives / points over time,
 to the on-screen Chart.js versions, but carry the same data.
 
 HX-02 (Individual performance per round page) is **[DONE]**; see `PLAN-completed.md`.
+
+HX-05 (Match details on the Round page) is **[DONE]**; see `PLAN-completed.md`.
 
 ### HX-03 · Export individual performance as PDF (extends HX-02)
 

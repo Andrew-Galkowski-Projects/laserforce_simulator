@@ -25,7 +25,7 @@ from matches.sim_helpers.parallel_worker import (
     calibration_round_worker,
     worker_django_init,
 )
-from matches.sim_helpers.score_calculator import calculate_mvp
+from matches.sim_helpers.score_calculator import calculate_mvp, stored_tags
 from matches.sim_helpers.time_constants import SURVIVED_SENTINEL
 from matches.simulation.entrypoints import _SIMULATION_STATS, _PlayerData
 from teams.lfstats_formulas import DEFAULT_CONSTANTS, ImportConstants, Row, stats_for
@@ -218,12 +218,7 @@ class _RoundView:
 
 
 class _MvpView:
-    """A ``PlayerState`` seen through the ``PlayerRoundState`` names ``calculate_mvp`` reads.
-
-    ``specific_tags`` is empty: the batch engine does not track per-target
-    tags, so a saved batch round has an empty one too (the scout's +0.2 per
-    Commander / Heavy tag never scores in the sim).
-    """
+    """A ``PlayerState`` seen through the ``PlayerRoundState`` names ``calculate_mvp`` reads."""
 
     def __init__(self, player_state: Any, result: dict) -> None:
         counters = player_state.counters
@@ -240,7 +235,7 @@ class _MvpView:
         self.specials_used = counters.specials_used
         self.own_specials_cancelled = counters.own_specials_cancelled
         self.points_scored = counters.points_scored
-        self.specific_tags: dict = {}
+        self.specific_tags = stored_tags(player_state.tags_by_target)
         self.game_round = _RoundView(result)
 
     @property

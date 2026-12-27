@@ -1,0 +1,61 @@
+@if (load.notFound()) {
+  <app-record-not-found noun="Round" />
+} @else if (load.loadError(); as message) {
+  <p class="rm-error" role="alert">{{ message }}</p>
+} @else if (load.record(); as rec) {
+  @let r = rec.round;
+  <div class="rm-pagehead">
+    <div>
+      <p class="rm-kicker">Momentum</p>
+      <h1>{{ r.team_red_name }} vs {{ r.team_blue_name }}</h1>
+      <p class="rm-meta">
+        {{ r.red_points | number }} to {{ r.blue_points | number }} &middot;
+        {{ r.winner_name === null ? 'Tie' : r.winner_name + ' won' }}
+      </p>
+    </div>
+    <div class="rm-actions">
+      <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
+      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'charts']">Charts</a>
+      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'playback']">Playback</a>
+    </div>
+  </div>
+
+  <section class="rm-card" aria-labelledby="rm-momentum-title">
+    <h2 id="rm-momentum-title">Who had the upper hand</h2>
+    <p class="rm-note">
+      Above the line {{ r.team_red_name }} (R) were outscoring {{ r.team_blue_name }} (B), below it
+      the other way round. Each point weighs up the scoring within a minute of that moment.
+    </p>
+    <div class="rm-chart rm-chart--tall">
+      <app-line-chart
+        title="Momentum over time"
+        [datasets]="momentumLine()"
+        [maxSec]="maxSec()"
+        [theme]="palette().theme"
+        [overlays]="overlays()"
+      />
+    </div>
+    <p class="rm-note">
+      Vertical lines: &#9762; a nuke, in the colour of the team that fired it; &#10005; a player
+      out, in the colour of the team that lost them.
+    </p>
+  </section>
+
+  <section class="rm-card" aria-labelledby="rm-score-title">
+    <h2 id="rm-score-title">Team scores over time</h2>
+    <div class="rm-chart">
+      <app-line-chart
+        title="Team scores over time"
+        [datasets]="scoreLines()"
+        [maxSec]="maxSec()"
+        [theme]="palette().theme"
+      />
+    </div>
+    @if (hasBonus()) {
+      <p class="rm-note">
+        The elimination bonus is not included. A jump at the very end is the bases awarded for
+        wiping out the other team.
+      </p>
+    }
+  </section>
+}

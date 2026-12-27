@@ -32,6 +32,7 @@ from .models import ActualGameLog, GameEvent, GameRound, Match, PlayerRoundState
 from .playback import log_facts
 from .playback_tracks import track_map, track_occupancy
 from .sim_helpers.round_series import build_round_series
+from .sim_helpers.score_calculator import mvp_components
 from .simulation import BatchSimulator
 
 if TYPE_CHECKING:
@@ -946,14 +947,25 @@ def _player_row(state: PlayerRoundState) -> dict:
         "resupplies_given": state.resupplies_given,
         "specials_used": state.specials_used,
         "combo_resupply_count": state.combo_resupply_count,
-        "specific_tags_count": len(state.specific_tags or {}),
+        "team_hits": _team_hits(state),
         "special_cost": state.special_cost,
     }
 
 
+def _team_hits(state: PlayerRoundState) -> int:
+    """Tags on the player's own Side (LFStats' "Shot Team"). A simulated Round
+    has none: the Simulator only fires at enemies."""
+    side = f"{state.team_color}_"
+    ids = zip(PlayerRoundState.tag_id.names, PlayerRoundState.tag_id.values)
+    own = {str(value) for name, value in ids if name.startswith(side)}
+    tags = (state.specific_tags or {}).items()
+    return sum(entry.get("tags", 0) for key, entry in tags if key in own)
+
+
 def _scoreboard_rows(game_round: GameRound, team_color: str) -> list[dict]:
     """One Side's **Round scoreboard** rows plus ``player_id`` (UX-02 "You"
-    badge; not a ``PLAYER_ROW_KEYS`` key, so the PDF export is unchanged).
+    badge) and ``mvp_components`` (HX-05); neither is a ``PLAYER_ROW_KEYS``
+    key, so the PDF export is unchanged.
 
     Reuses a ``player_states`` prefetch (the API retrieve sets one, with
     ``select_related("player")``) and sorts in Python; otherwise queries.
@@ -972,7 +984,23 @@ def _scoreboard_rows(game_round: GameRound, team_color: str) -> list[dict]:
             .select_related("player")
             .order_by("-points_scored", "role", "player__name")
         )
-    return [{**_player_row(s), "player_id": s.player_id} for s in states]
+    return [
+        {
+            **_player_row(s),
+            "player_id": s.player_id,
+            "mvp_components": _earned_mvp_components(s),
+        }
+        for s in states
+    ]
+
+
+def _earned_mvp_components(state: PlayerRoundState) -> dict[str, float]:
+    """The components that moved a player's **MVP score**, to 2 decimals."""
+    return {
+        key: round(points, 2)
+        for key, points in mvp_components(state).items()
+        if points != 0
+    }
 
 
 def round_scoreboard(game_round: GameRound) -> dict:

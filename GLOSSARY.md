@@ -557,6 +557,14 @@ _Avoid_: reading a group name as a single event type (Resupply is four types).
 A vertical marker on a **Round**'s event charts (shots, lives, points, **SP** over time), drawn at the **Tick** of one notable event and toggled on or off by kind. Three kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special.
 _Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list that may later become one more overlay kind); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
 
+**Player track**:
+One player's **Round** as a single stacked chart: events, score, **Shots**, **Lives** and activity on one shared clock, with the time they were **Down** shaded. Opened from their **Round scoreboard** row.
+_Avoid_: calling it the player's "timeline" (that is the list on the **Event log** screen).
+
+**Momentum**:
+Which **Side** was outscoring the other around each moment of a **Round**: red's points minus blue's, nearby seconds counting most and nothing beyond a minute. Not the score difference, which adds up from the start of the Round.
+_Avoid_: reading Momentum as a win probability or as lfstats' own momentum figure.
+
 **Highlight**:
 An auto-flagged notable moment in a **Round**, surfaced on the events-page "Highlights" tab and persisted on `GameRound.highlights_json` at round completion. Six kinds: a **Nuke** detonation, a **Nuke cancellation**, the round's first **Elimination**, a **team Elimination** (a whole **Team** wiped out — the 10,000-point-bonus moment), the single largest 30-second **scoring burst** (the 60-tick window in which **one Team** scored the most points), and a **Medic reset chain** (a Medic re-**Down**ed before recovering). Each Highlight carries its tick (for `÷2`-to-mm:ss display) and the players/team involved. **Base captures are deliberately *not* a Highlight kind** — they are routine, frequent point-grabs (a dozen-plus per round), so they live in the events-log timeline (filterable by the "Base Capture" type) rather than the highlight reel; their points still count toward the **scoring burst**.
 _Avoid_: reading "point swing" as a lead/differential change — it is the gross single-team scoring burst; expecting a per-base-capture Highlight — base captures are surfaced only in the event log.

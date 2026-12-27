@@ -86,9 +86,27 @@ export interface PlayerRoundState {
   was_eliminated_at: number;
 }
 
+/** The parts an **MVP score** is made of (`score_calculator.py` `mvp_components`). */
+export type MvpComponent =
+  | 'accuracy'
+  | 'score_bonus'
+  | 'medic_hits'
+  | 'three_hit_tags'
+  | 'missiles_landed'
+  | 'nukes_detonated'
+  | 'ammo_boosts'
+  | 'life_boosts'
+  | 'enemy_nukes_cancelled'
+  | 'survival_bonus'
+  | 'elimination_bonus'
+  | 'own_nukes_cancelled'
+  | 'ally_nukes_cancelled'
+  | 'times_missiled'
+  | 'eliminated';
+
 /**
  * One **Round scoreboard** row (`matches/services.py` `_player_row`): the 28
- * `round_summary.PLAYER_ROW_KEYS` plus `player_id`.
+ * `round_summary.PLAYER_ROW_KEYS` plus `player_id` and `mvp_components`.
  */
 export interface ScoreboardRow {
   player_id: number;
@@ -104,6 +122,8 @@ export interface ScoreboardRow {
   points_scored: number;
   /** The SM5 MVP score (2 decimals). */
   mvp: number;
+  /** HX-05: the points behind `mvp`; a component that added nothing is absent. */
+  mvp_components: Partial<Record<MvpComponent, number>>;
   tags_made: number;
   times_tagged: number;
   /** Integer percentage, 0-100. */
@@ -122,7 +142,7 @@ export interface ScoreboardRow {
   resupplies_given: number;
   specials_used: number;
   combo_resupply_count: number;
-  specific_tags_count: number;
+  team_hits: number;
   special_cost: number;
 }
 
@@ -143,6 +163,8 @@ export type RoundScoreboard = Record<Side, ScoreboardSide>;
 export interface GameRound extends GameRoundListItem {
   player_states: PlayerRoundState[];
   scoreboard: RoundScoreboard;
+  /** HX-05: `timeline/`'s Highlights; `[]` until the Round has stored any. */
+  highlights: Highlight[];
 }
 
 /** `GameEvent.EVENT_TYPES` keys. */

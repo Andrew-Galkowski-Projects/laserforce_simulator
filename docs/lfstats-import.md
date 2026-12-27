@@ -423,7 +423,8 @@ not close these gaps: they are in how the sim plays, not in the imported stats.
 - **Scouts rapid-fire too often** (2.15 vs 1.57) and are hit a little too much (39.4 vs 33.8).
 - **Scout MVP misses the commander / heavy tag bonus.** The batch engine never fills
   `specific_tags`, so the scout's +0.2 per commander or heavy tag never scores. Scout MVP
-  passes anyway (12.3 vs 13.8), but the cell is low.
+  passes anyway (12.3 vs 13.8), but the cell is low. *Fixed 2026-12-27 (HX-05): the engine counts tags
+  by target. Scout MVP figures measured before that date are low by this bonus.*
 
 ### Support survival (2026-11-06, Syracuse at 20 px / 1 ft)
 

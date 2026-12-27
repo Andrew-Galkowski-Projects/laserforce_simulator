@@ -387,9 +387,10 @@ class _Builder:
             if self._state_before(row) == _RESET:
                 target.counters.times_tagged_in_reset_window += 1
             counters.tags_made += 1
-            key = str(_tag_id(target))
-            actor.specific_tags.setdefault(key, {"tags": 0})["tags"] += 1
+            _count_tag(actor, target)
             self._earn(row.actor, 1)
+        elif row.event_type == "team_hit" and target is not None:
+            _count_tag(actor, target)
         elif row.event_type == "miss":
             counters.shots_missed += 1
         elif row.event_type == "missiled" and target is not None:
@@ -573,6 +574,11 @@ class _Builder:
         totals.ticks_active = spent[_ACTIVE]
         totals.ticks_not_targetable = spent[_DOWN]
         totals.ticks_reset_window = spent[_RESET]
+
+
+def _count_tag(actor: PlayerTotals, target: PlayerTotals) -> None:
+    key = str(_tag_id(target))
+    actor.specific_tags.setdefault(key, {"tags": 0})["tags"] += 1
 
 
 def _tag_id(player: PlayerTotals) -> int:

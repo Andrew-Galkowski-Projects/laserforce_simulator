@@ -123,6 +123,14 @@ describe('LineChart', () => {
     expect(sp.config().plugins?.map((p) => p.id)).toContain('lfCapLine');
   });
 
+  it('fills above and below 0 and joins the points straight when a line asks for it', async () => {
+    const fill = { above: 'rgb(9, 0, 0)', below: 'rgb(0, 0, 9)' };
+    const chart = await render({ datasets: [{ ...ACE, fill, smooth: true }, ACE] });
+    const [filled, plain] = chart.config().data.datasets;
+    expect(filled).toMatchObject({ fill: { target: 'origin', ...fill }, stepped: false });
+    expect(plain).toMatchObject({ fill: false, stepped: 'before' });
+  });
+
   describe('Chart overlays', () => {
     const OVERLAYS: DrawnOverlay[] = [
       { sec: 120, label: 'Bolt', color: 'rgb(1, 1, 1)' },
@@ -134,7 +142,11 @@ describe('LineChart', () => {
       const calls: string[] = [];
       const ctx = new Proxy({} as Record<string, unknown>, {
         get: (target, prop: string) =>
-          prop in target ? target[prop] : (...args: unknown[]) => calls.push(`${prop}(${args})`),
+          prop === 'measureText'
+            ? () => ({ width: 40 })
+            : prop in target
+              ? target[prop]
+              : (...args: unknown[]) => calls.push(`${prop}(${args})`),
         set: (target, prop: string, value) => {
           calls.push(`${prop}=${value}`);
           target[prop] = value;
@@ -166,6 +178,20 @@ describe('LineChart', () => {
       expect(calls).toContain('strokeStyle=rgb(2, 2, 2)');
       expect(calls).toContain('moveTo(300,10)');
       expect(calls).toContain('fillText(Ace,0,0)');
+    });
+
+    it('prints a label below the one before when their lines nearly touch', async () => {
+      const close = [
+        { ...OVERLAYS[0], sec: 120 },
+        { ...OVERLAYS[1], sec: 120 },
+        { ...OVERLAYS[0], sec: 200 },
+      ];
+      const calls = draw(await render({ overlays: close }));
+      expect(calls.filter((c) => c.startsWith('translate('))).toEqual([
+        'translate(238,12)',
+        'translate(238,58)',
+        'translate(398,12)',
+      ]);
     });
 
     it('labels the overlays in the theme font', async () => {

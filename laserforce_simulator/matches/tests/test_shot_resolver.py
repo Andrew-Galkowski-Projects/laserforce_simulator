@@ -151,6 +151,18 @@ class TestResolveShotInitial(unittest.TestCase):
         self.assertIsInstance(outcome, ShotOutcome)
         self.assertTrue(outcome.hit)
 
+    def test_a_hit_is_counted_against_its_target_and_a_miss_is_not(self) -> None:
+        attacker = _player(role="scout", accuracy=99, player_id=1)
+        heavy = _player(role="heavy", team_color="blue", survival=0, player_id=2)
+        ctx = _ctx(all_alive=[attacker, heavy])
+        with _patch_hit(), _patch_see_through_hide():
+            resolve_shot(attacker, heavy, tick=5, kind=SHOT_KIND_INITIAL, ctx=ctx)
+            resolve_shot(attacker, heavy, tick=9, kind=SHOT_KIND_INITIAL, ctx=ctx)
+        with _patch_miss(), _patch_see_through_hide():
+            resolve_shot(attacker, heavy, tick=13, kind=SHOT_KIND_INITIAL, ctx=ctx)
+        self.assertEqual(attacker.tags_by_target, {heavy.tag_id: 2})
+        self.assertEqual(heavy.tags_by_target, {})
+
     def test_hit_increments_tags_made_and_points(self) -> None:
         attacker = _player(role="scout", accuracy=99, player_id=1)
         defender = _player(role="scout", team_color="blue", survival=0, player_id=2)

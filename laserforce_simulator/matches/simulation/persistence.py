@@ -28,6 +28,7 @@ from django.db import transaction
 
 from ..models import FIDELITY_RANK, GameEvent, GameRound, PlayerRoundState
 from ..sim_helpers.map_loader import zone_from_cell
+from ..sim_helpers.score_calculator import stored_tags
 
 # GEN-01: the 13 sim-stat keys snapshotted per player. Imported from
 # entrypoints (the single source of truth for the tuple) at call time to
@@ -118,6 +119,7 @@ def _write_player_states(
             ticks_not_targetable=p.ticks_not_targetable,
             ticks_reset_window=p.ticks_reset_window,
             was_eliminated_at=p.was_eliminated_at,
+            specific_tags=stored_tags(p.tags_by_target),
             # 18 counter columns splatted from PlayerCounters (ADR-0018).
             # Of the 5 nuke counters only own_specials_cancelled (LFS-01a)
             # and lives_lost_to_nukes (CAL-03) have a simulator writer; the
