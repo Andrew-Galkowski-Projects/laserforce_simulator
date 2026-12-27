@@ -1,0 +1,17 @@
+<p class="intro">
+  What is planned for the app. "Next up" is in the order it should be built; the rest has no fixed
+  order, and any of it can change.
+</p>
+@for (group of groups; track group.title) {
+  <section>
+    <h2>{{ group.title }}</h2>
+    <ul>
+      @for (item of group.items; track item.title) {
+        <li>
+          <h3>{{ item.title }}</h3>
+          <p>{{ item.text }}</p>
+        </li>
+      }
+    </ul>
+  </section>
+}

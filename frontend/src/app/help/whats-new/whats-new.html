@@ -1,0 +1,23 @@
+<p class="intro">What was added to the app, newest first.</p>
+@for (day of days; track day.date) {
+  <section class="day">
+    <h2>
+      <time [attr.datetime]="day.date">{{ day.date | date: 'MMMM d, y' }}</time>
+    </h2>
+    <div class="day__features">
+      @for (feature of day.features; track feature.title) {
+        <article>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.text }}</p>
+          @if (feature.links; as links) {
+            <p class="links">
+              @for (link of links; track link.path) {
+                <a [routerLink]="link.path">{{ link.label }}</a>
+              }
+            </p>
+          }
+        </article>
+      }
+    </div>
+  </section>
+}

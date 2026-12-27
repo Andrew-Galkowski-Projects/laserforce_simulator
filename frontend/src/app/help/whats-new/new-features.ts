@@ -1,0 +1,117 @@
+import { HelpLink } from '../help-tabs';
+
+/** One addition to the app, in the words of someone using it. */
+export interface NewFeature {
+  /** The day it was merged, `YYYY-MM-DD`. */
+  date: string;
+  title: string;
+  text: string;
+  links?: readonly HelpLink[];
+}
+
+/**
+ * What's new, newest first. Add an entry when a change people can see ships (`/update-docs`), and
+ * drop its To-do entry (`planned/planned-features.ts`).
+ */
+export const NEW_FEATURES: readonly NewFeature[] = [
+  {
+    date: '2026-12-27',
+    title: "What's new, To-do and How to pages",
+    text: 'These three pages, under Help in the side menu and at the top of the screen.',
+    links: [{ label: 'How to', path: '/help/how-to' }],
+  },
+  {
+    date: '2026-12-27',
+    title: 'More detail on the Round page',
+    text:
+      'Click an MVP score to see where it came from, or a Hit Diff to see hits for and against ' +
+      "every player. The arrow on a row opens that player's score, shots and lives over the Round. " +
+      'Highlights link into Playback, and a new Momentum page shows which team had the upper hand.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-26',
+    title: 'A page for one player in one Round',
+    text:
+      'Click a callsign on the Round page or in the Event log to see everything that player did in ' +
+      'that Round.',
+  },
+  {
+    date: '2026-12-26',
+    title: 'Every Batch Simulate game, listed',
+    text:
+      'A finished batch lists each game with its score and seed. Search for a score, then ' +
+      'Re-create that game to save it as a Round you can open.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-26',
+    title: 'Players react faster to what they see',
+    text:
+      'A downed player who can be tagged again walks out of sight of the enemies it knows about. A ' +
+      'player who spots a known enemy again can shoot at once.',
+  },
+  {
+    date: '2026-12-24',
+    title: 'Start a Tournament from a past event',
+    text:
+      'Pick a real Nationals, Internationals or other event and play it with the format, teams and ' +
+      'players it had.',
+    links: [{ label: 'Create Tournament', path: '/tournaments/new' }],
+  },
+  {
+    date: '2026-12-24',
+    title: 'Trios and Duos Tournaments',
+    text: 'Two new formats where groups of three or two are combined into new teams as they play.',
+    links: [{ label: 'Create Tournament', path: '/tournaments/new' }],
+  },
+  {
+    date: '2026-12-24',
+    title: 'Sign in with Discord, Google or Steam',
+    text:
+      'Link one of these to your account and use it to sign in. Only the ones set up on this ' +
+      'server are shown.',
+  },
+  {
+    date: '2026-12-24',
+    title: 'More lifelike movement and timing',
+    text:
+      'Players choose between sprinting and jogging, no longer end up on the same square, and can ' +
+      'shoot too early at an enemy who is about to come back. The Event log now opens with where ' +
+      'everyone started.',
+  },
+  {
+    date: '2026-12-21',
+    title: 'Import a real game',
+    text:
+      'Upload the .tdf log of a Space Marines 5 game, from an arena or from fps_sm5, and watch it ' +
+      'in Playback. Imported games have their own list in Match History.',
+    links: [{ label: 'Import Game Log', path: '/rounds/import' }],
+  },
+  {
+    date: '2026-11-16',
+    title: 'Medics and Ammos run for bases',
+    text:
+      'When their Commander fires a nuke, the supports can use the opening to capture bases across ' +
+      'the arena.',
+  },
+  {
+    date: '2026-11-14',
+    title: 'Medics move when their spot stops working',
+    text: 'A Medic tagged several times in a row leaves for a hiding spot far across the arena.',
+  },
+  {
+    date: '2026-11-13',
+    title: 'Dodging missiles and hiding properly',
+    text:
+      'A player being locked can dodge or shoot back. Hiding now means getting out of sight, ' +
+      'instead of being harder to hit.',
+  },
+  {
+    date: '2026-11-09',
+    title: 'A Playback map you can read',
+    text:
+      "The map shows each player's role, lives, shots, missiles and special, with lines for tags " +
+      'and an animation for each missile lock.',
+  },
+];

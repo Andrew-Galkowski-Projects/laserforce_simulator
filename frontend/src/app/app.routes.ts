@@ -65,6 +65,10 @@ export const routes: Routes = [
         loadChildren: () => import('./players/players.routes').then((m) => m.PLAYERS_ROUTES),
       },
       {
+        path: 'help',
+        loadChildren: () => import('./help/help.routes').then((m) => m.HELP_ROUTES),
+      },
+      {
         path: 'account',
         loadComponent: () =>
           import('./account/account-page/account-page').then((m) => m.AccountPage),

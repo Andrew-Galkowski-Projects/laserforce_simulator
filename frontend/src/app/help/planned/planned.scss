@@ -1,0 +1,24 @@
+@use '../help';
+
+@include help.page;
+
+.intro {
+  @include help.intro;
+}
+
+section {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--lf-border);
+}
+
+ul {
+  display: grid;
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li p {
+  color: var(--lf-text-muted);
+}

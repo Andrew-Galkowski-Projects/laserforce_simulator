@@ -1,0 +1,61 @@
+<p class="intro">How the app works, one topic at a time. Pick a topic to open it.</p>
+@for (guide of guides; track guide.title; let first = $first) {
+  <details [open]="first">
+    <summary>
+      <h2>{{ guide.title }}</h2>
+    </summary>
+    <div class="guide">
+      @if (guide.intro; as intro) {
+        <p>{{ intro }}</p>
+      }
+      @if (guide.steps; as steps) {
+        <ol>
+          @for (step of steps; track $index) {
+            <li>{{ step }}</li>
+          }
+        </ol>
+      }
+      @if (guide.table; as table) {
+        <!-- Focusable, so the table also scrolls from the keyboard. -->
+        <div class="scroll" tabindex="0" role="region" [attr.aria-label]="guide.title + ' table'">
+          <table>
+            <thead>
+              <tr>
+                @for (heading of table.headings; track heading) {
+                  <th scope="col">{{ heading }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of table.rows; track $index) {
+                <tr>
+                  @for (cell of row; track $index; let head = $first) {
+                    @if (head) {
+                      <th scope="row">{{ cell }}</th>
+                    } @else {
+                      <td>{{ cell }}</td>
+                    }
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (guide.notes; as notes) {
+        <ul>
+          @for (note of notes; track $index) {
+            <li>{{ note }}</li>
+          }
+        </ul>
+      }
+      @if (guide.links; as links) {
+        <p class="links">
+          @for (link of links; track link.path) {
+            <a [routerLink]="link.path">{{ link.label }}</a>
+          }
+        </p>
+      }
+    </div>
+  </details>
+}
