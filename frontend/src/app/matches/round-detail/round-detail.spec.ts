@@ -400,6 +400,14 @@ describe('Round detail (/rounds/:id)', () => {
       expect(cell('Pos')).toBe(label);
     });
 
+    it("links each callsign to that player's page for this Round", async () => {
+      await open(round());
+      const callsign = (c: 'red' | 'blue') => side(c).querySelector('tbody td a');
+      expect(text(callsign('red'))).toBe('Ace');
+      expect(callsign('red')?.getAttribute('href')).toBe('/rounds/9/players/101');
+      expect(callsign('blue')?.getAttribute('href')).toBe('/rounds/9/players/201');
+    });
+
     it('shows Hit Diff "—" with (t/0) when the player was never tagged', async () => {
       await openRow({ tags_made: 9, times_tagged: 0 });
       expect(cell('Hit Diff')).toBe('— (9/0)');

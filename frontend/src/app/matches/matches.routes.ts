@@ -11,6 +11,7 @@ import { RoundDetail } from './round-detail/round-detail';
 import { RoundEvents } from './round-events/round-events';
 import { RoundHeatmap } from './round-heatmap/round-heatmap';
 import { RoundImport } from './round-import/round-import';
+import { RoundPlayer } from './round-player/round-player';
 import { SetupForm } from './setup-form/setup-form';
 import { SetupKind } from './shared/setup-kind';
 
@@ -34,8 +35,8 @@ export const MATCHES_ROUTES: Routes = [
  * Single Rounds, lazily loaded under `/rounds` from this same module (one chunk for the area).
  * There is no `/rounds` list: Single Rounds are a section of Match History. `import` (Import
  * Game Log), `compare` (Compare Rounds), `:id/events` (the Event log), `:id/playback` (Playback), `:id/charts` (the event
- * charts), `:id/missile-log` (the Missile log) and `:id/heatmap` (the Movement heatmap) come
- * before `:id`.
+ * charts), `:id/missile-log` (the Missile log), `:id/heatmap` (the Movement heatmap) and
+ * `:id/players/:playerId` (one player in the Round) come before `:id`.
  */
 export const ROUNDS_ROUTES: Routes = [
   {
@@ -51,5 +52,10 @@ export const ROUNDS_ROUTES: Routes = [
   { path: ':id/charts', component: RoundCharts, title: `Charts - ${APP_TITLE}` },
   { path: ':id/missile-log', component: MissileLog, title: `Missile Log - ${APP_TITLE}` },
   { path: ':id/heatmap', component: RoundHeatmap, title: `Movement Heatmap - ${APP_TITLE}` },
+  {
+    path: ':id/players/:playerId',
+    component: RoundPlayer,
+    title: `Round Player - ${APP_TITLE}`,
+  },
   { path: ':id', component: RoundDetail, title: `Round - ${APP_TITLE}` },
 ];

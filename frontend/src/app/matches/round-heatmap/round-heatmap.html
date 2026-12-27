@@ -62,20 +62,13 @@
         </mat-form-field>
       </section>
 
-      @if (imageUrl(); as src) {
-        <div class="rh-stage">
-          <img
-            #image
-            class="rh-image"
-            [src]="src"
-            [alt]="'Arena map ' + (h.arena_map?.name ?? '')"
-            (load)="loaded.set(true)"
-            (error)="imageFailed()"
-          />
-          <canvas #canvas class="rh-canvas" aria-hidden="true"></canvas>
-        </div>
-      } @else {
-        <p class="rh-loading" role="status">Loading the map…</p>
+      @if (h.arena_map; as arena) {
+        <app-arena-heat
+          [arenaMap]="arena"
+          [zoneSize]="h.zone_size"
+          [occupancy]="occupancy()"
+          (failed)="error.set($event)"
+        />
       }
     }
   } @else {

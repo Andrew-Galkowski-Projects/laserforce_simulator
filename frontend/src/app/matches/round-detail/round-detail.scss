@@ -253,6 +253,10 @@ tr.is-out td {
   color: var(--lf-text-muted);
 }
 
+.rd-player {
+  color: inherit;
+}
+
 .rd-star {
   color: var(--lf-ev-nuke);
   text-shadow: var(--lf-glow) var(--lf-ev-nuke);

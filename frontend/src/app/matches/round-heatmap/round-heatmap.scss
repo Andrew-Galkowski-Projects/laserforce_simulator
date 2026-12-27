@@ -1,5 +1,4 @@
-// The Movement heatmap, ADR-0043 layout B: contract tokens only, never a colour literal. The
-// canvas reads the heat tokens at draw time.
+// The Movement heatmap, ADR-0043 layout B: contract tokens only, never a colour literal.
 @use '../../shared/alerts';
 
 :host {
@@ -63,25 +62,4 @@ h1 {
   .rh-picker__wide {
     flex: 1 1 max(calc(50% - 0.5rem), min(100%, (36rem - 100%) * 999));
   }
-}
-
-// The canvas has the image's natural size; CSS scales both together to the content width.
-.rh-stage {
-  position: relative;
-  max-width: 100%;
-  width: fit-content;
-}
-
-.rh-image {
-  display: block;
-  max-width: 100%;
-  height: auto;
-}
-
-.rh-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
 }

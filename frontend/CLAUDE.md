@@ -241,7 +241,9 @@ src/
                           (pure data + OVERLAY_KINDS), chart-colors.ts, the RoundCharts page;
                           the chart itself is shared/line-chart.ts), /rounds/:id/missile-log
                           (missile-log/: ANG-06-10), /rounds/:id/heatmap (round-heatmap/:
-                          ANG-06-10, heatmap-filter.ts filteredOccupancy + the map canvas),
+                          ANG-06-10, heatmap-filter.ts filteredOccupancy),
+                          /rounds/:id/players/:playerId (round-player/: HX-02, one player in
+                          one Round; player-timeline.ts, pure: their part of the Event log),
                           /rounds/import (round-import/: IMPORT-04, upload a .tdf, then its
                           Playback), /rounds/compare
                           (compare-rounds/: ANG-06-9, the stat-delta table + points chart);
@@ -253,7 +255,8 @@ src/
                           (<app-role-icon [role] [side]>: 1.25em img, alt / title the role's
                           name, tinted to --lf-side-<side> and re-tinted when side changes;
                           Playback scoreboard Pos + feed names; clearRoleIconCache for specs),
-                          side-tag.ts (sideTag: R / B),
+                          side-tag.ts (sideTag: R / B), arena-heat/ (app-arena-heat: the arena
+                          image with a Cell occupancy painted on it; Movement heatmap + HX-02),
                           event-groups.ts (EVENT_GROUPS, EventGroupKey, eventGroupOf), result.ts (matchResult / roundResult: winner, "Tie", muted
                           "In progress"), result-chip, route-record.ts (loadRouteRecord),
                           record-not-found, setup-kind; testing/ (releaseMatchesLoads, fixtures,
