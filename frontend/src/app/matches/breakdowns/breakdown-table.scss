@@ -1,0 +1,84 @@
+// The MVP and Hit breakdown tables (HX-05): contract tokens only, never a colour literal.
+.bd-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--lf-text);
+  font: 0.85rem var(--lf-font-body);
+
+  th,
+  td {
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--lf-border);
+    font-weight: 400;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  thead th {
+    color: var(--lf-text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .num {
+    font-family: var(--lf-font-numeric);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .is-loss {
+    color: var(--mat-sys-error);
+  }
+
+  .bd-total th,
+  .bd-total td,
+  tfoot th,
+  tfoot td {
+    border-top: 2px solid var(--lf-border);
+    font-weight: 700;
+  }
+
+  .bd-group th {
+    padding-top: 0.9rem;
+    color: var(--side-text);
+    font-weight: 700;
+  }
+}
+
+.bd-role {
+  display: inline-block;
+  width: 2.4rem;
+  color: var(--lf-text-muted);
+  font-size: 0.75rem;
+}
+
+.bd-resets {
+  display: inline-block;
+  min-width: 2.2rem;
+}
+
+.bd-resets,
+.bd-note {
+  color: var(--lf-text-muted);
+}
+
+.bd-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+}
+
+// Four number columns on a phone: every bit of width counts before the dialog has to scroll.
+@media (max-width: 599px) {
+  .bd-table th,
+  .bd-table td {
+    padding-inline: 0.2rem;
+  }
+
+  .bd-role {
+    width: auto;
+  }
+
+  .bd-resets {
+    min-width: 0;
+  }
+}

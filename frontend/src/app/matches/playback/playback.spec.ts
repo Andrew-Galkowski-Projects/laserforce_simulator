@@ -55,9 +55,10 @@ describe('Playback (/rounds/:id/playback)', () => {
   async function open(
     t: RoundTimeline = timeline(),
     p: RoundPlayback = roundPlayback(),
+    query = '',
   ): Promise<void> {
     await setUp();
-    await harness.navigateByUrl('/rounds/9/playback');
+    await harness.navigateByUrl(`/rounds/9/playback${query}`);
     http
       .expectOne(`${BASE}/rounds/9/`)
       .flush({ data: roundDetail({ id: 9, team_red_name: 'Comets', team_blue_name: 'Vipers' }) });
@@ -65,6 +66,26 @@ describe('Playback (/rounds/:id/playback)', () => {
     http.expectOne(`${BASE}/rounds/9/playback/`).flush({ data: p, meta: {} });
     await harness.fixture.whenStable();
   }
+
+  describe('?t= (HX-05)', () => {
+    const clock = (): string => text(page().querySelector('.pb-clock'));
+
+    it('opens paused at that second', async () => {
+      await open(timeline(), roundPlayback(), '?t=125');
+      expect(clock()).toBe('02:05 / 15:00');
+      expect(page().querySelector('[aria-label="Play"]')).not.toBeNull();
+    });
+
+    it('stops at the end of the Round', async () => {
+      await open(timeline(), roundPlayback(), '?t=9999');
+      expect(clock()).toBe('15:00 / 15:00');
+    });
+
+    it('ignores what is not a time', async () => {
+      await open(timeline(), roundPlayback(), '?t=soon');
+      expect(clock()).toBe('00:00 / 15:00');
+    });
+  });
 
   describe('route and loading', () => {
     it('routes :id/playback to Playback (not Round detail) and loads all three', async () => {

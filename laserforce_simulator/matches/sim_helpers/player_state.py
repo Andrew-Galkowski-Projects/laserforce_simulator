@@ -100,6 +100,11 @@ class PlayerState:
     # whole bundle via ``**asdict(p.counters)``. See ADR-0018.
     counters: PlayerCounters = field(default_factory=PlayerCounters)
 
+    # Tags made on each enemy, by their ``tag_id``. Saved as
+    # PlayerRoundState.specific_tags (score_calculator.stored_tags); a Scout's
+    # MVP reads it. Not in PlayerCounters, which holds plain numbers only.
+    tags_by_target: dict[str, int] = field(default_factory=dict)
+
     # Hits landed on an enemy Medic. Drives PlayerRoundState.final_medic_hits
     # (flushed at round end) and the MVP bonus in score_calculator. Not in
     # PlayerCounters because the PRS-side column is named ``final_medic_hits``,

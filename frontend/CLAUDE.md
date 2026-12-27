@@ -239,15 +239,21 @@ src/
                           timeline),
                           /rounds/:id/charts (round-charts/: ANG-06g, event-charts.ts
                           (pure data + OVERLAY_KINDS), chart-colors.ts, the RoundCharts page;
-                          the chart itself is shared/line-chart.ts), /rounds/:id/missile-log
+                          the chart itself is shared/line-chart.ts), /rounds/:id/momentum
+                          (round-momentum/: HX-05, momentum.ts, pure: the Momentum line, the
+                          team scores and the Nuke / Elimination marks), /rounds/:id/missile-log
                           (missile-log/: ANG-06-10), /rounds/:id/heatmap (round-heatmap/:
                           ANG-06-10, heatmap-filter.ts filteredOccupancy),
                           /rounds/:id/players/:playerId (round-player/: HX-02, one player in
                           one Round; player-timeline.ts, pure: their part of the Event log),
+                          HX-05, opened from a Round scoreboard row: breakdowns/ (the MVP and
+                          Hit dialogs; hit-breakdown.ts, pure) and player-track/
+                          (app-player-track, one stacked chart; track-data.ts, pure),
                           /rounds/import (round-import/: IMPORT-04, upload a .tdf, then its
                           Playback), /rounds/compare
                           (compare-rounds/: ANG-06-9, the stat-delta table + points chart);
-                          shared/: clock.ts (tickClock: ticks as m:ss, or mm:ss with pad),
+                          shared/: round-end.ts (endedPlayback: a Round ends at a team
+                          Elimination), highlight-label.ts, clock.ts (tickClock: ticks as m:ss, or mm:ss with pad),
                           role-label.ts (roleLabel: CMD/HVY/...; Missile log, Compare Rounds),
                           role-icon.ts (RV-06: ROLE_ICON_URLS -> public/roles/<role>.png,
                           tintPixels, tintedRoleIcon(role, colour) cached per role + colour,

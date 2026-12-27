@@ -48,7 +48,7 @@ PLAYER_ROW_KEYS: tuple[str, ...] = (
     "specials_used",
     "combo_resupply_count",
     # Display arithmetic (2)
-    "specific_tags_count",
+    "team_hits",
     "special_cost",
 )
 

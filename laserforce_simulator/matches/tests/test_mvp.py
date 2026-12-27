@@ -12,7 +12,7 @@ from matches.sim_helpers.event_log import EventLog
 from matches.sim_helpers.pending_events import PendingNuke
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
-from matches.sim_helpers.score_calculator import calculate_mvp
+from matches.sim_helpers.score_calculator import calculate_mvp, mvp_components
 from matches.tests.conftest import make_team_with_slots
 
 
@@ -505,3 +505,76 @@ class TestCalculateMvp:
         )
         # accuracy 0 (+0), 0 successful nukes (+0), one cancel (-1).
         assert calculate_mvp(s) == -1.0
+
+    # --- mvp_components (HX-05) ---
+
+    def test_components_name_each_part_of_a_commanders_score(self):
+        self.gr.blue_team_eliminated = True
+        self.gr.eliminated_at = 1320  # 480 ticks left: 120 past the 3 minutes
+        s = self._state(
+            self.players_red["commander"],
+            "red",
+            "commander",
+            final_lives=0,
+            tags_made=93,
+            shots_missed=7,
+            final_medic_hits=4,
+            enemy_nuke_cancels=1,
+            ally_nuke_cancels=1,
+            times_missiled=2,
+            missiles_landed=3,
+            specials_used=4,
+            own_specials_cancelled=1,
+            points_scored=10_250,
+        )
+        parts = mvp_components(s)
+        assert parts == {
+            "accuracy": 9.5,
+            "medic_hits": 4,
+            "enemy_nukes_cancelled": 3,
+            "ally_nukes_cancelled": -3,
+            "times_missiled": -2,
+            "eliminated": -1,
+            "elimination_bonus": 5,
+            "missiles_landed": 3,
+            "nukes_detonated": 3,
+            "score_bonus": 0.25,
+            "own_nukes_cancelled": -1,
+        }
+        assert calculate_mvp(s) == 20.75
+
+    @pytest.mark.parametrize(
+        ("role", "extra"),
+        [
+            ("heavy", {"missiles_landed": 4, "score_bonus": 2.5}),
+            ("scout", {"three_hit_tags": 0.6, "score_bonus": 3.5}),
+            ("ammo", {"ammo_boosts": 6, "score_bonus": 6.5}),
+            ("medic", {"life_boosts": 6, "survival_bonus": 2, "score_bonus": 15}),
+        ],
+    )
+    def test_components_only_a_role_earns(self, role, extra):
+        blue = PlayerRoundState.tag_id
+        s = self._state(
+            self.players_red[role],
+            "red",
+            role,
+            missiles_landed=2,
+            specials_used=2,
+            points_scored=9_500,
+            specific_tags={
+                str(blue.blue_commander): {"tags": 1},
+                str(blue.blue_heavy): {"tags": 2},
+            },
+        )
+        shared = {
+            "accuracy",
+            "medic_hits",
+            "enemy_nukes_cancelled",
+            "ally_nukes_cancelled",
+            "times_missiled",
+            "elimination_bonus",
+        }
+        parts = mvp_components(s)
+        own = {k: v for k, v in parts.items() if k not in shared}
+        assert own == pytest.approx(extra)
+        assert calculate_mvp(s) == pytest.approx(sum(extra.values()))

@@ -16,79 +16,118 @@ if TYPE_CHECKING:
     from matches.models import PlayerRoundState
 
 
-def calculate_mvp(player_state: "PlayerRoundState") -> float:
-    """
-    Compute the SM5 MVP score for a player at the end of a round.
+def mvp_components(player_state: "PlayerRoundState") -> dict[str, float]:
+    """The parts of a player's **MVP score**, by component, unrounded.
+
+    Only the components the player's role can earn are present, so a value may
+    be 0. ``calculate_mvp`` is their sum: a rule changed here changes both.
 
     All attribute access is duck-typed so this works with both
     PlayerRoundState (ORM) and PlayerState (in-memory dataclass).
     """
-    score = 0.0
+    ps = player_state
+    parts: dict[str, float] = {
+        # Accuracy bonus, rounded up to nearest 0.5
+        "accuracy": math.ceil(ps.get_accuracy * 0.1 * 2) / 2,
+        "medic_hits": ps.final_medic_hits * 1,
+        "enemy_nukes_cancelled": ps.enemy_nuke_cancels * 3,
+        "ally_nukes_cancelled": -(ps.ally_nuke_cancels * 3),
+        "times_missiled": -(ps.times_missiled * 1),
+    }
+    if ps.role != "medic" and ps.final_lives == 0:
+        parts["eliminated"] = -1
+    parts["elimination_bonus"] = _elimination_bonus(ps)
+    parts.update(_role_components(ps))
+    return parts
 
-    # Accuracy bonus — rounded up to nearest 0.5
-    accuracy = player_state.get_accuracy
-    score += math.ceil(accuracy * 0.1 * 2) / 2
 
-    score += player_state.final_medic_hits * 1
-    score += player_state.enemy_nuke_cancels * 3
-    score -= player_state.ally_nuke_cancels * 3
-    score -= player_state.times_missiled * 1
-
-    if player_state.role != "medic" and player_state.final_lives == 0:
-        score -= 1
-
+def _elimination_bonus(player_state: "PlayerRoundState") -> float:
+    """What wiping out the other Side is worth to each player."""
     gr = player_state.game_round
     team_eliminated_opponent = (
         gr.blue_team_eliminated
         if player_state.team_color == "red"
         else gr.red_team_eliminated
     )
-    if team_eliminated_opponent:
-        # TIME-01: gr.eliminated_at is now in ticks. 4 base points for an
-        # opponent wipe, +1 point per full minute the round ended early
-        # beyond the first 3 minutes.  Constants converted to ticks:
-        # 3 min = 360 ticks, 1 min = 120 ticks (1 tick = 0.5 s).
-        ticks_per_minute = int(60 / TICK_SECONDS)  # 120
-        three_min_ticks = 3 * ticks_per_minute  # 360
-        time_remaining = TICKS_PER_ROUND - gr.eliminated_at
-        extra_ticks_above_3_min = max(0, time_remaining - three_min_ticks)
-        score += 4 + extra_ticks_above_3_min / ticks_per_minute
+    if not team_eliminated_opponent:
+        return 0
+    # TIME-01: gr.eliminated_at is now in ticks. 4 base points for an
+    # opponent wipe, +1 point per full minute the round ended early
+    # beyond the first 3 minutes.  Constants converted to ticks:
+    # 3 min = 360 ticks, 1 min = 120 ticks (1 tick = 0.5 s).
+    ticks_per_minute = int(60 / TICK_SECONDS)  # 120
+    three_min_ticks = 3 * ticks_per_minute  # 360
+    time_remaining = TICKS_PER_ROUND - gr.eliminated_at
+    extra_ticks_above_3_min = max(0, time_remaining - three_min_ticks)
+    return 4 + extra_ticks_above_3_min / ticks_per_minute
 
-    if player_state.role == "commander":
-        score += player_state.missiles_landed * 1
-        successful_nukes = max(
-            0, player_state.specials_used - player_state.own_specials_cancelled
-        )
-        score += successful_nukes * 1
-        score += max(0, player_state.points_scored - 10_000) / 1000
-        score -= player_state.own_specials_cancelled * 1
 
-    elif player_state.role == "heavy":
-        score += player_state.missiles_landed * 2
-        score += max(0, player_state.points_scored - 7_000) / 1000
+def _role_components(player_state: "PlayerRoundState") -> dict[str, float]:
+    """The components only this player's role earns."""
+    ps = player_state
+    if ps.role == "commander":
+        return {
+            "missiles_landed": ps.missiles_landed * 1,
+            "nukes_detonated": max(0, ps.specials_used - ps.own_specials_cancelled),
+            "score_bonus": max(0, ps.points_scored - 10_000) / 1000,
+            "own_nukes_cancelled": -(ps.own_specials_cancelled * 1),
+        }
+    if ps.role == "heavy":
+        return {
+            "missiles_landed": ps.missiles_landed * 2,
+            "score_bonus": max(0, ps.points_scored - 7_000) / 1000,
+        }
+    if ps.role == "scout":
+        return {
+            "three_hit_tags": _three_hit_tags(ps) * 0.2,
+            "score_bonus": max(0, ps.points_scored - 6_000) / 1000,
+        }
+    if ps.role == "ammo":
+        return {
+            "ammo_boosts": ps.specials_used * 3,
+            "score_bonus": max(0, ps.points_scored - 3_000) / 1000,
+        }
+    if ps.role == "medic":
+        return {
+            "life_boosts": ps.specials_used * 3,
+            "survival_bonus": 2 if ps.final_lives > 0 else 0,
+            "score_bonus": 2 * max(0, ps.points_scored - 2_000) / 1000,
+        }
+    return {}
 
-    elif player_state.role == "scout":
-        from matches.models import PlayerRoundState as PRS
 
-        if player_state.team_color == "red":
-            cmd_key = str(PRS.tag_id.blue_commander)
-            hvy_key = str(PRS.tag_id.blue_heavy)
-        else:
-            cmd_key = str(PRS.tag_id.red_commander)
-            hvy_key = str(PRS.tag_id.red_heavy)
-        cmd_hits = player_state.specific_tags.get(cmd_key, {}).get("tags", 0)
-        hvy_hits = player_state.specific_tags.get(hvy_key, {}).get("tags", 0)
-        score += (cmd_hits + hvy_hits) * 0.2
-        score += max(0, player_state.points_scored - 6_000) / 1000
+def _three_hit_tags(player_state: "PlayerRoundState") -> int:
+    """A Scout's Tags on the opposing Commander and Heavy."""
+    from matches.models import PlayerRoundState as PRS
 
-    elif player_state.role == "ammo":
-        score += player_state.specials_used * 3
-        score += max(0, player_state.points_scored - 3_000) / 1000
+    if player_state.team_color == "red":
+        keys = (str(PRS.tag_id.blue_commander), str(PRS.tag_id.blue_heavy))
+    else:
+        keys = (str(PRS.tag_id.red_commander), str(PRS.tag_id.red_heavy))
+    return sum(player_state.specific_tags.get(k, {}).get("tags", 0) for k in keys)
 
-    elif player_state.role == "medic":
-        score += player_state.specials_used * 3
-        if player_state.final_lives > 0:
-            score += 2
-        score += 2 * max(0, player_state.points_scored - 2_000) / 1000
 
+def stored_tags(tags_by_target: dict[str, int]) -> dict[str, dict[str, int]]:
+    """``PlayerState.tags_by_target`` in the shape of ``PlayerRoundState.specific_tags``.
+
+    The keys become the ``PlayerRoundState.tag_id`` numbers an Imported round
+    stores too. A Side's third and later Scouts share the second Scout's.
+    """
+    from matches.models import PlayerRoundState as PRS
+
+    stored: dict[str, dict[str, int]] = {}
+    for name, count in tags_by_target.items():
+        known = name if name in PRS.tag_id.names else f"{name.split('_')[0]}_scout_2"
+        entry = stored.setdefault(str(PRS.tag_id[known].value), {"tags": 0})
+        entry["tags"] += count
+    return stored
+
+
+def calculate_mvp(player_state: "PlayerRoundState") -> float:
+    """Compute the SM5 MVP score for a player at the end of a round."""
+    score = 0.0
+    # Added one by one, not with sum(): since Python 3.12 that compensates for
+    # float error, which could move a score that sits on a rounding edge.
+    for points in mvp_components(player_state).values():
+        score += points
     return round(score, 2)

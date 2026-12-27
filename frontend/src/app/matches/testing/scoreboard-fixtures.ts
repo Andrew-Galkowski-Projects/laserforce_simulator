@@ -14,6 +14,7 @@ export function scoreboardRow(overrides: Partial<ScoreboardRow> = {}): Scoreboar
     final_lives: 5,
     points_scored: 1200,
     mvp: 4.5,
+    mvp_components: { accuracy: 5, medic_hits: 1, times_missiled: -1.5 },
     tags_made: 10,
     times_tagged: 4,
     accuracy: 50,
@@ -31,7 +32,7 @@ export function scoreboardRow(overrides: Partial<ScoreboardRow> = {}): Scoreboar
     resupplies_given: 0,
     specials_used: 1,
     combo_resupply_count: 0,
-    specific_tags_count: 2,
+    team_hits: 2,
     special_cost: 10,
     ...overrides,
   };

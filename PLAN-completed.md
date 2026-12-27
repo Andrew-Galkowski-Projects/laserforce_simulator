@@ -8742,6 +8742,15 @@ change, no migration, no simulator change. **Acceptance:** the page renders the 
 event timeline for the given (round, player); a player who has no `PlayerRoundState` on the round
 404s; the per-player charts show only that player's series; the round-detail scoreboard links to it.
 
+### HX-05 · [DONE] Match details on the Round page
+
+**[DONE] Shipped (2026-12-27).** The Round page opens what an lfstats.com game page does: click an
+MVP for its parts, a Hit Diff for hits against and from every player, or a row's arrow for that
+player's score, shots and lives over the Round. It also gains a Highlights card linked into the
+Playback, and a Momentum page. The Simulator now saves whom each player tagged, so a Scout's MVP
+counts its Commander and Heavy Tags. No migration, and no change to how a Round plays out. Detail:
+`docs/agents/matches/round-views-and-analytics.md`.
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

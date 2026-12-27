@@ -20,7 +20,6 @@ import { forkJoin, map } from 'rxjs';
 import {
   EventSummary,
   Highlight,
-  HighlightKind,
   Side,
   TimelineEvent,
   TimelinePlayer,
@@ -34,6 +33,7 @@ import {
   HIDDEN_BY_DEFAULT,
   eventGroupOf,
 } from '../shared/event-groups';
+import { highlightLabel } from '../shared/highlight-label';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRouteRecord } from '../shared/route-record';
 import { sideTag } from '../shared/side-tag';
@@ -48,16 +48,6 @@ const CARDS: { key: keyof EventSummary; label: string }[] = [
   { key: 'resupplies', label: 'Resupplies' },
   { key: 'total_events', label: 'Total' },
 ];
-
-/** Each **Highlight** kind's label (the Django `KIND_LABEL`, minus its dead `base_capture`). */
-const KIND_LABELS: Record<HighlightKind, string> = {
-  nuke_detonation: 'Nuke',
-  nuke_cancelled: 'Nuke Cancelled',
-  medic_reset: 'Medic Reset',
-  first_elimination: 'First Elim',
-  team_elimination: 'Team Wipe',
-  scoring_burst: 'Scoring Burst',
-};
 
 /** The filter panel sits beside the timeline from here up; narrower (768px) it folds above. */
 const WIDE = '(min-width: 1024px)';
@@ -203,10 +193,7 @@ export class RoundEvents {
 
   protected readonly sideTag = sideTag;
 
-  protected kindLabel(h: Highlight): string {
-    // Defence against the server sending a kind the client doesn't know yet: show it, don't crash.
-    return KIND_LABELS[h.kind] ?? h.kind;
-  }
+  protected readonly kindLabel = highlightLabel;
 
   /** Scrolls the timeline to the first visible event at or after the Highlight's tick. */
   protected jumpTo(h: Highlight): void {

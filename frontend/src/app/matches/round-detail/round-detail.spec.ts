@@ -15,8 +15,11 @@ import { PROFILE, STATS } from '../../api/testing/player-fixtures';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { User } from '../../auth/user';
+import { spacedText } from '../../shared/testing/spaced-text';
 import { releaseTeamsLoads } from '../../teams/testing/teams-loads';
 import { roundDetail } from '../testing/match-fixtures';
+import { playbackPlayer, playbackSnapshot, roundPlayback } from '../testing/playback-fixtures';
+import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
 import { scoreboardRow, scoreboardSide } from '../testing/scoreboard-fixtures';
 
 const BASE = environment.apiBaseUrl;
@@ -206,13 +209,16 @@ describe('Round detail (/rounds/:id)', () => {
       expect(text(charts?.previousElementSibling)).toBe('Playback');
     });
 
-    it("links to the Round's Missile log and Heatmap, right after Charts", async () => {
+    it("links to the Round's Momentum, Missile log and Heatmap, right after Charts", async () => {
       await open(round());
       const links = [...page().querySelectorAll('a')];
+      const momentum = links.find((a) => text(a) === 'Momentum');
       const missileLog = links.find((a) => text(a) === 'Missile log');
       const heatmap = links.find((a) => text(a) === 'Heatmap');
+      expect(momentum?.getAttribute('href')).toBe('/rounds/9/momentum');
+      expect(text(momentum?.previousElementSibling)).toBe('Charts');
       expect(missileLog?.getAttribute('href')).toBe('/rounds/9/missile-log');
-      expect(text(missileLog?.previousElementSibling)).toBe('Charts');
+      expect(text(missileLog?.previousElementSibling)).toBe('Momentum');
       expect(heatmap?.getAttribute('href')).toBe('/rounds/9/heatmap');
       expect(text(heatmap?.previousElementSibling)).toBe('Missile log');
     });
@@ -362,7 +368,7 @@ describe('Round detail (/rounds/:id)', () => {
         accuracy: 42,
         final_lives: 7,
         final_shots: 18,
-        specific_tags_count: 4,
+        team_hits: 4,
         specials_used: 2,
         special_cost: 20,
         final_special: 5,
@@ -629,6 +635,136 @@ describe('Round detail (/rounds/:id)', () => {
       await harness.fixture.whenStable();
       expect(text(page().querySelector('[role="alert"]'))).toContain('Could not generate the PDF.');
       expect(button('Export PDF').disabled).toBe(false);
+    });
+  });
+
+  describe('breakdowns (HX-05)', () => {
+    const dialog = (): HTMLElement => {
+      const found = document.querySelector<HTMLElement>('mat-dialog-container');
+      if (!found) throw new Error('no dialog');
+      return found;
+    };
+    const lines = (): string[] => [...dialog().querySelectorAll('tr')].map((tr) => spacedText(tr));
+    /** The control in a Side's first row that opens a breakdown, by its tooltip. */
+    const opener = (color: 'red' | 'blue', title: string): HTMLButtonElement => {
+      const found = side(color).querySelector<HTMLButtonElement>(`button[title="${title}"]`);
+      if (!found) throw new Error(`no ${title}`);
+      return found;
+    };
+    const arrow = (color: 'red' | 'blue'): HTMLButtonElement => {
+      const found = side(color).querySelector<HTMLButtonElement>('button[aria-expanded]');
+      if (!found) throw new Error('no arrow');
+      return found;
+    };
+    async function press(el: HTMLButtonElement): Promise<void> {
+      el.click();
+      await harness.fixture.whenStable();
+    }
+    /** Answers the Event log's two GETs: Ace tags Bolt twice, the second time while down. */
+    async function answerLog(): Promise<void> {
+      const events = [timelineEvent({ tick: 100 }), timelineEvent({ tick: 110 })];
+      http.expectOne(`${BASE}/rounds/9/timeline/`).flush({ data: timeline({ events }), meta: {} });
+      http.expectOne(`${BASE}/rounds/9/playback/`).flush({
+        data: roundPlayback({
+          players: [
+            playbackPlayer(101),
+            playbackPlayer(201, [
+              playbackSnapshot(),
+              playbackSnapshot({ tick: 100, downed_at: 100 }),
+              playbackSnapshot({ tick: 110, downed_at: 110 }),
+            ]),
+          ],
+        }),
+        meta: {},
+      });
+      await harness.fixture.whenStable();
+    }
+
+    it('opens what an MVP score is made of, without another request', async () => {
+      await openRow({
+        mvp: 7.25,
+        mvp_components: { times_missiled: -1, accuracy: 6.5, score_bonus: 1.75 },
+      });
+      await press(opener('red', 'MVP breakdown'));
+      expect(text(dialog().querySelector('h2'))).toBe('Ace: MVP breakdown');
+      expect(lines()).toEqual([
+        'Component Points',
+        'Accuracy 6.50',
+        'Score bonus 1.75',
+        'Times missiled -1.00',
+        'Total 7.25',
+      ]);
+    });
+
+    it('opens the hits between a player and everyone else once the log is here', async () => {
+      await open(round());
+      await press(opener('red', 'Hit breakdown'));
+      expect(text(dialog())).toContain('Loading the hits');
+      await answerLog();
+      expect(lines()).toContain('HVY Bolt 2 (1) 0 0 0');
+      expect(lines()).toContain('Teammates (R)');
+    });
+
+    it('says so when the log cannot be loaded, and tries again the next time', async () => {
+      await open(round());
+      await press(opener('red', 'Hit breakdown'));
+      http
+        .expectOne(`${BASE}/rounds/9/timeline/`)
+        .flush(
+          { errors: [{ code: 'x', message: 'Boom.', field: null }] },
+          { status: 500, statusText: 'x' },
+        );
+      http.match(`${BASE}/rounds/9/playback/`);
+      await harness.fixture.whenStable();
+      expect(text(dialog().querySelector('[role="alert"]'))).toContain('Boom.');
+      await press(arrow('red'));
+      await answerLog();
+      expect(side('red').querySelector('app-player-track')).not.toBeNull();
+    });
+
+    it('opens a player over time under their row, and closes it again', async () => {
+      await open(round());
+      await press(arrow('red'));
+      expect(arrow('red').getAttribute('aria-expanded')).toBe('true');
+      expect(text(side('red'))).toContain('Loading the chart');
+      await answerLog();
+      expect(side('red').querySelector('app-player-track')).not.toBeNull();
+      expect(link("All of Ace's stats")?.getAttribute('href')).toBe('/rounds/9/players/101');
+
+      // The other Side's rows use the log that is already here.
+      await press(arrow('blue'));
+      expect(side('blue').querySelector('app-player-track')).not.toBeNull();
+
+      await press(arrow('red'));
+      expect(side('red').querySelector('app-player-track')).toBeNull();
+    });
+  });
+
+  describe('highlights (HX-05)', () => {
+    it('lists them with a link into Playback five seconds earlier', async () => {
+      await open(
+        round({
+          highlights: [
+            highlight({ kind: 'medic_reset', tick: 20, label: 'Cleo reset' }),
+            highlight(), // tick 240, 2:00
+            highlight({ tick: 4, label: 'At once' }),
+          ],
+        }),
+      );
+      const items = [...page().querySelectorAll('.rd-highlights li')];
+      expect(items.map((li) => spacedText(li))).toEqual([
+        '2:00 B First Elim Bolt eliminated Ace',
+        '0:02 B First Elim At once',
+      ]);
+      expect(items.map((li) => li.querySelector('a')?.getAttribute('href'))).toEqual([
+        '/rounds/9/playback?t=115',
+        '/rounds/9/playback?t=0',
+      ]);
+    });
+
+    it('has no list when there are none', async () => {
+      await open(round());
+      expect(page().querySelector('.rd-highlights')).toBeNull();
     });
   });
 

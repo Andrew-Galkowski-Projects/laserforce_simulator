@@ -8,6 +8,8 @@ values.
 
 from __future__ import annotations
 
+import random
+
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -15,6 +17,7 @@ from rest_framework.test import APIClient
 from conftest import get_shared_manager
 from matches.models import GameRound, Match, PlayerRoundState
 from matches.round_summary import PLAYER_ROW_KEYS
+from matches.sim_helpers.score_calculator import mvp_components
 from matches.simulation import BatchSimulator
 from matches.tests.conftest import make_team_with_slots
 from teams.models import Player, Team
@@ -77,15 +80,32 @@ class TestScoreboardShape(_ScoreboardTestCase):
         row = next(r for r in rows if r["id"] == self.game_round.pk)
         self.assertNotIn("scoreboard", row)
 
-    def test_row_is_the_28_keys_plus_player_id(self) -> None:
+    def test_row_is_the_28_keys_plus_player_id_and_mvp_components(self) -> None:
         cmd = self.red_players["commander"]
         self.state(cmd, "red", "commander", 3000)
         row = self.scoreboard()["red"]["players"][0]
-        self.assertEqual(set(row), set(PLAYER_ROW_KEYS) | {"player_id"})
-        self.assertEqual(len(row), 29)
+        self.assertEqual(
+            set(row), set(PLAYER_ROW_KEYS) | {"player_id", "mvp_components"}
+        )
+        self.assertEqual(len(row), 30)
         self.assertEqual(row["player_id"], cmd.pk)
         self.assertEqual(row["name"], cmd.name)
         self.assertEqual(row["points_scored"], 3000)
+
+    def test_team_hits_counts_only_tags_on_the_players_own_side(self) -> None:
+        tag_id = PlayerRoundState.tag_id
+        tags = {
+            str(tag_id.red_medic): {"tags": 2},
+            str(tag_id.red_heavy): {"tags": 1},
+            str(tag_id.blue_heavy): {"tags": 9},
+        }
+        for side, players in (("red", self.red_players), ("blue", self.blue_players)):
+            ps = self.state(players["scout"], side, "scout", 100)
+            ps.specific_tags = tags
+            ps.save()
+        board = self.scoreboard()
+        self.assertEqual(board["red"]["players"][0]["team_hits"], 3)
+        self.assertEqual(board["blue"]["players"][0]["team_hits"], 9)
 
     def test_rows_grouped_by_team_color_with_a_borrowed_player(self) -> None:
         """LG-07: a drawn-team round borrows a Player whose ``Player.team`` is
@@ -235,3 +255,76 @@ class TestMatchRoundIdsOrder(_ScoreboardTestCase):
         self.assertLess(round_2.pk, round_1.pk)
         data = self.api.get(f"/api/matches/{match.pk}/").json()["data"]
         self.assertEqual(data["round_ids"], [round_1.pk, round_2.pk])
+
+
+class TestScoreboardMvpComponents(_ScoreboardTestCase):
+    """HX-05: what each row's MVP score is made of."""
+
+    def test_only_the_components_that_counted_and_they_add_up(self) -> None:
+        state = self.state(self.red_players["heavy"], "red", "heavy", 7500)
+        state.tags_made = 9
+        state.shots_missed = 1
+        state.missiles_landed = 2
+        state.times_missiled = 1
+        state.save()
+        row = self.scoreboard()["red"]["players"][0]
+        self.assertEqual(
+            row["mvp_components"],
+            {
+                "accuracy": 9.0,
+                "times_missiled": -1,
+                "missiles_landed": 4,
+                "score_bonus": 0.5,
+            },
+        )
+        self.assertEqual(row["mvp"], 12.5)
+
+    def test_a_player_who_did_nothing_has_no_components(self) -> None:
+        self.state(self.red_players["ammo"], "red", "ammo", 0)
+        row = self.scoreboard()["red"]["players"][0]
+        self.assertEqual(row["mvp_components"], {})
+        self.assertEqual(row["mvp"], 0)
+
+
+class TestRoundHighlights(_ScoreboardTestCase):
+    """HX-05: the Round detail carries the stored Highlights."""
+
+    def highlights(self) -> list[dict]:
+        response = self.api.get(f"/api/rounds/{self.game_round.pk}/")
+        return response.json()["data"]["highlights"]
+
+    def test_stored_highlights_pass_through(self) -> None:
+        record = {"kind": "medic_reset", "tick": 90, "label": "Doc reset"}
+        self.game_round.highlights_json = [record]
+        self.game_round.save(update_fields=["highlights_json"])
+        self.assertEqual(self.highlights(), [record])
+
+    def test_a_round_without_stored_highlights_has_none(self) -> None:
+        self.assertIsNone(self.game_round.highlights_json)
+        self.assertEqual(self.highlights(), [])
+
+
+class TestSimulatedRoundTags(TestCase):
+    """HX-05: a simulated Round saves whom each player tagged, so a Scout's MVP
+    counts its Commander and Heavy Tags as an Imported round's does."""
+
+    def test_saved_tags_add_up_and_score_for_scouts(self) -> None:
+        red, _ = make_team_with_slots("TagRed")
+        blue, _ = make_team_with_slots("TagBlue")
+        random.seed(42)
+        gr = BatchSimulator().simulate_single_round_detailed(red, blue)
+        tag_id = PlayerRoundState.tag_id
+        three_hit = 0
+        for ps in gr.player_states.all():
+            own = range(1, 7) if ps.team_color == "red" else range(7, 13)
+            self.assertFalse({int(k) for k in ps.specific_tags} & set(own))
+            tags = {int(k): v["tags"] for k, v in ps.specific_tags.items()}
+            self.assertEqual(sum(tags.values()), ps.tags_made)
+            if ps.role == "scout":
+                enemy = "blue" if ps.team_color == "red" else "red"
+                count = tags.get(tag_id[f"{enemy}_commander"], 0)
+                count += tags.get(tag_id[f"{enemy}_heavy"], 0)
+                parts = mvp_components(ps)
+                self.assertAlmostEqual(parts["three_hit_tags"], count * 0.2)
+                three_hit += count
+        self.assertGreater(three_hit, 0)

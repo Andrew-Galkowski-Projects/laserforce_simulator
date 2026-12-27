@@ -807,6 +807,8 @@ Pure Python, **zero imports** (no Django, no other `sim_helpers` modules). The s
 
 **`calculate_mvp(player_state) -> float`** — SM5 MVP formula extracted from `PlayerRoundState.get_mvp`. Accepts any duck-typed object exposing the standard `PlayerRoundState` attributes (works with both ORM instances and `PlayerState` dataclasses). `PlayerRoundState.get_mvp` now delegates here. Test with `matches/tests/test_mvp.py::TestCalculateMvp` — no Django ORM or test DB required for pure formula tests.
 
+**`mvp_components(ps) -> dict[str, float]`** (HX-05) — the same formula by part, one entry per scoring rule. `calculate_mvp` is their sum rounded to 2 places; add a rule here, never in `calculate_mvp`.
+
 ---
 
 ## highlights.py

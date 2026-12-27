@@ -147,7 +147,8 @@ migration.
 
 `matches/services.py::round_scoreboard(game_round) -> dict` builds the **Round scoreboard** per Side:
 `{"red" | "blue": {"players", "survivors", "eliminated", "elim_bonus"}}`. Each row is the 28
-`PLAYER_ROW_KEYS` from `_player_row` plus `player_id` (the UX-02 "You" badge). Rows are grouped by
+`PLAYER_ROW_KEYS` from `_player_row` plus `player_id` (the UX-02 "You" badge) and `mvp_components`
+(HX-05: the nonzero parts of `mvp`, `[{key, points}]` to 2 places). Rows are grouped by
 `team_color` (LG-07: never `player__team`) and ordered `-points_scored, role, player__name`.
 `survivors` / `eliminated` come from `round_summary`, but a Side with **no rows** (a legacy Round)
 is never eliminated. `elim_bonus` is `BatchSimulator.elimination_bonus` when the other Side is
@@ -511,3 +512,35 @@ change: it reads `rounds/<id>/`, `timeline/` and `playback/` together, then `hea
   of the page up.
 - **Not found:** a player id not on the Round's scoreboard shows "Player not found"; a missing or
   another Account's Round shows "Round not found".
+
+## HX-05 Match details on the Round page
+
+What an lfstats.com game page opens from its scoreboard, on `/rounds/:id`. No migration and no
+change to how a Round plays out. The API gains `mvp_components` and `highlights` on the Round detail,
+and the row key `specific_tags_count` becomes `team_hits`.
+
+- **MVP click** (`matches/breakdowns/mvp-dialog.ts`): one line per scoring rule. The amounts come from
+  `score_calculator.mvp_components`, which `calculate_mvp` sums, so the parts and the total cannot
+  drift. A new MVP rule needs a component key there and a label in the dialog.
+- **Tags by target:** `PlayerState.tags_by_target` counts each hit (`shot.py`), and the flush saves it
+  as `specific_tags` (`score_calculator.stored_tags`). A simulated Scout's MVP now earns its 0.2 per
+  Commander or Heavy tag, as an Imported round's did. Rounds saved before keep their old MVP.
+- **Shot Team column** (`team_hits`): tags on the player's own Side. It used to count the enemies tagged.
+  Always 0 in a simulated Round, where nobody can shoot a teammate.
+- **Hit Diff click** (`hit-dialog.ts` over `hit-breakdown.ts`): each opponent, then each teammate, with
+  hits, hits taken, missiles and missiles taken. The number in parentheses is how many were
+  **resets**: worked out from the target's **Playback snapshots** and the lives each hit left them
+  on. The sum per player equals `times_tagged_in_reset_window`.
+- **Row arrow** (`matches/player-track/`): the **Player track** under the row. The Event log and the
+  Playback are fetched once, on the first click that needs them. Shading tells time down from a hit
+  from time down for a resupply. The callsign still opens the HX-02 page.
+- **Momentum** (`/rounds/:id/momentum`, `matches/round-momentum/`): the formula is ours, not lfstats'.
+  At every 5 seconds, red's points minus blue's, each weighted 1 at that moment falling to 0 a
+  minute away. Bases awarded for a team Elimination are left out of the line, but not of the score chart.
+- **Highlights card:** the stored Highlights without the Medic reset chains, which are too many for a
+  summary (the Event log lists them). A time opens the Playback paused 5 seconds earlier
+  (`/rounds/:id/playback?t=<seconds>`).
+- `shared/round-end.ts` ends every chart at a team Elimination, when the Round itself ended.
+
+Not ported: previous / next game buttons, lfstats' Survived bar and the Highlight kinds the
+Simulator does not flag.

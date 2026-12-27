@@ -2,7 +2,7 @@
 import { RoundTimeline, Side, TimelineEvent } from '../../api/rounds.models';
 
 /** True when a team special or a Nuke lists the player among the players it changed. */
-function isAffected(e: TimelineEvent, playerId: number): boolean {
+export function isAffected(e: TimelineEvent, playerId: number): boolean {
   const targets = e.metadata['targets'];
   return (
     Array.isArray(targets) && targets.some((t: { pid?: unknown } | null) => t?.pid === playerId)

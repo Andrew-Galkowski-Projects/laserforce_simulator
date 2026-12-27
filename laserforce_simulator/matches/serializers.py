@@ -93,16 +93,24 @@ class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
     # ANG-06d: the Round scoreboard, built by the same ``round_scoreboard`` the
     # Django round page renders (named, ordered, MVP-scored rows per Side).
     scoreboard = serializers.SerializerMethodField()
+    # HX-05: as ``timeline/`` sends them, but without upgrading the round's
+    # fidelity: [] until that has happened.
+    highlights = serializers.SerializerMethodField()
 
     class Meta:
         model = GameRound
         # event_log is a legacy text dump; structured data is served via /events/
         fields = (
-            _GAME_ROUND_FIELDS + _TEAM_NAME_FIELDS + ["player_states", "scoreboard"]
+            _GAME_ROUND_FIELDS
+            + _TEAM_NAME_FIELDS
+            + ["player_states", "scoreboard", "highlights"]
         )
 
     def get_scoreboard(self, obj: GameRound) -> dict:
         return round_scoreboard(obj)
+
+    def get_highlights(self, obj: GameRound) -> list[dict]:
+        return obj.highlights_json or []
 
 
 class MatchSerializer(_TeamNamesMixin, serializers.ModelSerializer):

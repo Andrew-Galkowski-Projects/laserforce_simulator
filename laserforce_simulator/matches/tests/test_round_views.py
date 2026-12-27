@@ -813,7 +813,7 @@ def _player_row_dict(
     resupplies_given: int = 0,
     specials_used: int = 0,
     combo_resupply_count: int = 0,
-    specific_tags_count: int = 0,
+    team_hits: int = 0,
     special_cost: int = 10,
 ) -> dict:
     return {
@@ -843,7 +843,7 @@ def _player_row_dict(
         "resupplies_given": resupplies_given,
         "specials_used": specials_used,
         "combo_resupply_count": combo_resupply_count,
-        "specific_tags_count": specific_tags_count,
+        "team_hits": team_hits,
         "special_cost": special_cost,
     }
 

@@ -468,7 +468,7 @@ class TestTotals:
         totals = build(b).totals
         scout = totals["#R3"]
         assert (scout.counters.tags_made, scout.counters.shots_missed) == (2, 1)
-        assert scout.specific_tags == {"7": {"tags": 2}}
+        assert scout.specific_tags == {"7": {"tags": 2}, "2": {"tags": 1}}
         assert totals["#B1"].counters.times_tagged == 2
         assert totals["#R4"].counters.resupplies_given == 1
 

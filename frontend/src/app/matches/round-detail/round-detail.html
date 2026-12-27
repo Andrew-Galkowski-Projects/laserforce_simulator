@@ -37,6 +37,7 @@
       <a mat-stroked-button [routerLink]="['/rounds', r.id, 'events']">Event log</a>
       <a mat-stroked-button [routerLink]="['/rounds', r.id, 'playback']">Playback</a>
       <a mat-stroked-button [routerLink]="['/rounds', r.id, 'charts']">Charts</a>
+      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'momentum']">Momentum</a>
       <a mat-stroked-button [routerLink]="['/rounds', r.id, 'missile-log']">Missile log</a>
       <a mat-stroked-button [routerLink]="['/rounds', r.id, 'heatmap']">Heatmap</a>
       <button mat-flat-button type="button" [disabled]="exporting()" (click)="exportPdf(r.id)">
@@ -47,6 +48,37 @@
 
   @if (exportError(); as message) {
     <p class="rd-error" role="alert">{{ message }}</p>
+  }
+
+  @if (highlights().length > 0) {
+    <section class="rd-highlights" aria-labelledby="rd-highlights-title">
+      <h2 id="rd-highlights-title">Highlights</h2>
+      <!-- Focusable, so the list also scrolls from the keyboard. -->
+      <ul tabindex="0" aria-labelledby="rd-highlights-title">
+        @for (h of highlights(); track $index) {
+          <li [attr.data-lf-side]="h.team">
+            <span class="rd-highlight__time">
+              @if (h.tick !== null) {
+                <a
+                  [routerLink]="['/rounds', r.id, 'playback']"
+                  [queryParams]="{ t: replayFrom(h.tick) }"
+                  [attr.aria-label]="'Watch from ' + clock(h.tick)"
+                  >{{ clock(h.tick) }}</a
+                >
+              }
+            </span>
+            <span class="rd-highlight__kind">
+              @if (h.team !== null) {
+                <span class="rd-sidetag">{{ sideTag(h.team) }}</span
+                >&ngsp;
+              }
+              {{ highlightLabel(h) }}
+            </span>
+            <span>{{ h.label }}</span>
+          </li>
+        }
+      </ul>
+    </section>
   }
 
   @for (side of sides; track side) {
@@ -78,7 +110,7 @@
       @if (b.players.length === 0) {
         <p class="rd-empty">No player data for this round.</p>
       } @else {
-        <div class="rd-tablewrap">
+        <div class="rd-tablewrap" [class.is-open]="hasOpenRow(r, side)">
           <table class="rd-table">
             <thead>
               <tr>
@@ -96,6 +128,13 @@
               @for (p of rows(r, side); track p.player_id) {
                 <tr [class.is-out]="p.is_eliminated" [class.is-top-mvp]="p.mvp === topMvp()">
                   <td>
+                    <button
+                      type="button"
+                      class="rd-expand"
+                      [attr.aria-expanded]="isOpen(r, p)"
+                      [attr.aria-label]="'Show ' + p.name + ' over time'"
+                      (click)="toggleRow(r, p)"
+                    ></button>
                     @if (p.mvp === topMvp()) {
                       <span class="rd-star" title="Top MVP of the round">&#9733;</span>&ngsp;
                     }
@@ -112,11 +151,29 @@
                   </td>
                   <td>{{ roleLabel(p.role) }}</td>
                   <td class="num">{{ p.points_scored | number }}</td>
-                  <td class="num">{{ p.mvp | number: '1.2-2' }}</td>
                   <td class="num">
-                    {{
-                      p.times_tagged > 0 ? (p.tags_made / p.times_tagged | number: '1.2-2') : '—'
-                    }}
+                    <button
+                      type="button"
+                      class="rd-open"
+                      aria-haspopup="dialog"
+                      title="MVP breakdown"
+                      (click)="openMvp(p)"
+                    >
+                      {{ p.mvp | number: '1.2-2' }}
+                    </button>
+                  </td>
+                  <td class="num">
+                    <button
+                      type="button"
+                      class="rd-open"
+                      aria-haspopup="dialog"
+                      title="Hit breakdown"
+                      (click)="openHits(r, p)"
+                    >
+                      {{
+                        p.times_tagged > 0 ? (p.tags_made / p.times_tagged | number: '1.2-2') : '—'
+                      }}
+                    </button>
                     <span class="rd-muted">({{ p.tags_made }}/{{ p.times_tagged }})</span>
                   </td>
                   <td class="num">{{ p.accuracy }}%</td>
@@ -132,7 +189,7 @@
                     {{ p.missiles_landed }}{{ carriesMissiles(p) ? '/' + p.starting_missiles : '' }}
                   </td>
                   <td class="num">{{ p.times_missiled }}</td>
-                  <td class="num">{{ p.specific_tags_count }}</td>
+                  <td class="num">{{ p.team_hits }}</td>
                   <td class="num">{{ specialSpent(p) }}/{{ specialSpent(p) + p.final_special }}</td>
                   <td class="num">
                     @if (p.is_eliminated) {
@@ -142,6 +199,28 @@
                     }
                   </td>
                 </tr>
+                @if (isOpen(r, p)) {
+                  <tr class="rd-trackrow">
+                    <td [attr.colspan]="columns.length">
+                      <div class="rd-track">
+                        @if (logError(); as message) {
+                          <p role="alert">{{ message }}</p>
+                        } @else if (log(); as l) {
+                          <app-player-track
+                            [timeline]="l.timeline"
+                            [playback]="l.playback"
+                            [row]="p"
+                          />
+                          <a [routerLink]="['/rounds', r.id, 'players', p.player_id]"
+                            >All of {{ p.name }}'s stats, events and movement</a
+                          >
+                        } @else {
+                          <p class="rd-muted" role="status">Loading the chart…</p>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
             </tbody>
           </table>

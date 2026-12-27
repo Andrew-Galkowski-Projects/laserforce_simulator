@@ -1,12 +1,12 @@
 import { Component, DestroyRef, Signal, computed, inject, input, signal } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatIconButton } from '@angular/material/button';
 import { MatSlider, MatSliderThumb } from '@angular/material/slider';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
 import { PlaybackSnapshot, Side, TimelinePlayer } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
-import { tickClock } from '../shared/clock';
+import { TICKS_PER_SECOND, tickClock } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRecord } from '../shared/route-record';
 import { PlaybackFeed } from './playback-feed/playback-feed';
@@ -52,15 +52,13 @@ export class Playback {
   readonly roundId = input<number | undefined>(undefined);
   protected readonly embedded = computed(() => this.roundId() !== undefined);
 
-  protected readonly load = loadRecord(
-    'Round',
-    roundIds(this.roundId, inject(ActivatedRoute)),
-    (id) =>
-      forkJoin({
-        round: this.rounds.get(id),
-        timeline: this.rounds.timeline(id),
-        playback: this.rounds.playback(id),
-      }),
+  private readonly route = inject(ActivatedRoute);
+  protected readonly load = loadRecord('Round', roundIds(this.roundId, this.route), (id) =>
+    forkJoin({
+      round: this.rounds.get(id),
+      timeline: this.rounds.timeline(id),
+      playback: this.rounds.playback(id),
+    }),
   );
   protected readonly sides: Side[] = ['red', 'blue'];
 
@@ -76,6 +74,13 @@ export class Playback {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.pause());
+    // `?t=<seconds>` opens the Round at a moment (HX-05: the Round detail's Highlights).
+    toObservable(this.load.record)
+      .pipe(takeUntilDestroyed())
+      .subscribe((rec) => {
+        const seconds = Number(this.route.snapshot.queryParamMap.get('t'));
+        if (rec && !this.embedded() && seconds > 0) this.seek(seconds * TICKS_PER_SECOND);
+      });
   }
 
   /** Starts the play loop (from the start when the cursor sits at the end). */

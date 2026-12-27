@@ -132,6 +132,12 @@ class TestSimMetrics:
         m = cal.sim_metrics(_ps("heavy", missiles_landed=5), NO_WIPE)
         assert m["avg_missiles_hit"] == 5.0
 
+    def test_a_scouts_mvp_counts_commander_and_heavy_tags(self) -> None:
+        tags = {"blue_commander": 3, "blue_heavy": 2, "blue_medic": 4}
+        plain = cal.sim_metrics(_ps("scout"), NO_WIPE)["avg_mvp"]
+        m = cal.sim_metrics(_ps("scout", tags_by_target=tags), NO_WIPE)
+        assert m["avg_mvp"] - plain == pytest.approx(5 * 0.2)
+
     def test_rapid_fire_is_scout_specials_used(self) -> None:
         m = cal.sim_metrics(_ps("scout", specials_used=6), NO_WIPE)
         assert m["avg_rapid_fire"] == 6.0

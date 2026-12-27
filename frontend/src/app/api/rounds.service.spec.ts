@@ -93,6 +93,7 @@ const ROUND: GameRound = {
   ...ROUND_LIST_ITEM,
   player_states: [PLAYER_STATE],
   scoreboard: { red: SIDE, blue: SIDE },
+  highlights: [],
 };
 
 const EVENT: GameEvent = {

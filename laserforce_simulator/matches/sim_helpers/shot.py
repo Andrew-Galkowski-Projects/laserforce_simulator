@@ -294,6 +294,9 @@ def resolve_shot(
     if hit:
         # ── Phase 7. Hit cascade ─────────────────────────────────────
         attacker.counters.tags_made += 1
+        attacker.tags_by_target[defender.tag_id] = (
+            attacker.tags_by_target.get(defender.tag_id, 0) + 1
+        )
         if defender.role == "medic":
             attacker.medic_hits += 1
         if attacker.role != "heavy":
