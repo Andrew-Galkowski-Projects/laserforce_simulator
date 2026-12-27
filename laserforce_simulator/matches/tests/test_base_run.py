@@ -1723,9 +1723,9 @@ class TestReturnDraw:
 
 #: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with nuke
 #: and streak runs (MECH-26c). Any change to the engine's draws can move them; last
-#: moved by MECH-08 / MOVE-05 / SM5-08 (seeds 1-24 scanned).
-PAIR_SEED = 2
-STREAK_SEED = 14
+#: moved by MOVE-10 / MECH-18 (seeds 1-40 scanned).
+PAIR_SEED = 3
+STREAK_SEED = 2
 
 
 def _syracuse_round(seed: int) -> list[dict]:
@@ -1739,7 +1739,7 @@ class TestSyracuseRounds:
     """Whole rounds on the fixture map: the dispatch hook, ``record_down``
     and the Advance are wired, and a seeded round replays its runs."""
 
-    @pytest.mark.parametrize("seed", [STREAK_SEED, 18])
+    @pytest.mark.parametrize("seed", [STREAK_SEED, 28])
     def test_every_nuke_run_starts_as_its_commander_fires(self, seed: int) -> None:
         """Both seeds have a streak run as well (MECH-26c)."""
         log = _syracuse_round(seed)

@@ -1479,6 +1479,35 @@ class TestSim08SideAlternation:
         assert serial["side_advantage"] == parallel["side_advantage"]
         assert serial["avg_seeds"] == parallel["avg_seeds"]
         assert serial["outlier_seeds"] == parallel["outlier_seeds"]
+        assert serial["game_seeds"] == parallel["game_seeds"]
+
+    def test_game_seeds_line_up_with_the_scores(self, fast_rounds):
+        """``game_seeds[i]`` replays to ``red_scores[i]`` / ``blue_scores[i]``."""
+        _, team_red, _ = self._rosters("GameSeedsR")
+        _, team_blue, _ = self._rosters("GameSeedsB")
+        sim = BatchSimulator()
+
+        stats = sim.run(team_red, team_blue, n=6, master_seed=2027)
+
+        assert len(stats["game_seeds"]) == 6
+        for i, (seed, flipped) in enumerate(stats["game_seeds"]):
+            # A string: a 63-bit integer loses digits in a JavaScript number.
+            assert isinstance(seed, str)
+            assert flipped is bool(i % 2)
+            result, *_ = sim.replay_round(
+                list(team_red.active_roster),
+                list(team_blue.active_roster),
+                int(seed),
+                flipped,
+            )
+            red_points, blue_points = result["red_points"], result["blue_points"]
+            if flipped:
+                red_points, blue_points = blue_points, red_points
+            assert red_points == stats["red_scores"][i]
+            assert blue_points == stats["blue_scores"][i]
+
+    def test_game_seeds_is_empty_for_no_games(self):
+        assert BatchSimulator._aggregate_batch([], 0)["game_seeds"] == []
 
     # ------------------------------------------------------------------
     # 6. Faithful flipped replay (pure, no DB persistence)
@@ -2073,6 +2102,59 @@ class TestMech23HidingDeterminism:
             "avg_seeds",
             "side_advantage",
         ):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
+class TestMove10Mech18Determinism:
+    """The Re-sighting rolls in the shuffled player order and ``flee_cell`` draws
+    nothing, so a map round with both plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import downed_option
+        from matches.simulation import entrypoints
+
+        team_red, _ = make_team_with_slots("M18ParR")
+        team_blue, _ = make_team_with_slots("M18ParB")
+        arena_map = _move01_make_map("M18ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        shots: list = []
+        flights: list = []
+        real_attempts = entrypoints.sighting_attempts
+        real_flee_cell = downed_option.flee_cell
+
+        def spy_attempts(*args):
+            found = real_attempts(*args)
+            shots.extend(found)
+            return found
+
+        def spy_flee_cell(*args):
+            cell = real_flee_cell(*args)
+            if cell is not None:
+                flights.append(cell)
+            return cell
+
+        # The spies reach only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(entrypoints, "sighting_attempts", spy_attempts)
+        monkeypatch.setattr(downed_option, "flee_cell", spy_flee_cell)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=618)
+        monkeypatch.undo()
+        assert shots, "no player fired on a Re-sighting"
+        assert flights, "no Downed player fled"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=618,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
             assert serial[key] == parallel[key], key
 
 

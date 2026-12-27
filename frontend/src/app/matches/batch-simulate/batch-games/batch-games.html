@@ -1,0 +1,66 @@
+<h3>Every game</h3>
+<p class="intro">
+  Sort by a score, or type one to list the closest games first. Re-create replays that game from its
+  seed and saves it as a round with the same score. The Teams swap sides every other game.
+</p>
+<mat-form-field appearance="outline" subscriptSizing="dynamic">
+  <mat-label>Find a score</mat-label>
+  <input matInput type="number" #score (input)="find(score)" />
+</mat-form-field>
+<div class="scroll">
+  <table>
+    <thead>
+      <tr>
+        @for (col of columns(); track col.key) {
+          <th scope="col" class="num" [attr.aria-sort]="ariaSort(col.key)">
+            <button type="button" (click)="toggleSort(col.key, score)">
+              {{ col.label }} <span class="arrow" aria-hidden="true">{{ arrow(col.key) }}</span>
+            </button>
+          </th>
+        }
+        <th scope="col" class="num">Seed</th>
+        <th scope="col"><span class="cdk-visually-hidden">Re-create</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.game) {
+        <tr>
+          <td class="num">{{ row.game }}</td>
+          <td class="num" data-lf-side="red" [class.won]="row.diff > 0">
+            {{ row.red | number }}
+          </td>
+          <td class="num" data-lf-side="blue" [class.won]="row.diff < 0">
+            {{ row.blue | number }}
+          </td>
+          <td class="num">{{ row.diff > 0 ? '+' : '' }}{{ row.diff | number }}</td>
+          <td class="num seed">{{ row.seed }}</td>
+          <td class="action">
+            @if (recreated().get(row.game); as roundId) {
+              <a mat-button [routerLink]="['/rounds', roundId]">View Round {{ roundId }}</a>
+            } @else {
+              <button
+                mat-button
+                type="button"
+                [disabled]="saving()"
+                [attr.aria-label]="'Re-create game ' + row.game"
+                (click)="recreate.emit(row.game)"
+              >
+                Re-create
+              </button>
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+@if (total() > pageSize) {
+  <mat-paginator
+    [length]="total()"
+    [pageSize]="pageSize"
+    [pageIndex]="pageIndex()"
+    [hidePageSize]="true"
+    (page)="turnPage($event)"
+    aria-label="Games pages"
+  />
+}

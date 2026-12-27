@@ -853,6 +853,15 @@ def choose_goal_cell(
     if player.role not in SUPPORT_ROLES:
         if visit is not None and visit.goal is not None:
             player._committed_goal = None
+            # MOVE-10: a Downed visitor standing still in view gets out of it.
+            if (
+                movement_ctx is not None
+                and visit.goal == (cell_row, cell_col)
+                and plan_is_live(player, second)
+            ):
+                downed = downed_goal(player, second, movement_ctx)
+                if downed is not None:
+                    return downed
             return visit.goal
     elif (
         player.role == "ammo"

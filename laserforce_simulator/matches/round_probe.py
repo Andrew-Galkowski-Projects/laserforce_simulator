@@ -15,7 +15,8 @@ MECH-24c (#614) added the missile Locks: Locks and missiles per locker Role,
 conversion and endings by the target's state, and the dodge's pick and success.
 MECH-25b (#619) added the Board flips, MECH-26c (#626) the Base runs: runs per
 support-round, captures near an allied nuke, endings, Downs by phase, the pair
-draws, Resupplies near a nuke, leg ticks and the staging reach. Each measure is pooled over the rounds and kept per round. Read-only: it observes
+draws, Resupplies near a nuke, leg ticks and the staging reach. MOVE-10 and MECH-18 added
+the watched Downed ticks and the re-sightings. Each measure is pooled over the rounds and kept per round. Read-only: it observes
 ``plan_action``, ``choose_goal_cell``, the capture, ``resolve_shot``, the Lock
 start, its cancel row, ``resolve_dodge``, the missile launch, the nuke, the two
 Resupply events, ``resupply_visit.visit_step`` and
@@ -332,6 +333,32 @@ class BaseRunMeasures:
     staging_runs: int = 0
 
 
+# MECH-18: ticks from a re-sighting to the first Shot that still count as "at once".
+SIGHTING_WINDOWS = (0, 1, 4)
+
+
+@dataclass(frozen=True)
+class SightMeasures:
+    """MOVE-10 and MECH-18, both teams. A *watched* tick is one a Downed player
+    spends Taggable with an Active enemy seeing its cell; it is *walking* when the
+    player heads for another cell and *moved* when its cell changed (a slow player
+    moves on about half its walking ticks). ``reset_tags`` is the times tagged in
+    the Reset window per round. A *re-sighting* is an enemy a player remembers
+    coming back into its sight, the player able to shoot and the enemy Taggable;
+    ``shot_within`` is the share of them the player shot at within that many ticks
+    (``SIGHTING_WINDOWS``), before it lost sight. Shares are % with a
+    cluster-robust error over the rounds."""
+
+    watched_ticks: Measure = Measure(0.0, 0.0)
+    walking: Measure = Measure(0.0, 0.0)
+    moved: Measure = Measure(0.0, 0.0)
+    reset_tags: Measure = Measure(0.0, 0.0)
+    squares_per_down: Measure = Measure(0.0, 0.0)
+    resightings: Measure = Measure(0.0, 0.0)
+    shot_within: dict[int, Measure] = field(default_factory=dict)
+    median_delay: float | None = None
+
+
 @dataclass(frozen=True)
 class ProbeResult:
     """``roles`` pools every seed; ``by_seed`` holds the same measures per seed.
@@ -353,6 +380,7 @@ class ProbeResult:
     locks: LockMeasures = field(default_factory=LockMeasures)
     flips: FlipMeasures = field(default_factory=FlipMeasures)
     base_runs: BaseRunMeasures = field(default_factory=BaseRunMeasures)
+    sight: SightMeasures = field(default_factory=SightMeasures)
 
 
 @dataclass
@@ -552,6 +580,21 @@ class _BaseRunTally:
     leg_ticks: list[int] = field(default_factory=list)
 
 
+@dataclass
+class _SightTally:
+    """MOVE-10 / MECH-18: one round's watched Downed ticks and re-sightings.
+    ``delays`` holds the ticks from each answered re-sighting to its Shot."""
+
+    watched: int = 0
+    walking: int = 0
+    moved: int = 0
+    reset_tags: int = 0
+    downed_squares: int = 0
+    downs: int = 0
+    resightings: int = 0
+    delays: list[int] = field(default_factory=list)
+
+
 def _down_phase(run: Any, tick: int) -> str:
     """The ``DOWN_PHASES`` entry of *run* at *tick*."""
     if run.trigger == "streak":
@@ -582,6 +625,7 @@ class _RoundTally:
     locks: _LockTally = field(default_factory=_LockTally)
     flips: _FlipTally = field(default_factory=_FlipTally)
     base_runs: _BaseRunTally = field(default_factory=_BaseRunTally)
+    sight: _SightTally = field(default_factory=_SightTally)
 
 
 def goal_sharing_share(goals_by_team_tick: Mapping) -> float:
@@ -911,6 +955,15 @@ def _role_measures(tallies: Mapping[str, _RoleTally]) -> dict[str, RoleMeasures]
     }
 
 
+def _is_downed(player: Any, tick: float) -> bool:
+    """In play and not Active after a Down (a Resupply's reset is not one)."""
+    return (
+        player.final_lives > 0
+        and not player.is_active_at(tick)
+        and getattr(player, "last_resupplied_at", None) != player.last_downed_time
+    )
+
+
 def _probe_round(task: tuple) -> _RoundTally:
     """Play one observed round: ``task`` is ``(red, blue, movement_ctx, seed)``.
 
@@ -955,6 +1008,66 @@ def _probe_round(task: tuple) -> _RoundTally:
     real_lock_start = entrypoints._start_missile_lock_shared
     lock_tally = _LockTally()
     open_locks: dict[int, tuple[str, str]] = {}
+
+    # MOVE-10 / MECH-18: the walk goal of each Advance, and per (player, enemy)
+    # whether it was in sight after the last Advance and the tick of a re-sighting
+    # not yet answered with a Shot.
+    real_move = BatchSimulator._move_player_in_memory
+    real_overwatch = BatchSimulator._collect_overwatch_attempts
+    sight_tally = _SightTally()
+    walks_to: dict[int, Any] = {}
+    in_sight: set[tuple[int, int]] = set()
+    unanswered: dict[tuple[int, int], int] = {}
+
+    def observed_move(sim, player, second, goal_cell, *args, **kwargs):
+        walks_to[id(player)] = goal_cell
+        return real_move(sim, player, second, goal_cell, *args, **kwargs)
+
+    def observe_downed_advance(player, all_alive, second, before) -> None:
+        if movement_ctx is None or not _is_downed(player, second):
+            return
+        here = (player.cell_row, player.cell_col)
+        if here != before:
+            sight_tally.downed_squares += len(player._last_step_cells)
+        watched = player.is_taggable_at(second) and any(
+            enemy.team_color != player.team_color
+            and enemy.is_active_at(second)
+            and movement_ctx.can_see((enemy.cell_row, enemy.cell_col), before)
+            for enemy in all_alive
+        )
+        if watched:
+            goal = walks_to.get(id(player))
+            sight_tally.watched += 1
+            sight_tally.walking += goal is not None and goal != before
+            sight_tally.moved += here != before
+
+    def observed_overwatch(sim, all_alive, second, ctx):
+        # Every Advance of the tick is done and none of its Shots is fired.
+        for player in all_alive if ctx is not None else ():
+            seen_cells = ctx.sight_data.get(f"{player.cell_row},{player.cell_col}", ())
+            for enemy in all_alive:
+                if enemy.team_color == player.team_color:
+                    continue
+                pair = (id(player), id(enemy))
+                if f"{enemy.cell_row},{enemy.cell_col}" not in seen_cells:
+                    in_sight.discard(pair)
+                    unanswered.pop(pair, None)
+                    continue
+                if pair in in_sight:
+                    continue
+                in_sight.add(pair)
+                entry = player.player_memory.get(enemy.tag_id)
+                stale = support_survival.stale_table("ticks")[enemy.role]
+                if (
+                    entry is not None
+                    and second - entry["timestamp"] <= stale
+                    and player.is_active_at(second)
+                    and player.final_shots > 0
+                    and enemy.is_taggable_at(second)
+                ):
+                    sight_tally.resightings += 1
+                    unanswered[pair] = second
+        return real_overwatch(sim, all_alive, second, ctx)
 
     def target_state(player, tick) -> str:
         return "active" if player.is_active_at(tick) else "reset"
@@ -1141,6 +1254,9 @@ def _probe_round(task: tuple) -> _RoundTally:
             hit = attacker.counters.tags_made > tags_before
             missed = attacker.counters.shots_missed > misses_before
             if hit or missed:
+                sighted = unanswered.pop((id(attacker), id(defender)), None)
+                if sighted is not None:
+                    sight_tally.delays.append(tick - sighted)
                 last = last_shot_tick.get(id(attacker))
                 if last is not None:
                     tallies[attacker.role].gaps.append(tick - last)
@@ -1181,7 +1297,9 @@ def _probe_round(task: tuple) -> _RoundTally:
         # Advance leaves it on its cell.
         hider = hiding_at.pop(id(player), None) == second
         before = (player.cell_row, player.cell_col)
+        walks_to.pop(id(player), None)
         outcome = real_advance(sim, player, all_alive, second, *args, **kwargs)
+        observe_downed_advance(player, all_alive, second, before)
         if hider and (player.cell_row, player.cell_col) == before:
             tallies[player.role].still_ticks += 1
         return outcome
@@ -1294,6 +1412,8 @@ def _probe_round(task: tuple) -> _RoundTally:
     BatchSimulator._complete_missile = observed_missile  # type: ignore[method-assign]
     BatchSimulator._complete_nuke = observed_nuke  # type: ignore[method-assign]
     BatchSimulator._advance_player = observed_advance  # type: ignore[method-assign, assignment]
+    BatchSimulator._move_player_in_memory = observed_move  # type: ignore[method-assign, assignment]
+    BatchSimulator._collect_overwatch_attempts = observed_overwatch  # type: ignore[method-assign]
     resupply_visit.visit_step = observed_visit_step
     resupply_visit.end_visit = observed_end_visit
     EventLog.resupply_lives = observed_resupply(  # type: ignore[method-assign]
@@ -1343,6 +1463,8 @@ def _probe_round(task: tuple) -> _RoundTally:
             row.in_play_ticks = min(player.was_eliminated_at, round_end)
             row.lives_nuke = counters.lives_lost_to_nukes
             round_tags += counters.tags_made
+            sight_tally.reset_tags += counters.times_tagged_in_reset_window
+            sight_tally.downs += getattr(player, "downs_taken", 0)
             tally.rows.append(row)
             # A scripted test player has no ``flip``.
             flip_tally.close(getattr(player, "flip", None), "round_end")
@@ -1358,6 +1480,8 @@ def _probe_round(task: tuple) -> _RoundTally:
         BatchSimulator._complete_missile = real_missile  # type: ignore[method-assign]
         BatchSimulator._complete_nuke = real_nuke  # type: ignore[method-assign]
         BatchSimulator._advance_player = real_advance  # type: ignore[method-assign]
+        BatchSimulator._move_player_in_memory = real_move  # type: ignore[method-assign]
+        BatchSimulator._collect_overwatch_attempts = real_overwatch  # type: ignore[method-assign]
         resupply_visit.visit_step = real_visit_step
         resupply_visit.end_visit = real_end_visit
         EventLog.resupply_lives = real_resupply_lives  # type: ignore[method-assign]
@@ -1380,6 +1504,32 @@ def _probe_round(task: tuple) -> _RoundTally:
         locks=lock_tally,
         flips=flip_tally,
         base_runs=run_tally,
+        sight=sight_tally,
+    )
+
+
+def _sight_measures(rounds: Sequence[_RoundTally]) -> SightMeasures:
+    """MOVE-10 / MECH-18: the ``SightMeasures`` of the rounds, in their order."""
+    tallies = [played.sight for played in rounds]
+    delays = [delay for tally in tallies for delay in tally.delays]
+    return SightMeasures(
+        watched_ticks=_measure([float(t.watched) for t in tallies]),
+        walking=_ratio_measure([(t.walking, t.watched) for t in tallies], 100.0),
+        moved=_ratio_measure([(t.moved, t.watched) for t in tallies], 100.0),
+        reset_tags=_measure([float(t.reset_tags) for t in tallies]),
+        squares_per_down=_ratio_measure([(t.downed_squares, t.downs) for t in tallies]),
+        resightings=_measure([float(t.resightings) for t in tallies]),
+        shot_within={
+            window: _ratio_measure(
+                [
+                    (sum(delay <= window for delay in t.delays), t.resightings)
+                    for t in tallies
+                ],
+                100.0,
+            )
+            for window in SIGHTING_WINDOWS
+        },
+        median_delay=median(delays) if delays else None,
     )
 
 
@@ -1709,4 +1859,5 @@ def run_probe(
         locks=_lock_measures(rounds),
         flips=_flip_measures(rounds),
         base_runs=_base_run_measures(rounds),
+        sight=_sight_measures(rounds),
     )

@@ -121,7 +121,7 @@ class TestMap01CellGrid:
         # ROUND_TICKS for test speed (40 ticks = 20 s).
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue
+                team_red, team_blue, rng_seed=42
             )
 
         assert game_round.arena_map is None
@@ -139,7 +139,7 @@ class TestMap01CellGrid:
         arena_map = self._make_arena_map("StoreMapTest")
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue, arena_map=arena_map
+                team_red, team_blue, arena_map=arena_map, rng_seed=42
             )
 
         assert game_round.arena_map == arena_map
@@ -152,7 +152,7 @@ class TestMap01CellGrid:
         arena_map = self._make_arena_map("CellCoordTest")
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue, arena_map=arena_map
+                team_red, team_blue, arena_map=arena_map, rng_seed=42
             )
 
         # All players should have non-None cell coordinates within the 4×4 grid
@@ -249,7 +249,7 @@ class TestMap01CellGrid:
         with pytest.raises(ValueError, match="red base"):
             with patch.object(BatchSimulator, "ROUND_TICKS", 40):
                 BatchSimulator().simulate_single_round_detailed(
-                    team_red, team_blue, arena_map=arena_map
+                    team_red, team_blue, arena_map=arena_map, rng_seed=42
                 )
 
     def test_no_confirmed_config_raises(self):
@@ -271,7 +271,7 @@ class TestMap01CellGrid:
         with pytest.raises(ValueError, match="confirmed zone configuration"):
             with patch.object(BatchSimulator, "ROUND_TICKS", 40):
                 BatchSimulator().simulate_single_round_detailed(
-                    team_red, team_blue, arena_map=arena_map
+                    team_red, team_blue, arena_map=arena_map, rng_seed=42
                 )
 
 
@@ -745,7 +745,7 @@ class TestMap03DBIntegration:
         with pytest.raises(ValueError, match="sight lines"):
             with patch.object(BatchSimulator, "ROUND_TICKS", 40):
                 BatchSimulator().simulate_single_round_detailed(
-                    team_red, team_blue, arena_map=arena_map
+                    team_red, team_blue, arena_map=arena_map, rng_seed=42
                 )
 
     def test_walled_map_produces_no_cross_wall_tags(self):
@@ -755,10 +755,7 @@ class TestMap03DBIntegration:
         There is no path around the wall, so players are permanently confined to
         their spawn column and sight_data contains no cross-wall entries.
         """
-        import random
         from matches.tests.conftest import make_team_with_slots
-
-        random.seed(42)
 
         arena_map = self._make_map_with_wall()
         team_red, _ = make_team_with_slots("WallR")
@@ -766,7 +763,7 @@ class TestMap03DBIntegration:
 
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue, arena_map=arena_map, fidelity="full"
+                team_red, team_blue, arena_map=arena_map, fidelity="full", rng_seed=42
             )
 
         # With teams pinned to opposite sides of the wall, no enemy tags possible
@@ -1087,7 +1084,7 @@ class TestMap04DBIntegration:
         with pytest.raises(ValueError, match="base sight lines"):
             with patch.object(BatchSimulator, "ROUND_TICKS", 40):
                 BatchSimulator().simulate_single_round_detailed(
-                    team_red, team_blue, arena_map=arena_map
+                    team_red, team_blue, arena_map=arena_map, rng_seed=42
                 )
 
     def test_resolve_map_data_returns_base_sight_data(self):
@@ -1808,7 +1805,7 @@ class TestMap08SpawnPoints:
 
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue
+                team_red, team_blue, rng_seed=42
             )
 
         assert game_round.arena_map is None
@@ -2845,10 +2842,6 @@ class TestMove01CompactMovementEvent:
     _ROUTE_KEYS = ("path", "cells", "cell_path", "trail", "steps")
 
     def test_movement_event_has_compact_start_end_timestamp(self):
-        import random
-
-        random.seed(42)
-
         arena_map = self._make_map("Move01Compact10x10", _FLOOR_10X10)
         team_red, _ = make_team_with_slots("CmpR")
         team_blue, _ = make_team_with_slots("CmpB")
@@ -2857,7 +2850,7 @@ class TestMove01CompactMovementEvent:
         # (default ``scores`` persists no movement events).
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue, arena_map=arena_map, fidelity="full"
+                team_red, team_blue, arena_map=arena_map, fidelity="full", rng_seed=42
             )
 
         move_events = list(
@@ -2898,10 +2891,6 @@ class TestMove01CompactMovementEvent:
 
     def test_no_movement_event_when_no_map(self):
         """Regression: 3-zone fallback movement never records cell coords."""
-        import random
-
-        random.seed(42)
-
         team_red, _ = make_team_with_slots("NoMapR")
         team_blue, _ = make_team_with_slots("NoMapB")
 
@@ -2909,7 +2898,7 @@ class TestMove01CompactMovementEvent:
         # the 3-zone-fallback "no cell coords" rule, not the scores-tier skip.
         with patch.object(BatchSimulator, "ROUND_TICKS", 40):
             game_round = BatchSimulator().simulate_single_round_detailed(
-                team_red, team_blue, fidelity="full"
+                team_red, team_blue, fidelity="full", rng_seed=42
             )
 
         for ev in GameEvent.objects.filter(

@@ -9,6 +9,7 @@ hidden and 0.999 picks the last allowed option.
 
 from __future__ import annotations
 
+import random
 import unittest
 from typing import Any
 from unittest import mock
@@ -23,6 +24,7 @@ from matches.sim_helpers.downed_option import (
     choose_downed_option,
     choose_resupply_trail,
     downed_goal,
+    flee_cell,
     option_weights,
 )
 from matches.sim_helpers.event_log import EventLog
@@ -30,7 +32,10 @@ from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
 from matches.sim_helpers.support_survival import Visit
-from matches.sim_helpers.time_constants import RESPAWN_TICKS
+from matches.sim_helpers.time_constants import NOT_TARGETABLE_TICKS, RESPAWN_TICKS
+from matches.simulation import BatchSimulator
+
+Cell = tuple[int, int]
 
 
 def _map(rows: list[str], los_counts: dict | None = None) -> MapContext:
@@ -662,3 +667,100 @@ class TestSeededRoundsMove:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestInView:
+    """MOVE-10: a Downed player in an Active enemy's view keeps moving.
+
+    On ``OPEN`` an enemy sees its own row and column, 1 ft a square."""
+
+    DOWN = 100
+    TAGGABLE = DOWN + NOT_TARGETABLE_TICKS
+
+    def _downed(
+        self, cell: Cell, *enemies: Cell, option: str = MAKE_A_TRAIL
+    ) -> PlayerState:
+        player = _ps("blue_scout_1", "blue", cell)
+        player.last_downed_time = self.DOWN
+        player.downed_plan = downed_option.DownedPlan(option, cell, turn_cell=cell)
+        player.is_hiding = option == STAY_HIDDEN
+        for i, enemy in enumerate(enemies):
+            _remember(player, _ps(f"red_scout_{i}", "red", enemy), self.TAGGABLE)
+        return player
+
+    def _advance(self, player: PlayerState, tick: int, mc: MapContext = OPEN) -> None:
+        BatchSimulator()._advance_player(player, [player], tick, mc, "")
+
+    def test_the_cover_is_the_nearest_cell_out_of_sight(self) -> None:
+        player = self._downed((7, 3), (7, 20))
+        assert flee_cell(player, self.TAGGABLE, OPEN) == (6, 3)
+
+    def test_cover_away_from_the_enemy_beats_nearer_cover_toward_it(self) -> None:
+        # A corridor on the enemy's row with a side cell 1 step toward the enemy
+        # and one 3 steps away from it.
+        mc = _map(["." * 20, "##.###.####" + "#" * 9])
+        player = self._downed((0, 5), (0, 19))
+        assert flee_cell(player, self.TAGGABLE, mc) == (1, 2)
+
+    def test_with_no_cover_it_moves_as_far_as_it_can(self) -> None:
+        mc = _map(["." * 20])
+        player = self._downed((0, 5), (0, 19))
+        assert flee_cell(player, self.TAGGABLE, mc) == (0, 0)
+        # At the dead end it still moves.
+        player.cell_col = 0
+        assert flee_cell(player, self.TAGGABLE, mc) == (0, 1)
+
+    def test_out_of_view_there_is_nothing_to_flee(self) -> None:
+        player = self._downed((6, 3), (7, 20))
+        assert flee_cell(player, self.TAGGABLE, OPEN) is None
+
+    @pytest.mark.parametrize("age, flees", [(15, False), (16, True)])
+    def test_an_enemy_seen_downed_counts_once_it_can_be_active_again(
+        self, age: int, flees: bool
+    ) -> None:
+        player = self._downed((7, 3), (7, 20))
+        entry = player.player_memory["red_scout_0"]
+        entry["status"] = "downed"
+        entry["timestamp"] = self.TAGGABLE - age
+        assert (flee_cell(player, self.TAGGABLE, OPEN) is not None) is flees
+
+    def test_a_trail_back_on_its_spot_leaves_it_once_taggable(self) -> None:
+        # The case the owner saw: back on the Down cell, sitting in view.
+        player = self._downed((7, 3), (7, 20))
+        assert downed_goal(player, self.TAGGABLE - 1, OPEN) == (7, 3)
+        assert downed_goal(player, self.TAGGABLE, OPEN) == (6, 3)
+
+    def test_out_of_sight_it_holds_the_cover(self) -> None:
+        player = self._downed((7, 3), (7, 20))
+        downed_goal(player, self.TAGGABLE, OPEN)
+        player.cell_row = 6
+        assert downed_goal(player, self.TAGGABLE + 1, OPEN) == (6, 3)
+
+    def test_the_cover_is_chosen_again_when_the_enemy_moves(self) -> None:
+        player = self._downed((7, 3), (7, 20))
+        downed_goal(player, self.TAGGABLE, OPEN)
+        player.cell_row = 6
+        _remember(player, _ps("red_scout_0", "red", (6, 20)), self.TAGGABLE + 1)
+        assert downed_goal(player, self.TAGGABLE + 1, OPEN) == (5, 3)
+
+    def test_stay_hidden_leaves_a_cell_in_view_when_the_hide_finds_none(self) -> None:
+        # One corridor in the enemy's sight: every cell is seen, so the hide
+        # keeps its own cell and the player used to sit there.
+        mc = _map(["." * 30])
+        player = self._downed((0, 5), (0, 29), option=STAY_HIDDEN)
+        mc.cell_los_counts = {**mc.cell_los_counts, "0,5": 1}
+        self._advance(player, self.DOWN + 1, mc)
+        assert player.cell_col is not None and player.cell_col < 5
+
+    def test_a_downed_visitor_waiting_in_view_moves(self) -> None:
+        player = self._downed((7, 3), (7, 20))
+        player.visit = Visit(phase="at", started=90, goal=(7, 3))
+        self._advance(player, self.TAGGABLE)
+        assert (player.cell_row, player.cell_col) != (7, 3)
+
+    def test_it_draws_no_rng(self) -> None:
+        player = self._downed((7, 3), (7, 20))
+        random.seed(5)
+        before = random.getstate()
+        downed_goal(player, self.TAGGABLE, OPEN)
+        assert random.getstate() == before

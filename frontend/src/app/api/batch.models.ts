@@ -28,6 +28,9 @@ export type JobStatus = 'running' | 'complete' | 'error';
  */
 export type SeedPair = [number, boolean];
 
+/** One game's replay key with the seed as a string, so all its digits can be shown. */
+export type GameSeed = [seed: string, flipped: boolean];
+
 /** The raw physical-Side signal across the batch (the per-team keys are side-neutral). */
 export interface SideAdvantage {
   n: number;
@@ -58,6 +61,8 @@ export interface BatchAggregate {
   avg_seeds: SeedPair[];
   /** The Highlight games. */
   outlier_seeds: SeedPair[];
+  /** Every game, in the order of `red_scores` / `blue_scores`. */
+  game_seeds: GameSeed[];
   side_advantage: SideAdvantage;
 }
 
@@ -76,15 +81,16 @@ export interface BatchRunStatus {
 /** Which games a save replays: `avg` the Average games, `outlier` the Highlight games. */
 export type SaveGameType = 'avg' | 'outlier';
 
+/** The games to save: `n` (1 to 10) of a category, or the one numbered `game` (from 1). */
+export type SaveGamesPick =
+  { game_type: SaveGameType; n: number } | { game_type: 'pick'; game: number };
+
 /** `POST simulate-batch/{job_id}/save/`. */
-export interface SaveGamesInput {
+export type SaveGamesInput = {
   team_red: number;
   team_blue: number;
   arena_map: number | null;
-  game_type: SaveGameType;
-  /** 1 to 10. */
-  n: number;
-}
+} & SaveGamesPick;
 
 /** `GET simulate-batch/save/{save_job_id}/`. */
 export interface SaveGamesStatus {

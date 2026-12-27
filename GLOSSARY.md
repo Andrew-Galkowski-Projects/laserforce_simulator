@@ -209,7 +209,7 @@ An enemy **Chases** a Downed player by advancing ten feet along their **Trail** 
 _Avoid_: "follow" for the act (the **Follow rule** is the rule; the act is a Chase)
 
 **Downed option**:
-What a **Downed** player does until they are **Active** again, chosen once at the **Down**: **Stay hidden** (a **Hide**: walk up to 15 feet to a cell no enemy they remember can see, then hold it), **Shuffle to cover** (step up to five feet to the nearest such cell), or **Make a trail** (walk ten feet out and back to their spot, so a **Chaser** who follows is barred). A **Resupply** can also lead to Make a trail.
+What a **Downed** player does until they are **Active** again, chosen once at the **Down**: **Stay hidden** (a **Hide**: walk up to 15 feet to a cell no enemy they remember can see, then hold it), **Shuffle to cover** (step up to five feet to the nearest such cell), or **Make a trail** (walk ten feet out and back to their spot, so a **Chaser** who follows is barred). A **Resupply** can also lead to Make a trail. Whatever the option, once the player is **Taggable** it leaves any cell that an enemy it knows to be Active can see, for the nearest cover away from that enemy, and Stay hidden stands only on a cell no such enemy can see.
 _Avoid_: reading Stay hidden as "stay on the cell" (since MECH-23 it walks out of sight first); "retreat" for all three
 
 **Hide**:
@@ -245,6 +245,10 @@ A shot the defender may fire back after being **Tagged** or **Missed** — it *r
 **Overwatch shot**:
 The shot a player in **Overwatch** (a **Hold**ing player) fires automatically the moment an enemy enters its **Line of sight**, *with no prior enemy **Shot** against the holder* — a pre-emptive trigger, the inverse of a **Reaction shot**. A full **Shot** in every other respect: consumes one **Shot**, rolls the normal hit chance, can **Tag**/**Down**, chains a **Follow-up shot**, and provokes a **Reaction shot** from its victim.
 _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* being shot at; an Overwatch shot fires *first*).
+
+**Re-sighting**:
+An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
+_Avoid_: calling its Shot a **Reaction shot** (no enemy Shot is needed) or an **Overwatch shot** (the player is not **Hold**ing)
 
 **Miss**:
 A fired **Shot** that does not connect.

@@ -505,8 +505,8 @@ describe('Batch Simulate (/matches/batch)', () => {
         expect(section()).toBeNull();
       });
 
-      it('stays hidden after a run with no Average or Highlight games', async () => {
-        await complete(aggregate({ avg_seeds: [], outlier_seeds: [] }));
+      it('stays hidden after a run with no games to replay', async () => {
+        await complete(aggregate({ avg_seeds: [], outlier_seeds: [], game_seeds: [] }));
         expect(results()).not.toBeNull();
         expect(section()).toBeNull();
       });
@@ -647,6 +647,115 @@ describe('Batch Simulate (/matches/batch)', () => {
         expect(section()).toBeNull();
         expect(page().querySelector('.save-status')).toBeNull();
         http.expectOne(`${BASE}/simulate-batch/`);
+      });
+
+      describe('Every game', () => {
+        const rows = (): string[][] =>
+          [...page().querySelectorAll('app-batch-games tbody tr')].map((row) =>
+            [...row.querySelectorAll('td')].map((cell) => text(cell)),
+          );
+        const gameNumbers = (): string[] => rows().map(([game]) => game);
+        /** The button of the header that starts with `name`. */
+        const header = (name: string): HTMLButtonElement => {
+          const found = [
+            ...page().querySelectorAll<HTMLButtonElement>('app-batch-games th button'),
+          ].find((b) => text(b).startsWith(name));
+          if (!found) throw new Error(`no ${name} header`);
+          return found;
+        };
+        const recreateButton = (game: number): HTMLButtonElement => {
+          const found = page().querySelector<HTMLButtonElement>(
+            `[aria-label="Re-create game ${game}"]`,
+          );
+          if (!found) throw new Error(`no Re-create for game ${game}`);
+          return found;
+        };
+        /** `count` games: Alpha scores 1000, 2000, ...; Bravo always 500. */
+        const games = (count: number) =>
+          aggregate({
+            red_scores: Array.from({ length: count }, (_, i) => (i + 1) * 1000),
+            blue_scores: Array.from({ length: count }, () => 500),
+            game_seeds: Array.from({ length: count }, (_, i) => [`${i + 1}`, i % 2 === 1]),
+          });
+
+        async function findScore(value: string): Promise<void> {
+          const box = page().querySelector<HTMLInputElement>('app-batch-games input');
+          if (!box) throw new Error('no score box');
+          box.value = value;
+          box.dispatchEvent(new Event('input'));
+          await stable();
+        }
+
+        it("lists every game's scores and its whole seed", async () => {
+          await complete();
+          expect(rows()).toEqual([
+            ['1', '32,490', '23,031', '+9,459', '4611686018427387905', 'Re-create'],
+            ['2', '4,000', '12,000', '-8,000', '12', 'Re-create'],
+          ]);
+          expect(page().querySelector('app-batch-games mat-paginator')).toBeNull();
+        });
+
+        it('sorts by a score, high first, then low first', async () => {
+          await complete(games(3));
+          header('Alpha').click();
+          await stable();
+          expect(gameNumbers()).toEqual(['3', '2', '1']);
+          expect(header('Alpha').closest('th')?.getAttribute('aria-sort')).toBe('descending');
+          header('Alpha').click();
+          await stable();
+          expect(gameNumbers()).toEqual(['1', '2', '3']);
+        });
+
+        it('lists the games closest to a typed score first, until a header is pressed', async () => {
+          await complete(games(4));
+          await findScore('2900');
+          expect(gameNumbers()).toEqual(['3', '2', '4', '1']);
+          await findScore('');
+          expect(gameNumbers()).toEqual(['1', '2', '3', '4']);
+          await findScore('2900');
+          header('Game').click();
+          await stable();
+          expect(gameNumbers()).toEqual(['1', '2', '3', '4']);
+          expect(page().querySelector<HTMLInputElement>('app-batch-games input')?.value).toBe('');
+        });
+
+        it('shows ten games a page and goes back to the first on a new order', async () => {
+          await complete(games(12));
+          expect(rows()).toHaveLength(10);
+          page().querySelector<HTMLButtonElement>('.mat-mdc-paginator-navigation-next')?.click();
+          await stable();
+          expect(gameNumbers()).toEqual(['11', '12']);
+          header('Alpha').click();
+          await stable();
+          expect(gameNumbers()[0]).toBe('12');
+          expect(rows()).toHaveLength(10);
+        });
+
+        it('re-creates the picked game and links its Round in the row', async () => {
+          await complete();
+          header('Bravo').click();
+          header('Bravo').click();
+          await stable();
+          recreateButton(2).click();
+          await stable();
+          expect(recreateButton(1).disabled).toBe(true);
+          expect(button('Save Average Game(s)').disabled).toBe(true);
+          const req = http.expectOne(saveUrl);
+          expect(req.request.body).toEqual({
+            team_red: 1,
+            team_blue: 2,
+            arena_map: null,
+            game_type: 'pick',
+            game: 2,
+          });
+          req.flush({ data: { job_id: 'save-1' }, meta: {} });
+          await stable();
+          expect(saveStatus()).toBe('Re-creating game 2…');
+          await answerSave({ status: 'complete', error: null, round_ids: [9] });
+          const link = page().querySelector<HTMLAnchorElement>('app-batch-games td a');
+          expect([text(link), link?.getAttribute('href')]).toEqual(['View Round 9', '/rounds/9']);
+          expect(recreateButton(1).disabled).toBe(false);
+        });
       });
 
       it('stops polling the save when the screen is left', async () => {

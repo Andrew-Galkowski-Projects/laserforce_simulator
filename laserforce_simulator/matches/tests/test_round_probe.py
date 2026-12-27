@@ -121,6 +121,7 @@ class TestRunProbeTotals(SimpleTestCase):
                 role="scout",
                 mode_ticks={Mode.ATTACK: attack, Mode.CONTROL: 100 - attack},
                 counters=SimpleNamespace(
+                    times_tagged_in_reset_window=0,
                     points_scored=points,
                     tags_made=0,
                     times_tagged=0,
@@ -243,6 +244,7 @@ def _scripted(
         last_chosen_action="",
         mode_ticks={},
         counters=SimpleNamespace(
+            times_tagged_in_reset_window=0,
             points_scored=points,
             tags_made=tags_made,
             times_tagged=times_tagged,
@@ -726,6 +728,20 @@ class TestRunProbe(TestCase):
         )
         self.assertEqual(entrypoints.resolve_dodge.__name__, "resolve_dodge")
         self.assertEqual(EventLog.lock_cancelled.__name__, "lock_cancelled")
+        # MOVE-10 / MECH-18: the watched Downed ticks and the Re-sightings too.
+        sight = observed.sight
+        self.assertGreater(sight.watched_ticks.mean, 0.0)
+        self.assertGreaterEqual(sight.walking.mean, sight.moved.mean)
+        self.assertEqual(
+            sight.reset_tags.mean,
+            sum(p.counters.times_tagged_in_reset_window for p in reds + blues),
+        )
+        self.assertGreater(sight.resightings.mean, 0.0)
+        shares = [sight.shot_within[window].mean for window in (0, 1, 4)]
+        self.assertEqual(shares, sorted(shares))
+        self.assertGreater(shares[0], 0.0)
+        for name in ("_move_player_in_memory", "_collect_overwatch_attempts"):
+            self.assertEqual(getattr(BatchSimulator, name).__name__, name)
 
     @staticmethod
     def _count(players: list, role: str) -> int:

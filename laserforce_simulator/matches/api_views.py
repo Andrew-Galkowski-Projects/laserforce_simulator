@@ -452,18 +452,33 @@ class SaveBatchGamesAPIView(views.APIView):
             raise JobNotComplete()
 
         result = async_result.result
-        key = "avg_seeds" if cleaned["game_type"] == "avg" else "outlier_seeds"
-        n = cleaned["n"]
-        seeds = (result.get(key) if isinstance(result, dict) else None) or []
-        seeds = seeds[:n]
-        if not seeds:
-            raise ValidationError("No saved seeds for this category.")
+        if not isinstance(result, dict):
+            result = {}
+        if cleaned["game_type"] == "pick":
+            game = cleaned["game"]
+            picked = (result.get("game_seeds") or [])[game - 1 : game]
+            if not picked:
+                raise EnvelopeValidationError(
+                    [
+                        {
+                            "code": "invalid",
+                            "message": f"This batch has no game {game}.",
+                            "field": "game",
+                        }
+                    ]
+                )
+            seeds = [[int(seed), flipped] for seed, flipped in picked]
+        else:
+            key = "avg_seeds" if cleaned["game_type"] == "avg" else "outlier_seeds"
+            seeds = (result.get(key) or [])[: cleaned["n"]]
+            if not seeds:
+                raise ValidationError("No saved seeds for this category.")
 
         save_result = save_games_task.delay(
             team_red_id=cleaned["team_red"],
             team_blue_id=cleaned["team_blue"],
             seeds=seeds,
-            n=n,
+            n=len(seeds),
             arena_map_id=cleaned.get("arena_map"),
             manager_id=request.user.pk,
         )
