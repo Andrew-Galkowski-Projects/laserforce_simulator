@@ -11,7 +11,7 @@ import {
 
 /**
  * `/api/simulate-batch/`: start a Batch run job and poll it, then save its Average or Highlight
- * games through a Save-games job and poll that.
+ * games, or one picked game, through a Save-games job and poll that.
  */
 @Injectable({ providedIn: 'root' })
 export class BatchService {

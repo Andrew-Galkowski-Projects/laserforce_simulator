@@ -29,6 +29,10 @@ export function aggregate(overrides: Partial<BatchAggregate> = {}): BatchAggrega
     // Real seeds are 64-bit (beyond a JS number); the screen only counts them.
     avg_seeds: [[11, false]],
     outlier_seeds: [[12, true]],
+    game_seeds: [
+      ['4611686018427387905', false],
+      ['12', true],
+    ],
     side_advantage: {
       n: 10,
       red_side_wins: 6,

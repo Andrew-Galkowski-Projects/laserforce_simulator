@@ -1479,6 +1479,35 @@ class TestSim08SideAlternation:
         assert serial["side_advantage"] == parallel["side_advantage"]
         assert serial["avg_seeds"] == parallel["avg_seeds"]
         assert serial["outlier_seeds"] == parallel["outlier_seeds"]
+        assert serial["game_seeds"] == parallel["game_seeds"]
+
+    def test_game_seeds_line_up_with_the_scores(self, fast_rounds):
+        """``game_seeds[i]`` replays to ``red_scores[i]`` / ``blue_scores[i]``."""
+        _, team_red, _ = self._rosters("GameSeedsR")
+        _, team_blue, _ = self._rosters("GameSeedsB")
+        sim = BatchSimulator()
+
+        stats = sim.run(team_red, team_blue, n=6, master_seed=2027)
+
+        assert len(stats["game_seeds"]) == 6
+        for i, (seed, flipped) in enumerate(stats["game_seeds"]):
+            # A string: a 63-bit integer loses digits in a JavaScript number.
+            assert isinstance(seed, str)
+            assert flipped is bool(i % 2)
+            result, *_ = sim.replay_round(
+                list(team_red.active_roster),
+                list(team_blue.active_roster),
+                int(seed),
+                flipped,
+            )
+            red_points, blue_points = result["red_points"], result["blue_points"]
+            if flipped:
+                red_points, blue_points = blue_points, red_points
+            assert red_points == stats["red_scores"][i]
+            assert blue_points == stats["blue_scores"][i]
+
+    def test_game_seeds_is_empty_for_no_games(self):
+        assert BatchSimulator._aggregate_batch([], 0)["game_seeds"] == []
 
     # ------------------------------------------------------------------
     # 6. Faithful flipped replay (pure, no DB persistence)

@@ -266,6 +266,16 @@
             }
           </div>
         }
+        @if (agg.game_seeds.length > 0) {
+          <app-batch-games
+            [aggregate]="agg"
+            [redName]="names.red"
+            [blueName]="names.blue"
+            [saving]="saving()"
+            [recreated]="recreated()"
+            (recreate)="recreate($event)"
+          />
+        }
       </div>
     }
   </section>
