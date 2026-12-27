@@ -115,10 +115,11 @@ def stored_tags(tags_by_target: dict[str, int]) -> dict[str, dict[str, int]]:
     """
     from matches.models import PlayerRoundState as PRS
 
+    ids = dict(zip(PRS.tag_id.names, PRS.tag_id.values))
     stored: dict[str, dict[str, int]] = {}
     for name, count in tags_by_target.items():
-        known = name if name in PRS.tag_id.names else f"{name.split('_')[0]}_scout_2"
-        entry = stored.setdefault(str(PRS.tag_id[known].value), {"tags": 0})
+        known = name if name in ids else f"{name.split('_')[0]}_scout_2"
+        entry = stored.setdefault(str(ids[known]), {"tags": 0})
         entry["tags"] += count
     return stored
 

@@ -314,6 +314,7 @@ class TestSimulatedRoundTags(TestCase):
         random.seed(42)
         gr = BatchSimulator().simulate_single_round_detailed(red, blue)
         tag_id = PlayerRoundState.tag_id
+        ids = dict(zip(tag_id.names, tag_id.values))
         three_hit = 0
         for ps in gr.player_states.all():
             own = range(1, 7) if ps.team_color == "red" else range(7, 13)
@@ -322,8 +323,8 @@ class TestSimulatedRoundTags(TestCase):
             self.assertEqual(sum(tags.values()), ps.tags_made)
             if ps.role == "scout":
                 enemy = "blue" if ps.team_color == "red" else "red"
-                count = tags.get(tag_id[f"{enemy}_commander"], 0)
-                count += tags.get(tag_id[f"{enemy}_heavy"], 0)
+                count = tags.get(ids[f"{enemy}_commander"], 0)
+                count += tags.get(ids[f"{enemy}_heavy"], 0)
                 parts = mvp_components(ps)
                 self.assertAlmostEqual(parts["three_hit_tags"], count * 0.2)
                 three_hit += count

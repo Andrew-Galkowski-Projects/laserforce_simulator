@@ -956,7 +956,8 @@ def _team_hits(state: PlayerRoundState) -> int:
     """Tags on the player's own Side (LFStats' "Shot Team"). A simulated Round
     has none: the Simulator only fires at enemies."""
     side = f"{state.team_color}_"
-    own = {str(t.value) for t in PlayerRoundState.tag_id if t.name.startswith(side)}
+    ids = zip(PlayerRoundState.tag_id.names, PlayerRoundState.tag_id.values)
+    own = {str(value) for name, value in ids if name.startswith(side)}
     tags = (state.specific_tags or {}).items()
     return sum(entry.get("tags", 0) for key, entry in tags if key in own)
 
