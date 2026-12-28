@@ -16,6 +16,14 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-28',
+    title: 'Every skill counts in a fight',
+    text:
+      'Awareness, positioning, fitness, adaptability and communication now help a player hit and ' +
+      'avoid being hit, not only accuracy and survival. Batches of games also run faster.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-28',
     title: 'A new Home page and one League menu',
     text:
       'Home now shows the Leagues you can continue, then a card for each thing you can start. ' +

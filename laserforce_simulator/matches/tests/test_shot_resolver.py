@@ -488,6 +488,33 @@ class TestHitBase(unittest.TestCase):
                     )
                 self.assertEqual(outcome.hit, expected)
 
+    def test_a_better_positioned_player_hits_more_and_is_hit_less(self) -> None:
+        # CAL-07: positioning 90 against 50 is a 10-point rating gap, so 5 points of
+        # hit chance either way: 54 for the better player, 44 against them.
+        for shooter, rolls in (("better", (53, 54)), ("other", (43, 44))):
+            for roll, expected in zip(rolls, (True, False)):
+                with self.subTest(shooter=shooter, roll=roll):
+                    one = _player(role="scout", accuracy=50, survival=50)
+                    one.positioning = 90
+                    two = _player(
+                        role="scout",
+                        team_color="blue",
+                        accuracy=50,
+                        survival=50,
+                        player_id=2,
+                    )
+                    pair = (one, two) if shooter == "better" else (two, one)
+                    with patch(
+                        "matches.sim_helpers.shot.random.randint", return_value=roll
+                    ):
+                        outcome = resolve_shot(
+                            *pair,
+                            tick=5,
+                            kind=SHOT_KIND_INITIAL,
+                            ctx=_ctx(all_alive=list(pair)),
+                        )
+                    self.assertEqual(outcome.hit, expected)
+
 
 # ---------------------------------------------------------------------------
 # TestResolveShotFollowUp

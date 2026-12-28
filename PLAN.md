@@ -328,8 +328,8 @@ SM5-08 (Sprint vs jog) is **[DONE]**; see `PLAN-completed.md`.
 `overall_rating` is a plain mean of all 19 stats (`teams/models.py`, plus the DB versions in
 `teams/services.py` and `matches/league_screen_services.py`). Weight it by the talk's six
 areas: game sense largest, mechanical skill about 5%. It changes salary, seeding, draws and
-development, not the sim. **Open question:** the other areas' shares, which
-`docs/lfstats-import.md` does not record.
+development, not the sim. The shares are in `docs/lfstats-import.md`, and `matches/sim_helpers/skill.py`
+(`SKILL_AREAS`, CAL-07) already holds them for the hit roll.
 
 ---
 

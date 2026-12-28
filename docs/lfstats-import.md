@@ -64,15 +64,18 @@ splits a player into six skill areas, shown as a pie chart with the largest shar
 
 | Area (share) | What it covers in the talk | Stats |
 |---|---|---|
-| Game sense / awareness (largest) | Knowing the flow of the game; always tracking where all 11 other players are; watching your own shots, lives and special points; deciding within about a second instead of hesitating | player_awareness, game_awareness, resource_awareness, decision_making |
-| Positioning | "Why am I here, what am I doing?"; knowing angles; holding control zones, not neutral ones; how far forward to play for your shots and lives | positioning |
-| Physical ability | Cardio so you don't slow down in the second half; sprints with changes of direction; yoga for contorting into angles and dodging missiles; squats for resupplies holding a corner | stamina, speed, flexibility |
-| Adaptability | Adjusting to the game's flow and to unfamiliar teammates; playing every position; trying just as hard when losing or when the game looks won | adaptability |
-| Communication | Clear callouts with location ("commander down at big box"); sharing your shots and lives; announcing nukes so teammates react at once | communication, teamwork |
-| Mechanical skill (about 5%) | Popping out and angles, juking, missile dodging, laying trails while down, stubborn zone control | accuracy, survival, special_usage |
+| Game sense / awareness (35%) | Knowing the flow of the game; always tracking where all 11 other players are; watching your own shots, lives and special points; deciding within about a second instead of hesitating | player_awareness, game_awareness, resource_awareness, decision_making |
+| Positioning (25%) | "Why am I here, what am I doing?"; knowing angles; holding control zones, not neutral ones; how far forward to play for your shots and lives | positioning |
+| Physical ability (15%) | Cardio so you don't slow down in the second half; sprints with changes of direction; yoga for contorting into angles and dodging missiles; squats for resupplies holding a corner | stamina, speed, flexibility |
+| Adaptability (10%) | Adjusting to the game's flow and to unfamiliar teammates; playing every position; trying just as hard when losing or when the game looks won | adaptability |
+| Communication (10%) | Clear callouts with location ("commander down at big box"); sharing your shots and lives; announcing nukes so teammates react at once | communication, teamwork |
+| Mechanical skill (5%) | Popping out and angles, juking, missile dodging, laying trails while down, stubborn zone control | accuracy, survival, special_usage |
 
 - The synergy stats (offensive, defensive, midfield, resupply) and resupply_efficiency are not
   covered by the talk.
+- **In the simulator (CAL-07):** `matches/sim_helpers/skill.py` weights the stats by these shares into
+  one Skill rating, and the hit roll adds the gap between the two players. See
+  **Skill rating** below.
 - **Possible later change:** `overall_rating` is currently a plain mean of all 19 stats. The
   pie chart suggests weighting it by area, with game sense highest and mechanical skill lowest.
 
@@ -86,8 +89,8 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 
 | Stat | Sim effect | LFstats source | Formula | Status |
 |---|---|---|---|---|
-| accuracy | Hit chance = `HIT_BASE + accuracy - defender.survival`, `HIT_BASE` 49 (70 before MECH-23) (clamped 10-95), `matches/sim_helpers/shot.py` | `avg_accuracy`, all positions combined | `round(avg_accuracy * 100)` | Decided |
-| survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below) | Decided |
+| accuracy | Hit chance = `HIT_BASE + accuracy - defender.survival + skill edge` (CAL-07), `HIT_BASE` 49 (70 before MECH-23) (clamped 10-95), `matches/sim_helpers/shot.py` | `avg_accuracy`, all positions combined | `avg_accuracy * 100`, moved to a quarter of its distance from the position average (`mechanical_spread`, CAL-07) | Decided |
+| survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below), moved like accuracy (CAL-07) | Decided |
 | player_awareness | As the target: return-fire chance, blocks attacker follow-up chains (`shot.py`); nuke reaction `(ga + pa)/200` (`round_loop.py`) | `avg_hit_diff` + `avg_nukes_canceled` per position | Hit-diff part plus a nukes-canceled bonus of up to +10 (see below) | Decided |
 | game_awareness | Below 35, sometimes shoots enemies who are already down (`mechanics.py`); commander nuke SP banking tiers 30/50/70 (`weights.py` `_commander_nuke_gate`); half of the nuke-reaction roll | `avg_mvp` per position | `50 + 25 * log2(player_mvp / position_avg_mvp)`, weighted by games (see below) | Decided |
 | resource_awareness | None today: `_observe_lives` (`round_loop.py`) records enemy lives, but nothing reads them back | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
@@ -95,7 +98,7 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 | stamina | Fatigue at each 10% of the round when stamina < checkpoint: -5% hit chance, -10% movement per penalty (`weights.py`, `player_state.py`) | Late- vs early-game performance (TDF) | `50` for now | Deferred |
 | speed | Cells per tick `max(1, ceil(speed/100 * max_movement))` (`pathfinding.py`) | None (no position data, even in TDF) | `50` for now (see below) | Deferred |
 | positioning | MOVE-06: sharpens the positioning-goal draw, `T = 0.05 + 0.45 x (1 - positioning/100)` (`goal_scoring.py`; high = picks near the best cell); also feeds `overall_rating` | `avg_uptime_pct` + `avg_hit_diff` per position | Mean of an uptime part and a hit-diff part (see below) | Decided |
-| adaptability | None (only feeds `overall_rating`) | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
+| adaptability | Part of the Skill rating (CAL-07); also feeds `overall_rating` | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
 | communication | Each tick and after a tag, with probability `comm/100`, shares enemy memory with allies within half the map diagonal; allies pathfind to known enemies (`round_loop.py`, `pathfinding.py`). Not the nuke call-out: every enemy learns the Commander's cell the tick a nuke starts, with no reaction delay (SM5-07) | `avg_assists` per position (team uplift later) | `50 + 25 * log2(player_assists / position_avg_assists)`, weighted by games (see below) | Decided |
 | teamwork | Above 50, with probability `tw/100`, moves to a high-sight cell an ally can see (`pathfinding.py`); medic/ammo `_stress_fail` (higher lowers the fail chance, SM5-01) | `avg_resupplies_given` (ammo/medic), `avg_assists` (others), per position (team uplift later) | Log ratio vs position average, weighted by games (see below) | Decided |
 | Offensive_synergy | None (only feeds `overall_rating`) | `avg_medic_hits` + `avg_eliminations` per position | Mean of two log-ratio parts vs position average (see below) | Decided |
@@ -108,8 +111,12 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 
 ### accuracy
 
-- Use the player's raw overall LFstats accuracy, not a value relative to their position. The
-  stat should be a near-direct copy of what LFstats shows.
+- Start from the player's raw overall LFstats accuracy. Until CAL-07 the stat was a direct copy
+  of it.
+- **CAL-07:** keep a quarter of the distance from the position average
+  (`ImportConstants.mechanical_spread` 0.25; survival too). A real player's accuracy is partly
+  the result of good awareness and positioning, and the hit roll now adds those itself, so the
+  full distance would count them twice.
 - **Later:** accuracy per position. Real accuracy varies a lot by position: field averages
   over the last 2 years are scout 66%, commander 77%, ammo 79%, heavy 83% and medic 90%.
   Even one player differs per position, and the sim should reproduce that. This needs the app
@@ -937,6 +944,58 @@ python laserforce_simulator/manage.py lfstats_calibrate --split test --rounds 20
   CAL-01's starting point.
 - **Re-run after review (2026-11-04).** The review fix that counts a negative pooled weight as 0
   gave byte-identical output: no Ammo or Medic reaches the drain with a negative slot here.
+
+## Skill rating (CAL-07, 2026-12-28)
+
+`matches/sim_helpers/skill.py` weights a player's stats by the talk's shares, and the hit roll adds
+`SKILL_WEIGHT` (0.5) x the gap between the two players' ratings (ADR-0053). The import keeps
+`mechanical_spread` (0.25) of a player's distance from their position's average accuracy and
+survival.
+
+**Good and bad players in each role.** LFStats averages of players with 15+ games at the position in
+`data/lfstats_train_2026-10-21.json`, as 10th / 50th / 90th percentile:
+
+| Position | Players | MVP | Accuracy | Hit diff | Times hit | Uptime | Win rate |
+|---|---|---|---|---|---|---|---|
+| commander | 133 | 11.9 / 16.9 / 22.3 | 67 / 78 / 85% | 0.73 / 0.90 / 1.15 | 58 / 67 / 86 | 45 / 51 / 56% | 36 / 51 / 64% |
+| heavy | 136 | 9.6 / 14.7 / 20.4 | 75 / 85 / 90% | 0.64 / 0.90 / 1.17 | 46 / 55 / 77 | 48 / 54 / 62% | 35 / 51 / 64% |
+| scout | 183 | 8.9 / 13.8 / 18.8 | 56 / 69 / 81% | 0.69 / 1.16 / 1.57 | 32 / 38 / 44 | 44 / 49 / 55% | 38 / 50 / 61% |
+| ammo | 138 | 10.7 / 14.5 / 19.1 | 68 / 81 / 88% | 0.62 / 1.00 / 1.47 | 22 / 26 / 29 | 56 / 61 / 67% | 37 / 50 / 62% |
+| medic | 139 | 12.1 / 15.4 / 20.0 | 87 / 90 / 93% | 0.51 / 1.02 / 1.95 | 10 / 11 / 12 | 72 / 76 / 80% | 35 / 50 / 62% |
+
+**How the two constants were chosen.** Three sets of simulated Internationals 2026 games (389 rounds
+before this change, 80 at weight 0.9 and 256 at 0.5) all fit one straight line: the margin is a fixed
+number of points per point of team accuracy, survival, awareness and rating gap, times 1.4 to 1.5. The table
+uses that line, so its winners are what many replays would settle on, not single runs. "Size" is the
+real margin divided by the simulated one, so 1.0 means wins are as large as the stats deserve.
+
+| Import spread | Weight | Internationals (128 games) | Size | Trios 2026 (54 games) | Size |
+|---|---|---|---|---|---|
+| 1.0 | 0 (before) | 98 winners, correlation 0.67 | 0.8 | 41 winners, correlation 0.80 | 1.0 |
+| 1.0 | 0.5 | 100, 0.72 | 0.6 | 44, 0.83 | 0.7 |
+| 0.5 | 0.3 | 100, 0.74 | 1.0 | 46, 0.84 | 1.1 |
+| **0.25** | **0.5** | **106, 0.77** | **1.0** | **48, 0.86** | **1.1** |
+| 0.25 | 0.9 | 109, 0.78 | 0.8 | 47, 0.86 | 0.8 |
+
+The constants were tuned on Internationals. Trios was not used to set them, but it had been looked at
+once before, so the first untouched check is the next event.
+
+**Full simulator runs.** One round swings by about 8,000 points on luck alone, so a few replays
+blur the picks above.
+
+| Event | Replays per game | Winners before | Winners now | Correlation before / now | Margin error before / now |
+|---|---|---|---|---|---|
+| Internationals 2026 | 3 before, 2 now | 91 of 128 | 95 of 128 | 0.65 / 0.60 | 6,139 / 6,487 |
+| Trios 2026 | 4 and 4 | 39 of 54 | 41 of 54 | 0.67 / 0.73 | 6,739 / 6,224 |
+
+Neither gain is larger than luck could give (Trios correlation gain, 90% range: -0.02 to 0.15).
+A round's average winning margin is 8,461 on Internationals (9,323 before, real 7,902).
+
+**What it does not fix.** 20 of 36 cells pass (22 before). Accuracy is lower than real for
+commanders (66% / 84%), heavies (71% / 85%) and scouts (57% / 74%), partly because the import now
+sits nearer the position average and tournament players are above it. The spread between good and
+bad players' average MVP is still about half the real one in every role (commander 1.0 / 3.3,
+heavy 2.1 / 3.6, scout 1.7 / 3.1, ammo 1.7 / 2.9, medic 1.0 / 2.9).
 
 ## Findings to follow up
 

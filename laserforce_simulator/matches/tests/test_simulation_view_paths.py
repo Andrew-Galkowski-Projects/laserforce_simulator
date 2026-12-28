@@ -854,6 +854,7 @@ _GEN01_SNAPSHOT_STATS = {
     "speed",
     "positioning",  # MOVE-06: joined _SIMULATION_STATS (the goal draw)
     "flexibility",  # MECH-24: joined _SIMULATION_STATS (the Dodge chance)
+    "adaptability",  # CAL-07: joined _SIMULATION_STATS (the Skill rating)
 }
 
 

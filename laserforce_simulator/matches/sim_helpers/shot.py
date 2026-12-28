@@ -39,6 +39,7 @@ from .follow_rule import may_tag
 from .mechanics import cooldown_ticks
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
+from .skill import skill_edge
 from . import engagement
 
 # ---------------------------------------------------------------------------
@@ -59,8 +60,8 @@ _VALID_KINDS = frozenset(
     }
 )
 
-#: The hit roll's base: ``(HIT_BASE + accuracy - survival) * elevation *
-#: stamina``, clamped to 10-95. MECH-23 (decisions 13 and 16) dropped it from
+#: The hit roll's base: ``(HIT_BASE + accuracy - survival + skill edge) *
+#: elevation * stamina``, clamped to 10-95 (CAL-07 added ``skill.skill_edge``). MECH-23 (decisions 13 and 16) dropped it from
 #: 70 to 49 when it retired the 50% miss on a hider, so pooled Tags made over
 #: Shots fired matches real.
 HIT_BASE: int = 49
@@ -267,7 +268,12 @@ def resolve_shot(
         min(
             95,
             int(
-                (HIT_BASE + attacker.accuracy - defender.survival)
+                (
+                    HIT_BASE
+                    + attacker.accuracy
+                    - defender.survival
+                    + skill_edge(attacker, defender)
+                )
                 * elev_mod
                 * attacker.stamina_hit_modifier
             ),

@@ -10193,6 +10193,19 @@ Settled without a question: no Ownership, API or frontend change (the timeline A
 event verb through, as it did `board_flip`); the new rolls draw from the round's seeded RNG, so a
 seeded Round replays exactly and the serial-vs-parallel determinism tests stay green.
 
+### CAL-07 · [DONE] Every skill area counts, and rounds run twice as fast (owner, 2026-12-28)
+
+The owner asked for stats and results closer to a real tournament, using the shares in Kodama's talk
+and LFStats' ranges for good and bad players in each role.
+
+- **Skill rating** (`matches/sim_helpers/skill.py`, ADR-0053): the stats weighted by the talk's
+  shares; the hit roll adds 0.5 x the rating gap. `adaptability` joined `_SIMULATION_STATS`.
+- **Import:** `ImportConstants.mechanical_spread` 0.25; `data/lfstats_players.csv` rebuilt.
+- **Speed:** walking distances and sight ranks are kept per map and the goal scores are array sums.
+  27.5 to 18.1 CPU seconds a round on Syracuse with a fresh map, about 13 once the map is warm.
+  Six whole rounds matched the old code event for event.
+- **Results and what is left:** `docs/lfstats-import.md`, **Skill rating**.
+
 ---
 
 ---

@@ -73,6 +73,10 @@ class ImportConstants:
     # What Player.stat_for_simulation multiplies a preferred-Role stat by. 1.0
     # (no bonus) fit the Training set best; the original value was 1.2.
     preferred_role_boost: float = 1.0
+    # CAL-07: how much of a player's distance from their position's average accuracy
+    # and survival is kept. Accuracy and survival are results of overall skill, which
+    # the hit roll now counts on its own (``skill.skill_edge``), so 1.0 counts it twice.
+    mechanical_spread: float = 0.25
 
 
 DEFAULT_CONSTANTS = ImportConstants()
@@ -179,6 +183,21 @@ def stats_for(
     w = constants.survival_times_hit_weight
     survival = alive if times_hit is None else w * times_hit + (1 - w) * alive
 
+    def spread(value: float, average: float | None) -> float:
+        """``value`` pulled toward its position average by ``mechanical_spread``."""
+        if average is None:
+            return value
+        return average + constants.mechanical_spread * (value - average)
+
+    base_accuracy = pos_avg(rows, lambda r: b(r["position"], "avg_accuracy"))
+    base_elimination = pos_avg(rows, lambda r: b(r["position"], "elimination_rate"))
+    base_survival = None
+    if base_elimination is not None:
+        base_alive = 100 * (1 - base_elimination)
+        base_survival = (
+            base_alive if times_hit is None else w * 50 + (1 - w) * base_alive
+        )
+
     values: dict[str, float | None] = {
         "player_awareness": clamp(
             50
@@ -228,9 +247,9 @@ def stats_for(
         "resupply_efficiency": pos_avg(rows, uptime_part),
         "accuracy": clamp(
             constants.accuracy_offset
-            + constants.accuracy_scale * overall("avg_accuracy")
+            + constants.accuracy_scale * spread(overall("avg_accuracy"), base_accuracy)
         ),
-        "survival": survival,
+        "survival": spread(survival, base_survival),
         "special_usage": pos_avg(
             rows,
             lambda r: log_part(

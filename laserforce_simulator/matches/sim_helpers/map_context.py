@@ -16,6 +16,8 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from typing import Any
 
+import numpy as np
+
 #: MOVE-08: the square of hand-built contexts and ``from_dict`` (30 px at
 #: ``core.models.DEFAULT_FEET_PER_PIXEL`` = 1/6 ft a pixel). Syracuse's real
 #: square is 1 ft (20 px at 0.05, from its fixture), not this.
@@ -235,6 +237,35 @@ class MapContext:
             frontier = nxt
         return distances
 
+    def cell_index(self) -> dict[tuple[int, int], int]:
+        """Each floor cell's position in a ``walk_row``."""
+        index = self.__dict__.get("_cell_index")
+        if index is None:
+            index = self.__dict__["_cell_index"] = {
+                c: i for i, c in enumerate(self.adj)
+            }
+        return index
+
+    def walk_row(self, start: tuple[int, int]) -> np.ndarray:
+        """``walk_distances(start)`` as an array over ``cell_index``; -1 is
+        unreachable. Kept per start, because the goal draw asks for the same cells
+        again and again. Read-only."""
+        rows = self.__dict__.setdefault("_walk_rows", {})
+        row = rows.get(start)
+        if row is None:
+            index = self.cell_index()
+            small = len(index) <= np.iinfo(np.int16).max
+            row = np.full(len(index), -1, dtype=np.int16 if small else np.int32)
+            for cell, steps in self.walk_distances(start).items():
+                row[index[cell]] = steps
+            row.flags.writeable = False
+            rows[start] = row
+        return row
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Leave the per-map caches out of a pickle, so a worker's copy stays small."""
+        return {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
+
     def on_main_floor(self, cell: tuple[int, int]) -> tuple[int, int] | None:
         """*cell* when it is on the main floor, else the main-floor cell nearest it
         (Manhattan, then row, then column), as ``reachable_spawn_pools`` picks. None
@@ -257,9 +288,16 @@ class MapContext:
         """MOVE-08: *cell*'s sight-line rank on the map, 0.0 .. 1.0.
 
         The share of the other cells whose LOS count is lower than this
-        cell's (0 = most hidden, 1 = most open). The sorted counts are built
-        once per map and cached on the context.
+        cell's (0 = most hidden, 1 = most open). The sorted counts and each
+        cell's rank are worked out once per map and cached on the context.
         """
+        ranks = self.__dict__.setdefault("_los_ranks", {})
+        rank = ranks.get(cell)
+        if rank is None:
+            rank = ranks[cell] = self._los_rank(cell)
+        return rank
+
+    def _los_rank(self, cell: tuple[int, int]) -> float:
         ranked = self.__dict__.get("_los_sorted")
         if ranked is None:
             ranked = sorted(self.cell_los_counts.values())
