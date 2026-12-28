@@ -1,7 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatAnchor } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { RoundMissileLog } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
@@ -10,6 +8,7 @@ import { GENERIC_ERROR_MESSAGE } from '../../shared/form-errors';
 import { RecordNotFound } from '../shared/record-not-found';
 import { roleLabel } from '../shared/role-label';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 
 /** The Missile log payload's load: loaded, or failed with the server's message. */
 type LogState = { status: 'loaded'; log: RoundMissileLog } | { status: 'error'; message: string };
@@ -27,7 +26,7 @@ export function conversionLabel(conversion: number): string {
  */
 @Component({
   selector: 'app-missile-log',
-  imports: [MatAnchor, RecordNotFound, RouterLink],
+  imports: [RecordNotFound, RoundTabs],
   templateUrl: './missile-log.html',
   styleUrl: './missile-log.scss',
 })

@@ -3,6 +3,7 @@
 // Ticks: 1 tick = 0.5 s, a round is 0-1800; 1801 means "survived".
 import { ListParams } from './api-client';
 import { CellKey } from './maps.models';
+import { PlayedIn } from './matches.models';
 import { Role } from './players.models';
 
 /** The physical Side a team or player played (`team_color`). */
@@ -165,6 +166,8 @@ export interface GameRound extends GameRoundListItem {
   scoreboard: RoundScoreboard;
   /** HX-05: `timeline/`'s Highlights; `[]` until the Round has stored any. */
   highlights: Highlight[];
+  /** What its Match was played for; null for a Single Round or a Match set up on its own. */
+  played_in: PlayedIn | null;
 }
 
 /** `GameEvent.EVENT_TYPES` keys. */

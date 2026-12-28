@@ -17,7 +17,7 @@ import { Result } from './result';
       color: var(--lf-text);
       font-size: 0.85rem;
       line-height: 1.5;
-      white-space: nowrap;
+      white-space: inherit;
     }
 
     .result-chip--muted {

@@ -314,8 +314,8 @@ describe('Advanced League create (/leagues/new/advanced)', () => {
           'the Standings).',
       );
       expect(body).toContain(
-        'Author-ordered rotation, used when Map mode is "Rotate by matchday". A Round\'s map is ' +
-          'rotation[matchday % len(rotation)] — keyed on the matchday alone, fully deterministic.',
+        'Used when Map mode is "Rotate by matchday". Each matchday plays on the next map in this ' +
+          'order, starting over after the last one.',
       );
       expect(body).toContain(
         'Turn on the per-team budget & salary economy. Manager-set scouting / coaching / ' +

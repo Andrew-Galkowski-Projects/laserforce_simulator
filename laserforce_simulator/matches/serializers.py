@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from matches.api_refs import league_ref, season_ref, team_ref
+from matches.api_refs import league_ref, season_ref, team_ref, tournament_ref
 from matches.models import (
     Conference,
     GameEvent,
@@ -13,7 +13,7 @@ from matches.models import (
     Tournament,
 )
 from matches.services import round_scoreboard
-from matches.tournament_services.detail import tournament_fields
+from matches.tournament_services.detail import match_played_in, tournament_fields
 
 _GAME_ROUND_FIELDS = [
     "id",
@@ -86,6 +86,16 @@ class ImportedGameSerializer(serializers.Serializer):
     rounds = ImportedGameRoundSerializer(many=True, read_only=True)
 
 
+def _played_in_ref(match: Match | None) -> dict | None:
+    """``{"kind": "league" | "tournament", "id", "name"}``, or None."""
+    source = match_played_in(match) if match is not None else None
+    if source is None:
+        return None
+    if isinstance(source, League):
+        return {"kind": "league", **league_ref(source)}
+    return {"kind": "tournament", **tournament_ref(source)}
+
+
 class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
     """Full round detail including all player states."""
 
@@ -96,6 +106,7 @@ class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
     # HX-05: as ``timeline/`` sends them, but without upgrading the round's
     # fidelity: [] until that has happened.
     highlights = serializers.SerializerMethodField()
+    played_in = serializers.SerializerMethodField()
 
     class Meta:
         model = GameRound
@@ -103,7 +114,7 @@ class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
         fields = (
             _GAME_ROUND_FIELDS
             + _TEAM_NAME_FIELDS
-            + ["player_states", "scoreboard", "highlights"]
+            + ["player_states", "scoreboard", "highlights", "played_in"]
         )
 
     def get_scoreboard(self, obj: GameRound) -> dict:
@@ -111,6 +122,9 @@ class GameRoundSerializer(_TeamNamesMixin, serializers.ModelSerializer):
 
     def get_highlights(self, obj: GameRound) -> list[dict]:
         return obj.highlights_json or []
+
+    def get_played_in(self, obj: GameRound) -> dict | None:
+        return _played_in_ref(obj.match)
 
 
 class MatchSerializer(_TeamNamesMixin, serializers.ModelSerializer):
@@ -131,6 +145,15 @@ class MatchSerializer(_TeamNamesMixin, serializers.ModelSerializer):
         return [
             r.pk for r in sorted(obj.game_rounds.all(), key=lambda r: r.round_number)
         ]
+
+
+class MatchDetailSerializer(MatchSerializer):
+    """One Match: a list row plus the League or Tournament it was played in."""
+
+    played_in = serializers.SerializerMethodField()
+
+    def get_played_in(self, obj: Match) -> dict | None:
+        return _played_in_ref(obj)
 
 
 # ---------------------------------------------------------------------------

@@ -10,13 +10,13 @@
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 1rem;
 }
 
 .generate__stats {
   display: grid;
   grid-template-columns: 1fr;
-  column-gap: 1rem;
+  gap: 1rem;
 }
 
 @media (min-width: 768px) {

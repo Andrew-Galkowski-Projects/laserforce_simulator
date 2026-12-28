@@ -218,8 +218,8 @@ describe('Manage Conferences (/leagues/:id/seasons/:seasonId/conferences, spec #
     it('shows the rotation help text, without "Required" off rotate-by-Conference', async () => {
       await open();
       expect(text(q('.conference-row__help'))).toBe(
-        'Author-ordered rotation for this conference, used when Map mode is "Rotate by ' +
-          'Conference". A Round\'s map is rotation[matchday % len(rotation)].',
+        'Used when Map mode is "Rotate by Conference". Each matchday plays on this ' +
+          "conference's next map in this order, starting over after the last one.",
       );
       expect(q('.conference-row__required')).toBeNull();
     });

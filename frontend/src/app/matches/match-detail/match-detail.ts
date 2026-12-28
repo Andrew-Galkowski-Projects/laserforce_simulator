@@ -4,6 +4,7 @@ import { MatAnchor } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { Match, MatchType } from '../../api/matches.models';
 import { MatchesService } from '../../api/matches.service';
+import { playedInLink } from '../shared/played-in-link';
 import { RecordNotFound } from '../shared/record-not-found';
 import { matchResult } from '../shared/result';
 import { ResultChip } from '../shared/result-chip';
@@ -37,6 +38,7 @@ export class MatchDetail {
 
   protected readonly load = loadRouteRecord('Match', (id) => this.matches.get(id));
   protected readonly result = matchResult;
+  protected readonly playedInLink = playedInLink;
   /** `Match.MATCH_TYPES` display names, as the Django page shows them. */
   protected readonly matchTypeLabels: Record<MatchType, string> = {
     tournament: 'Tournament Match',

@@ -9,6 +9,7 @@ import { RoundsService } from '../../api/rounds.service';
 import { TICKS_PER_SECOND, tickClock } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { PlaybackFeed } from './playback-feed/playback-feed';
 import { PlaybackMap } from './playback-map/playback-map';
 import { PlaybackScoreboard } from './playback-scoreboard/playback-scoreboard';
@@ -37,6 +38,7 @@ const TICKS_PER_STEP = 0.2;
     PlaybackMap,
     PlaybackScoreboard,
     RecordNotFound,
+    RoundTabs,
     RouterLink,
   ],
   templateUrl: './playback.html',

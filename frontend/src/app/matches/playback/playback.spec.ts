@@ -104,9 +104,9 @@ describe('Playback (/rounds/:id/playback)', () => {
   });
 
   describe('links and panels', () => {
-    it('links "Back to Round" and "Full event log"', async () => {
+    it('links the scoreboard and "Full event log"', async () => {
       await open();
-      expect(link('Back to Round')?.getAttribute('href')).toBe('/rounds/9');
+      expect(link('Scoreboard')?.getAttribute('href')).toBe('/rounds/9');
       expect(link('Full event log')?.getAttribute('href')).toBe('/rounds/9/events');
     });
 
@@ -495,12 +495,12 @@ describe('Playback with a roundId input (spec #454)', () => {
     expect(text(host().querySelector('h2'))).toBe('Red 32 vs Blue 32');
   });
 
-  it('renders embedded: no kicker, no h1, no "Back to Round" link', async () => {
+  it('renders embedded: no kicker, no h1, no Round tabs', async () => {
     await answer(31);
     expect(host().querySelector('.pb-kicker')).toBeNull();
     expect(host().querySelector('h1')).toBeNull();
     const links = [...host().querySelectorAll('a')].map((a) => text(a));
-    expect(links.some((label) => label.includes('Back to Round'))).toBe(false);
+    expect(links).not.toContain('Scoreboard');
     expect(links).toContain('Full event log');
   });
 });

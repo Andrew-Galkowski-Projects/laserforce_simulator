@@ -9,7 +9,7 @@
         <p class="setup__error" role="alert">{{ message }}</p>
       }
       <div class="setup__row">
-        <mat-form-field appearance="outline" data-lf-side="red">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" data-lf-side="red">
           <mat-label>Red Team</mat-label>
           <mat-select formControlName="team_red">
             @for (team of teams(); track team.id) {
@@ -24,7 +24,7 @@
             <mat-error>{{ message }}</mat-error>
           }
         </mat-form-field>
-        <mat-form-field appearance="outline" data-lf-side="blue">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" data-lf-side="blue">
           <mat-label>Blue Team</mat-label>
           <mat-select formControlName="team_blue">
             @for (team of teams(); track team.id) {
@@ -42,7 +42,7 @@
       </div>
       <div class="setup__row">
         @if (kind === 'match') {
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Match type</mat-label>
             <mat-select formControlName="match_type">
               @for (choice of matchTypes; track choice.value) {
@@ -55,7 +55,7 @@
             }
           </mat-form-field>
         }
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Arena Map</mat-label>
           <mat-select formControlName="arena_map" canSelectNullableOptions>
             <mat-option [value]="null">No map (3-zone fallback)</mat-option>

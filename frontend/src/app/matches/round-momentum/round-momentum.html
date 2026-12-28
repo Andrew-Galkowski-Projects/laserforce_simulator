@@ -13,12 +13,8 @@
         {{ r.winner_name === null ? 'Tie' : r.winner_name + ' won' }}
       </p>
     </div>
-    <div class="rm-actions">
-      <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'charts']">Charts</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'playback']">Playback</a>
-    </div>
   </div>
+  <app-round-tabs [roundId]="r.id" />
 
   <section class="rm-card" aria-labelledby="rm-momentum-title">
     <h2 id="rm-momentum-title">Who had the upper hand</h2>

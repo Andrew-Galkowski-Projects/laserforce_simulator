@@ -211,9 +211,8 @@
       <legend>Map rotation</legend>
       <app-map-rotation-composer [maps]="maps()" [(ids)]="rotationIds" />
       <p class="hint">
-        Author-ordered rotation, used when Map mode is "Rotate by matchday". A Round's map is
-        <code>rotation[matchday % len(rotation)]</code> — keyed on the matchday alone, fully
-        deterministic.
+        Used when Map mode is "Rotate by matchday". Each matchday plays on the next map in this
+        order, starting over after the last one.
       </p>
       @if (form.controls.map_rotation.getError('server'); as message) {
         <p class="error" role="alert" data-error-for="map_rotation">{{ message }}</p>

@@ -37,6 +37,7 @@ from matches.serializers import (
     GameEventSerializer,
     GameRoundListSerializer,
     GameRoundSerializer,
+    MatchDetailSerializer,
     MatchSerializer,
 )
 from matches.services import (
@@ -111,6 +112,11 @@ class MatchViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
             .select_related("team_red", "team_blue", "winner")
             .prefetch_related("game_rounds")
         )
+
+    def get_serializer_class(self) -> type[Serializer]:
+        if self.action in ("retrieve", "create"):
+            return MatchDetailSerializer
+        return MatchSerializer
 
     def create(self, request: Request) -> Response:
         """Simulate a 2-round sandbox Match synchronously; 201 with the Match."""

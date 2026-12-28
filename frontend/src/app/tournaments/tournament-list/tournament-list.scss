@@ -43,6 +43,14 @@
     overflow-wrap: anywhere;
   }
 
+  // On a phone the table scrolls sideways instead of breaking names letter by letter.
+  @media (max-width: 599px) {
+    .mat-mdc-header-row,
+    .mat-mdc-row {
+      min-width: 38rem;
+    }
+  }
+
   .mat-column-format {
     flex: 1 1 7rem;
   }

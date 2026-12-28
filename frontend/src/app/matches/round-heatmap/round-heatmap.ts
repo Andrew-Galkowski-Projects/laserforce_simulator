@@ -1,9 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { MatAnchor } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
-import { RouterLink } from '@angular/router';
 import { EMPTY, catchError, switchMap } from 'rxjs';
 import { Role } from '../../api/players.models';
 import { RoundHeatmap as RoundHeatmapData, Side } from '../../api/rounds.models';
@@ -12,6 +10,7 @@ import { apiMessage } from '../../shared/api-message';
 import { ArenaHeat } from '../shared/arena-heat/arena-heat';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { HeatmapFilter, filteredOccupancy } from './heatmap-filter';
 
 /** The Role picker's options after "All", in ADR-0043 order. */
@@ -37,16 +36,7 @@ const TEAMS: readonly { value: Side | null; label: string }[] = [
  */
 @Component({
   selector: 'app-round-heatmap',
-  imports: [
-    ArenaHeat,
-    MatAnchor,
-    MatFormField,
-    MatLabel,
-    MatOption,
-    MatSelect,
-    RecordNotFound,
-    RouterLink,
-  ],
+  imports: [ArenaHeat, MatFormField, MatLabel, MatOption, MatSelect, RecordNotFound, RoundTabs],
   templateUrl: './round-heatmap.html',
   styleUrl: './round-heatmap.scss',
 })

@@ -33,7 +33,7 @@
       @for (message of nonFieldErrors(); track $index) {
         <p class="team-form__error" role="alert">{{ message }}</p>
       }
-      <mat-form-field appearance="outline">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Number of teams</mat-label>
         <mat-select formControlName="num_teams">
           @for (choice of numTeamsChoices; track choice.value) {
@@ -45,7 +45,7 @@
         }
       </mat-form-field>
       @if (poolMode()) {
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Free-agent players</mat-label>
           <mat-select formControlName="players_per_team">
             @for (choice of poolPlayersChoices; track choice.value) {
@@ -58,7 +58,7 @@
           }
         </mat-form-field>
       } @else {
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Players per team</mat-label>
           <mat-select formControlName="players_per_team">
             @for (choice of teamPlayersChoices; track choice.value) {
@@ -72,7 +72,7 @@
         </mat-form-field>
       }
       <div class="generate__stats">
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Stat mean</mat-label>
           <input
             matInput
@@ -87,7 +87,7 @@
             <mat-error>{{ message }}</mat-error>
           }
         </mat-form-field>
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Stat standard deviation</mat-label>
           <input
             matInput

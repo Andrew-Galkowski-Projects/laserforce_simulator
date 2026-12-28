@@ -1,7 +1,5 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, inject } from '@angular/core';
-import { MatAnchor } from '@angular/material/button';
-import { RouterLink } from '@angular/router';
 import { forkJoin, map } from 'rxjs';
 import { Side } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
@@ -11,6 +9,7 @@ import { TICKS_PER_SECOND } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
 import { endedPlayback } from '../shared/round-end';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { sideTag } from '../shared/side-tag';
 import { momentum, momentumMarks, sideScores } from './momentum';
 
@@ -22,7 +21,7 @@ const GLYPHS = { nuke: '☢', elimination: '✕' } as const;
  */
 @Component({
   selector: 'app-round-momentum',
-  imports: [DecimalPipe, LineChart, MatAnchor, RecordNotFound, RouterLink],
+  imports: [DecimalPipe, LineChart, RecordNotFound, RoundTabs],
   templateUrl: './round-momentum.html',
   styleUrl: './round-momentum.scss',
 })

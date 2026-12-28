@@ -202,9 +202,9 @@ describe('Movement heatmap (/rounds/:id/heatmap)', () => {
       expect(text(page().querySelector('h1'))).toBe('Comets vs Vipers');
     });
 
-    it('links back to the Round, and to its Event log and Missile log', async () => {
+    it("links to the Round's scoreboard, Event log and Missile log", async () => {
       await open(heatmapData({ has_map: false, arena_map: null }));
-      expect(link('Back to Round')?.getAttribute('href')).toBe('/rounds/9');
+      expect(link('Scoreboard')?.getAttribute('href')).toBe('/rounds/9');
       expect(link('Event log')?.getAttribute('href')).toBe('/rounds/9/events');
       expect(link('Missile log')?.getAttribute('href')).toBe('/rounds/9/missile-log');
     });

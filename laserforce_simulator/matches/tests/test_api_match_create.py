@@ -50,6 +50,7 @@ _GAME_ROUND_DETAIL_KEYS = {
     # ANG-06d-A: the Round scoreboard joined the detail / create contract.
     "scoreboard",
     "highlights",
+    "played_in",
 }
 
 

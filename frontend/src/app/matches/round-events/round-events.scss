@@ -5,6 +5,10 @@
   font-family: var(--lf-font-body);
 }
 
+app-round-tabs {
+  margin-bottom: 1rem;
+}
+
 h1 {
   margin: 0;
   font: 700 1.5rem/1.2 var(--lf-font-heading);
@@ -42,12 +46,6 @@ h1 {
   color: var(--side-text);
   font-size: 0.65rem;
   font-weight: 700;
-}
-
-.re-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .re-muted {

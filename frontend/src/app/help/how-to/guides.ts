@@ -132,7 +132,7 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     title: 'Look back at a Round',
-    intro: 'Open any Round from Match History, then use the buttons at the top.',
+    intro: 'Open any Round from Match History, then use the tabs under its title.',
     notes: [
       'Event log: everything that happened, in order, with filters.',
       'Playback: watch the Round on the map, with the live scoreboard.',

@@ -16,6 +16,9 @@ from teams.models import Team
 from matches.api_refs import player_ref, season_ref, team_ref
 from matches.models import (
     BracketNode,
+    League,
+    Match,
+    Season,
     Tournament,
     TournamentPlayerEntry,
     TournamentSubGroup,
@@ -476,18 +479,37 @@ def _embedded(tournament: Tournament) -> bool:
     return is_embedded(tournament) if annotated is None else bool(annotated)
 
 
-def _season(tournament: Tournament) -> dict | None:
-    """The owning Season's ref: through ``season_phase`` (regional / Worlds),
-    else the first referencing ``SeasonPhase`` (prefetched on the list)."""
+def owning_season(tournament: Tournament) -> Season | None:
+    """The Season an in-League Tournament belongs to: through ``season_phase``
+    (regional / Worlds), else the first referencing ``SeasonPhase`` (prefetched
+    on the list). None for a sandbox Tournament."""
     if tournament.season_phase_id is not None:
-        return season_ref(tournament.season_phase.season)
+        return tournament.season_phase.season
     if "season_phases" in getattr(tournament, "_prefetched_objects_cache", {}):
         # Prefetched (list): already ordered by ``ordinal`` with the Season.
         phases = list(tournament.season_phases.all())
         phase = phases[0] if phases else None
     else:
         phase = tournament.season_phases.select_related("season").first()
-    return season_ref(phase.season) if phase is not None else None
+    return phase.season if phase is not None else None
+
+
+def match_played_in(match: Match) -> League | Tournament | None:
+    """What a Match was played for: its League (League playoffs included), its
+    sandbox Tournament, or None for a Match set up on its own."""
+    if match.season_id is not None:
+        return match.season.league
+    series_match = match.series_match.select_related("node__tournament").first()
+    if series_match is None:
+        return None
+    tournament = series_match.node.tournament
+    season = owning_season(tournament)
+    return season.league if season is not None else tournament
+
+
+def _season(tournament: Tournament) -> dict | None:
+    season = owning_season(tournament)
+    return season_ref(season) if season is not None else None
 
 
 def tournament_fields(tournament: Tournament) -> dict:

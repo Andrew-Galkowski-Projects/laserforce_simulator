@@ -161,6 +161,8 @@ revealed).
 
 **ANG-06c names and totals (read-only, additive):** `MatchSerializer`, `GameRoundListSerializer` and `GameRoundSerializer` all carry `team_red_name`, `team_blue_name` and `winner_name` (null when `winner` is null — a tie, or an unfinished League Match) through the shared `_TeamNamesMixin`. `MatchSerializer` also carries `red_total_points`, `blue_total_points`, `red_rounds_won`, `blue_rounds_won`, read straight from the `Match` properties of the same names (never re-derived). The viewsets already `select_related` both teams and the winner, so the names add no query per row. `test_api_match_create._GAME_ROUND_DETAIL_KEYS` pins the GameRound detail key set including the names.
 
+**`played_in` (UI sweep, detail and create only):** `MatchDetailSerializer` and `GameRoundSerializer` carry `{"kind": "league" | "tournament", "id", "name"}`, or null for a Match set up on its own and for a Single Round. It comes from `match_played_in` (`tournament_services/detail.py`); a League playoff Match names the League. The Match list leaves it out, so the list gains no queries.
+
 **`GameEventSerializer`** / **`PlayerRoundStateSerializer`** — exclude the parent FK (`game_round`) since events and states are always accessed through their parent round.
 
 **N+1 guard:** the `/events/` action adds `.select_related("actor", "target")` so actor/target player lookups are batched. The `GameRoundViewSet.get_queryset()` only adds `.prefetch_related("player_states")` for the `retrieve` and (ANG-01b) `create` actions — list and events requests skip the prefetch. `get_serializer_class` returns `GameRoundSerializer` for both `retrieve` and `create`.

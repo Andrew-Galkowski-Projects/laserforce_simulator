@@ -136,9 +136,9 @@ describe('Missile log (/rounds/:id/missile-log)', () => {
       expect(TestBed.inject(Title).getTitle()).toBe(`Missile Log - ${APP_TITLE}`);
     });
 
-    it('links back to the Round and to its Event log', async () => {
+    it("links to the Round's scoreboard and Event log", async () => {
       await open();
-      expect(link('Back to Round')?.getAttribute('href')).toBe('/rounds/9');
+      expect(link('Scoreboard')?.getAttribute('href')).toBe('/rounds/9');
       expect(link('Event log')?.getAttribute('href')).toBe('/rounds/9/events');
     });
   });

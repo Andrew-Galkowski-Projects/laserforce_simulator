@@ -4,12 +4,13 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideAuthInitializer } from './auth/auth.initializer';
 import { authInterceptor } from './auth/auth.interceptor';
+import { loadingInterceptor } from './shared/loading/loading-state';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([loadingInterceptor, authInterceptor])),
     provideAuthInitializer(),
   ],
 };

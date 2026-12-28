@@ -18,3 +18,24 @@ export function fixedOrDash(value: number | null, dp: number): string {
 export function capitalise(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
+
+/** The API's benchmark stat keys as the rest of the app names them (Career stats' labels). */
+const BENCHMARK_LABELS: Readonly<Record<string, string>> = {
+  points_scored: 'Points',
+  mvp: 'MVP score',
+  tags_made: 'Tags made',
+  times_tagged: 'Times tagged',
+  accuracy: 'Accuracy %',
+  final_lives: 'Final lives',
+  resupplies_given: 'Resupplies given',
+  missiles_landed: 'Missiles landed',
+  specials_used: 'Specials used',
+  follow_up_shots: 'Follow-up shots',
+  reaction_shots: 'Reaction shots',
+  combo_resupply_count: 'Combo resupplies',
+};
+
+/** A benchmark stat's name; an unknown key reads as words ("tags_landed": "Tags landed"). */
+export function benchmarkLabel(key: string): string {
+  return BENCHMARK_LABELS[key] ?? capitalise(key.replaceAll('_', ' '));
+}

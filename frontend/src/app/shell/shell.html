@@ -6,7 +6,7 @@
         type="button"
         aria-label="Toggle navigation"
         class="shell__toggle"
-        (click)="nav.toggle()"
+        (click)="sidenav.toggle()"
       >
         <span aria-hidden="true">&#9776;</span>
       </button>
@@ -14,8 +14,11 @@
     <a class="shell__title" routerLink="/">{{ title }}</a>
     <span class="shell__spacer"></span>
     <app-play-menu />
-    <button mat-button type="button" [matMenuTriggerFor]="tools">Tools</button>
-    <button mat-button type="button" [matMenuTriggerFor]="help">Help</button>
+    @if (wide()) {
+      <!-- A narrow header has no room for these; Help is in the drawer too. -->
+      <button mat-button type="button" [matMenuTriggerFor]="tools">Tools</button>
+      <button mat-button type="button" [matMenuTriggerFor]="help">Help</button>
+    }
     @if (!showAccount()) {
       <!-- The Desktop App with no Self-insert: the account menu would be empty. -->
     } @else if (roomy()) {
@@ -41,6 +44,9 @@
       </button>
     }
   </mat-toolbar>
+  @if (loading()) {
+    <mat-progress-bar class="shell__loading" mode="indeterminate" aria-label="Loading" />
+  }
 </header>
 <mat-menu #tools="matMenu">
   @for (label of toolsMenu; track label) {
@@ -79,57 +85,18 @@
   }
 </mat-menu>
 <mat-sidenav-container class="shell__body">
-  <mat-sidenav #nav [mode]="wide() ? 'side' : 'over'" [opened]="wide()" class="shell__nav">
+  <mat-sidenav #sidenav [mode]="wide() ? 'side' : 'over'" [opened]="wide()" class="shell__nav">
     <mat-nav-list>
-      <a
-        mat-list-item
-        routerLink="/leagues"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Leagues</a
-      >
-      <a
-        mat-list-item
-        routerLink="/teams"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Teams</a
-      >
-      <a
-        mat-list-item
-        routerLink="/players"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Players</a
-      >
-      <a
-        mat-list-item
-        routerLink="/matches"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Matches</a
-      >
-      <a
-        mat-list-item
-        routerLink="/tournaments"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Tournaments</a
-      >
-      <a
-        mat-list-item
-        routerLink="/maps"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Maps</a
-      >
-      <a
-        mat-list-item
-        routerLink="/help"
-        routerLinkActive="shell__link--active"
-        (click)="wide() || nav.close()"
-        >Help</a
-      >
+      @for (entry of nav; track entry.path) {
+        <a
+          mat-list-item
+          [routerLink]="entry.path"
+          [class.shell__link--active]="entry.path === area()"
+          [activated]="entry.path === area()"
+          (click)="wide() || sidenav.close()"
+          >{{ entry.label }}</a
+        >
+      }
     </mat-nav-list>
   </mat-sidenav>
   <mat-sidenav-content>

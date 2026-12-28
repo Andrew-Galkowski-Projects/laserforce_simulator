@@ -15,6 +15,15 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2026-12-28',
+    title: 'Easier to get around',
+    text:
+      'Every view of a Round is now a tab under its title, so Playback, Charts and the rest are ' +
+      'one click apart. A League or Tournament game links back to its League or Tournament. The top bar fits ' +
+      'a phone screen, and a thin bar under it shows when a page is loading.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-27',
     title: "What's new, To-do and How to pages",
     text: 'These three pages, under Help in the side menu and at the top of the screen.',

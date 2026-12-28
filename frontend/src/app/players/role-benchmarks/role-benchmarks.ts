@@ -7,7 +7,7 @@ import { PlayersService } from '../../api/players.service';
 import { apiMessage } from '../../shared/api-message';
 import { GENERIC_ERROR_MESSAGE } from '../../shared/form-errors';
 import { BenchmarkFilter, benchmarkParams } from '../shared/benchmark-filter';
-import { capitalise, fixedOrDash } from '../shared/benchmark-format';
+import { benchmarkLabel, capitalise, fixedOrDash } from '../shared/benchmark-format';
 
 /**
  * `/players/benchmarks`: the per-role benchmark distributions (ANG-06-8, `role_benchmarks.html`),
@@ -32,6 +32,7 @@ export class RoleBenchmarks {
       heading: capitalise(role),
       rows: (d.benchmarks[role] ?? []).map((r) => ({
         stat: r.stat,
+        label: benchmarkLabel(r.stat),
         values: [r.mean, r.median, r.p25, r.p75, r.p90].map((v) => fixedOrDash(v, 2)),
         n: r.n,
       })),
