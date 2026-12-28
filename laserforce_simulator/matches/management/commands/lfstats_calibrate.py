@@ -34,6 +34,7 @@ DEFAULT_GRID: dict[str, tuple[float, ...]] = {
     "accuracy_scale": (80.0, 100.0, 120.0),
     "survival_times_hit_weight": (0.25, 0.5, 0.75),
     "preferred_role_boost": (1.0, 1.1, 1.2),
+    "mechanical_spread": (0.25, 0.5, 1.0),
 }
 
 

@@ -8,6 +8,8 @@ until reached. Each player's A* routes carry fixed per-cell noise.
 
 from __future__ import annotations
 
+import pickle
+import random
 import unittest
 from unittest import mock
 
@@ -454,6 +456,21 @@ class TestSerialEqualsParallelOnAMap:
         parallel = sim.run(red, blue, n=4, master_seed=321, arena_map=arena, workers=2)
         assert serial == parallel
 
+    def test_unequal_skill_matches_across_workers(self) -> None:
+        # CAL-07: the hit roll reads the Skill rating, adaptability included.
+        from matches.simulation import BatchSimulator
+        from matches.tests.conftest import make_team_with_slots
+        from matches.tests.test_batch_sim import _move01_make_map
+
+        red, _ = make_team_with_slots("SkillRed")
+        blue, _ = make_team_with_slots("SkillBlue")
+        red.players.update(adaptability=95, positioning=90, communication=80)
+        arena = _move01_make_map("SkillArena")
+        sim = BatchSimulator()
+        serial = sim.run(red, blue, n=4, master_seed=321, arena_map=arena)
+        parallel = sim.run(red, blue, n=4, master_seed=321, arena_map=arena, workers=2)
+        assert serial == parallel
+
 
 @pytest.mark.django_db
 class TestSeededRoundsSpread:
@@ -528,3 +545,70 @@ class TestSeededRoundsSpread:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _plain_scores(player, candidates, value_of, all_alive, ctx, tick):
+    """The score formula written out cell by cell, as MOVE-06 defined it."""
+    distances = ctx.walk_distances((player.cell_row, player.cell_col))
+    radius = ctx.squares(goal_scoring.CROWD_RADIUS_FEET)
+    marks = goal_scoring._teammate_marks(player, all_alive, tick)
+    scored = []
+    for cell in dict.fromkeys(candidates):
+        if cell in distances:
+            crowding = sum(
+                any(max(abs(m[0] - cell[0]), abs(m[1] - cell[1])) <= radius for m in ms)
+                for ms in marks
+            )
+            walk_ft = distances[cell] * ctx.feet_per_square
+            scored.append(
+                (
+                    goal_scoring.VALUE_WEIGHT * value_of(cell)
+                    - goal_scoring.DISTANCE_WEIGHT * (walk_ft / 100)
+                    - goal_scoring.CROWDING_WEIGHT * crowding,
+                    cell,
+                )
+            )
+    return sorted(scored, key=lambda sc: (-sc[0], sc[1]))
+
+
+class TestArrayScoresMatchTheFormula(unittest.TestCase):
+    """CAL-07: the array version gives the plain formula's floats and order exactly."""
+
+    def test_random_boards_match_exactly(self) -> None:
+        rng = random.Random(7)
+        for _ in range(25):
+            rows = [
+                "".join("." if rng.random() < 0.8 else "#" for _ in range(30))
+                for _ in range(20)
+            ]
+            ctx = _map(rows, feet_per_square=rng.choice([1.0, 2.5, 5.0]))
+            floor = sorted(ctx.adj)
+            me, mate, other = (
+                _ps(tag, "red", rng.choice(floor)) for tag in ("a", "b", "c")
+            )
+            mate._committed_goal = (rng.choice(floor), "x", 10)
+            candidates = rng.choices([*floor, (0, 99)], k=200)
+            values = {c: rng.choice([0.0, 0.1, 0.35, 1.0]) for c in candidates}
+            args = (me, candidates, values.__getitem__, [me, mate, other], ctx, 5)
+            assert score_candidates(*args) == _plain_scores(*args)
+
+    def test_no_candidates_give_nothing(self) -> None:
+        me = _ps("a", "red", (0, 0))
+        assert score_candidates(me, [], _flat, [me], OPEN) == []
+
+
+class TestWalkRow(unittest.TestCase):
+    def test_row_matches_walk_distances_and_marks_unreachable(self) -> None:
+        ctx = _map(["..#.", "..#."])
+        row = ctx.walk_row((0, 0))
+        found = {c: int(row[i]) for c, i in ctx.cell_index().items() if row[i] >= 0}
+        assert found == ctx.walk_distances((0, 0))
+        assert row[ctx.cell_index()[(0, 3)]] == -1
+
+    def test_caches_stay_out_of_a_pickle(self) -> None:
+        ctx = _map(["...."])
+        ctx.walk_row((0, 0))
+        ctx.los_rank((0, 0))
+        copy = pickle.loads(pickle.dumps(ctx))
+        assert copy == ctx
+        assert not [k for k in vars(copy) if k.startswith("_")]

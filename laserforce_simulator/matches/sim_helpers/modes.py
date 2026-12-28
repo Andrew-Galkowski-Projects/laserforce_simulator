@@ -411,12 +411,13 @@ def _control_value(
     """The Control value rule."""
     base_keys = _enemy_base_keys(player, enemy_color, movement_ctx)
     neutral_keys = _neutral_base_keys(player, movement_ctx)
-    enemy_cells = [
-        _remembered_cell(entry)
+    enemy_keys = {
+        "{},{}".format(*_remembered_cell(entry))
         for _, entry in _fresh_enemies(
             player, all_alive, enemy_color, tick, time_domain
         )
-    ]
+    }
+    sight = movement_ctx.sight_data or {}
 
     def value_of(cell: Cell) -> float:
         value = movement_ctx.los_rank(cell)
@@ -425,7 +426,7 @@ def _control_value(
             value += CONTROL_BONUS
         if key in neutral_keys:
             value += CONTROL_BONUS
-        if any(movement_ctx.can_see(cell, seen) for seen in enemy_cells):
+        if enemy_keys and not enemy_keys.isdisjoint(sight.get(key, ())):
             value += CONTROL_BONUS
         return min(CONTROL_VALUE_CAP, value)
 

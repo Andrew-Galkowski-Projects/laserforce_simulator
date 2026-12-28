@@ -644,6 +644,11 @@ class PlayerRoundState(models.Model):
         return self.player.stat_for_simulation("flexibility", self.role)
 
     @property
+    def adaptability(self) -> int:
+        """CAL-07: part of the Skill rating (``skill.SKILL_AREAS``)."""
+        return self.player.stat_for_simulation("adaptability", self.role)
+
+    @property
     def name(self) -> str:
         return self.player.name
 

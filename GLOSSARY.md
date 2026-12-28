@@ -398,6 +398,10 @@ The graph of which **Cells** a player can step between (≠ **Sight line** adjac
 
 ### Simulation model
 
+**Skill rating**:
+One 0-100 number for how good a player is overall: their stats weighted by the six skill areas of Kodama's talk (awareness 35%, positioning 25%, physical 15%, adaptability 10%, communication 10%, mechanical 5%). The gap between two players' ratings, the **skill edge**, moves the chance of a hit between them (CAL-07, [ADR-0053](docs/adr/0053-every-skill-area-counts-in-the-hit-roll.md)).
+_Avoid_: reading it as `overall_rating`, the plain mean of all 19 stats that salary, seeding and development use.
+
 **Simulator**:
 The engine that advances a round tick-by-tick. The project consolidated onto **`BatchSimulator`** as the sole engine (SIM-09, May 2026; [ADR-0002](docs/adr/0002-two-simulation-engines.md) superseded). The legacy `ResourceBasedSimulator` is removed; its view-path responsibilities (`simulate_match`, `simulate_single_round_detailed`, DB-flush) now live on `BatchSimulator`.
 

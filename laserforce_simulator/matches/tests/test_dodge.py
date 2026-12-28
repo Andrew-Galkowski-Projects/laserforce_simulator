@@ -649,7 +649,7 @@ class TestFlexibilityStat:
         from matches.simulation.entrypoints import _SIMULATION_STATS
 
         assert "flexibility" in _SIMULATION_STATS
-        assert len(_SIMULATION_STATS) == 15
+        assert len(_SIMULATION_STATS) == 16
 
     def test_player_state_defaults_flexibility_to_50(self) -> None:
         assert _make_player_state("scout").flexibility == 50

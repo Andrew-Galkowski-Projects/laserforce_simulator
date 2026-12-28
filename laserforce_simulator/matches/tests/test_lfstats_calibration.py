@@ -354,8 +354,9 @@ def _row(position: str, games: float = 30, **overrides: object) -> dict:
 
 
 # The original x1.2 boost, so the boost tests still exercise the multiply and
-# cap now that the calibrated default is 1.0 (no bonus).
-_BOOST_1_2 = cal.ImportConstants(preferred_role_boost=1.2)
+# cap now that the calibrated default is 1.0 (no bonus). mechanical_spread 1.0 keeps
+# accuracy a plain copy of the row's (CAL-07).
+_BOOST_1_2 = cal.ImportConstants(preferred_role_boost=1.2, mechanical_spread=1.0)
 
 
 class TestPlayerData:
@@ -385,7 +386,7 @@ class TestPlayerData:
 
     def test_boost_applies_at_the_rows_own_position(self) -> None:
         row = _row("heavy", avg_accuracy=0.5)
-        raw = self._stats(row)
+        raw = self._stats(row, _BOOST_1_2)
         pd = self._build(row, "heavy", _BOOST_1_2)
         for stat in _SIMULATION_STATS:
             assert pd.stat_for_simulation(stat, "heavy") == min(
@@ -406,49 +407,47 @@ class TestPlayerData:
 
     def test_no_boost_at_another_role(self) -> None:
         row = _row("heavy", avg_accuracy=0.5)
-        raw = self._stats(row)
+        raw = self._stats(row, _BOOST_1_2)
         pd = self._build(row, "commander", _BOOST_1_2)
         for stat in _SIMULATION_STATS:
             assert pd.stat_for_simulation(stat, "commander") == raw[stat]
 
     def test_boost_follows_the_constants(self) -> None:
-        constants = cal.ImportConstants(preferred_role_boost=1.5)
+        constants = cal.ImportConstants(preferred_role_boost=1.5, mechanical_spread=1.0)
         pd = self._build(_row("heavy", avg_accuracy=0.5), "heavy", constants)
         assert pd.stat_for_simulation("accuracy", "heavy") == 75
 
     def test_constants_reach_the_formulas(self) -> None:
-        constants = cal.ImportConstants(accuracy_offset=-20, preferred_role_boost=1.0)
+        constants = cal.ImportConstants(accuracy_offset=-20, mechanical_spread=1.0)
         pd = self._build(_row("heavy", avg_accuracy=0.5), "heavy", constants)
         assert pd.stat_for_simulation("accuracy", "heavy") == 30
 
     def test_loss_row_feeds_adaptability(self) -> None:
-        # adaptability is not a sim stat, so it must not break the build;
-        # a loss row present or absent gives the same sim stats.
+        # Twice the position's MVP in losses is adaptability 75; without a loss row
+        # it is 50, and no other stat reads the loss row.
         row = _row("medic")
-        with_loss = cal.player_data(
-            "#m",
-            "Med",
-            row,
-            _row("medic"),
-            _row("medic"),
-            _row("medic"),
-            "ammo",
-            cal.DEFAULT_CONSTANTS,
-        )
-        without = cal.player_data(
-            "#m",
-            "Med",
-            row,
-            _row("medic"),
-            None,
-            _row("medic"),
-            "ammo",
-            cal.DEFAULT_CONSTANTS,
+        loss = _row("medic", avg_mvp=2 * row["avg_mvp"])
+        with_loss, without = (
+            cal.player_data(
+                "#m",
+                "Med",
+                row,
+                _row("medic"),
+                loss_row,
+                _row("medic"),
+                "ammo",
+                cal.DEFAULT_CONSTANTS,
+            )
+            for loss_row in (loss, None)
         )
         for stat in _SIMULATION_STATS:
-            assert with_loss.stat_for_simulation(stat, "ammo") == (
-                without.stat_for_simulation(stat, "ammo")
+            values = tuple(
+                p.stat_for_simulation(stat, "ammo") for p in (with_loss, without)
             )
+            if stat == "adaptability":
+                assert values == (75, 50)
+            else:
+                assert values[0] == values[1]
 
 
 class TestWithinTolerance:

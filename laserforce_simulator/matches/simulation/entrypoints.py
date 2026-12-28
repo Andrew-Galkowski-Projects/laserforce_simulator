@@ -132,6 +132,7 @@ _SIMULATION_STATS = (
     "speed",
     "positioning",
     "flexibility",  # MECH-24: the Dodge chance
+    "adaptability",  # CAL-07: part of the Skill rating
 )
 
 
@@ -139,13 +140,14 @@ def _roster_from_snapshot(side_list) -> list:
     """GEN-01: rebuild a ``list[(role, _PlayerData)]`` from a snapshot side.
 
     Each entry in ``side_list`` is a roster-snapshot dict
-    ``{"player_id", "name", "role", "stats": {<15 sim-stats>: int}}``. The
+    ``{"player_id", "name", "role", "stats": {<16 sim-stats>: int}}``. The
     snapshot already holds the boosted (post-``stat_for_simulation``) values,
     so ``_PlayerData.stat_for_simulation`` returning them verbatim re-bakes
-    IDENTICAL ``PlayerState``s — exact reproduction. The 15 ``"stats"`` keys
+    IDENTICAL ``PlayerState``s — exact reproduction. The 16 ``"stats"`` keys
     are exactly the keys ``_make_players`` reads (``_SIMULATION_STATS``), so
     no ``KeyError``. MOVE-06: a snapshot from before a stat joined
-    ``_SIMULATION_STATS`` (``positioning``; MECH-24 ``flexibility``) gets that
+    ``_SIMULATION_STATS`` (``positioning``; MECH-24 ``flexibility``; CAL-07
+    ``adaptability``) gets that
     stat's default, 50, so
     an old round still re-simulates (on today's engine, so not identically).
     """
@@ -1187,6 +1189,7 @@ class BatchSimulator:
                 speed=player_model.stat_for_simulation("speed", role),
                 positioning=player_model.stat_for_simulation("positioning", role),
                 flexibility=player_model.stat_for_simulation("flexibility", role),
+                adaptability=player_model.stat_for_simulation("adaptability", role),
                 starting_lives=resources["lives"],
                 starting_shots=resources["shots"],
                 final_lives=resources["lives"],

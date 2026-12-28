@@ -25,6 +25,8 @@ import random
 from math import exp
 from typing import TYPE_CHECKING, Callable, Optional
 
+import numpy as np
+
 if TYPE_CHECKING:
     from .map_context import MapContext
 
@@ -80,34 +82,38 @@ def score_candidates(
     if player.cell_row is None:
         return []
     start = (player.cell_row, player.cell_col)
+    cells = list(dict.fromkeys(candidates))
     if start in movement_ctx.get_adjacency():
-        distances = movement_ctx.walk_distances(start)
+        index = movement_ctx.cell_index()
+        cells = [c for c in cells if c in index]
+        walk = movement_ctx.walk_row(start)[[index[c] for c in cells]]
+        reachable = walk >= 0
+        cells = [c for c, ok in zip(cells, reachable) if ok]
+        walk = walk[reachable]
     else:
         # No movement graph at the player's cell (hand-built contexts):
         # straight-line squares, so a candidate is never dropped for it.
-        distances = {c: abs(c[0] - start[0]) + abs(c[1] - start[1]) for c in candidates}
+        walk = np.array([abs(c[0] - start[0]) + abs(c[1] - start[1]) for c in cells])
+    if not cells:
+        return []
+    coords = np.array(cells, dtype=np.int64)
     radius = movement_ctx.squares(CROWD_RADIUS_FEET)
-    marks = _teammate_marks(player, all_alive, tick)
-    scored = []
-    for cell in dict.fromkeys(candidates):
-        if cell not in distances:
-            continue
-        walk_ft = distances[cell] * movement_ctx.feet_per_square
-        crowding = sum(
-            1
-            for cells in marks
-            if any(
-                max(abs(m[0] - cell[0]), abs(m[1] - cell[1])) <= radius for m in cells
-            )
-        )
-        score = (
-            VALUE_WEIGHT * value_of(cell)
-            - DISTANCE_WEIGHT * (walk_ft / 100)
-            - CROWDING_WEIGHT * crowding
-        )
-        scored.append((score, cell))
-    scored.sort(key=lambda sc: (-sc[0], sc[1]))
-    return scored
+    crowding = np.zeros(len(cells), dtype=np.int64)
+    for marks in _teammate_marks(player, all_alive, tick):
+        near = np.zeros(len(cells), dtype=bool)
+        for mark in marks:
+            near |= np.abs(coords - mark).max(axis=1) <= radius
+        crowding += near
+    values = np.array([value_of(c) for c in cells], dtype=np.float64)
+    walk_ft = walk * float(movement_ctx.feet_per_square)
+    scores = (
+        VALUE_WEIGHT * values
+        - DISTANCE_WEIGHT * (walk_ft / 100)
+        - CROWDING_WEIGHT * crowding
+    )
+    order = np.lexsort((coords[:, 1], coords[:, 0], -scores))
+    ranked = scores.tolist()
+    return [(ranked[i], cells[i]) for i in order.tolist()]
 
 
 def draw_goal(

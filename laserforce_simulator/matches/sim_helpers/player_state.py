@@ -50,6 +50,8 @@ class PlayerState:
     positioning: int = 50
     # MECH-24: the Dodge chance, flexibility / 2 percent per Lock on the dodger.
     flexibility: int = 50
+    # CAL-07: part of the Skill rating (skill.SKILL_AREAS).
+    adaptability: int = 50
     final_missiles: int = 0
     shields: int = 1
     player_awareness: int = 50  # 0-100, from Player model

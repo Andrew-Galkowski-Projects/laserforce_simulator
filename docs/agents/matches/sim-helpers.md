@@ -210,7 +210,7 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 **10 phases** (per the seam contract):
 1. **Validity gate.** `attacker.is_active_at(tick)` (**SM5-02**: a Downed pack fires nothing); `attacker.final_shots > 0 or role == "ammo"`; `defender.final_lives > 0` and `defender.is_taggable_at(tick)` (SM5-02: no Shot at a player in the **Not-targetable window**); `follow_rule.may_tag(attacker, defender, tick)` (**MECH-10**: no Shot by a Chaser at the player they Chased). Else early return: no Shot consumed, no event, no counter. The gate sits here, not only in planning, so a queued Follow-up / Reaction, or a holder / target Downed earlier in the tick, is caught too. **MECH-21:** once the gate passes, every kind calls `combat.cancel_missile_lock(ctx, attacker, tick, "shot")`, so a trigger pull ends the shooter's own Lock with a `lock_cancelled` row before the Shot's `tag` / `miss` row. A refused Shot holds the Lock.
 2. **(Retired by MECH-23.)** The flat 50% miss on a hider (`defender.is_hiding and random.random() > 0.5`) is gone with its `miss` row: a hider is shot like anyone else and is protected only by being out of sight. A Shot at a hider draws the same RNG as one at a non-hider.
-3. **Hit roll.** `random.randint(1, 100) < clamp(int((HIT_BASE + acc - surv) * elev_mod * stamina_modifier), 10, 95)`, `HIT_BASE` = 49 (MECH-23 decisions 13 and 16; was 70 while the 50% miss on a hider supplied most misses).
+3. **Hit roll.** `random.randint(1, 100) < clamp(int((HIT_BASE + acc - surv + skill_edge) * elev_mod * stamina_modifier), 10, 95)` (CAL-07: `skill.skill_edge(attacker, defender)`, see `skill.py`), `HIT_BASE` = 49 (MECH-23 decisions 13 and 16; was 70 while the 50% miss on a hider supplied most misses).
 4. **Kind-specific counter.** FOLLOW_UP ⇒ `follow_up_shots += 1`; REACTION ⇒ `reaction_shots += 1`; INITIAL / OVERWATCH ⇒ no counter.
 5. **`final_shots` decrement** — uniform across all kinds; skipped for Ammo (behaviour change — pre-refactor the initial-tag hit/miss branches decremented even for Ammo).
 6. **Stamp `last_shot_time = tick`.**
@@ -228,6 +228,16 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 **Private helpers.** `_actor_meta` / `_target_meta` / `_build_meta` (event-metadata builders, mirror `simulation` byte-for-byte; consolidation pending in the EventLog candidate); `_kind_extras(kind, chain_depth)` (kind metadata flags); `_elimination_action(kind)` (the `elimination_action` string); `_emit_tag` / `_emit_miss` / `_emit_elimination` (event-dict appenders); `_cooldown_ticks` (an alias of `mechanics.cooldown_ticks`, the one seconds → ticks conversion shared with `plan_action` and the Overwatch gate since the CAL-02 review); `_maybe_schedule_reaction` / `_maybe_schedule_followup` (Phases 9–10).
 
 **Tests:** `matches/tests/test_shot_resolver.py` — pure-unit tests across 9 classes (`TestResolveShotInitial`, `TestResolveShotActiveGate` (SM5-02), `TestResolveShotAmmoUniformity`, `TestResolveShotHideUniformity`, `TestResolveShotFollowUp`, `TestResolveShotReaction`, `TestResolveShotOverwatch`, `TestResolveShotDownChain`, `TestResolveShotSpecialPoints`) covering every phase × every kind. RNG patched via `matches.sim_helpers.shot.random.randint` / `.random` for deterministic control. No DB required.
+
+## skill.py
+
+**CAL-07 Skill rating** ([ADR-0053](../../adr/0053-every-skill-area-counts-in-the-hit-roll.md)). Pure, Django-free.
+
+- `SKILL_AREAS`: each skill area's share and stats, from Kodama's talk (`docs/lfstats-import.md`): awareness 0.35, positioning 0.25, physical 0.15, adaptability 0.10, communication 0.10, mechanical 0.05.
+- `skill_rating(player) -> float`: the area averages weighted by those shares, 0-100. A stat the player does not carry counts as 50.
+- `skill_edge(attacker, defender) -> float`: `SKILL_WEIGHT` x the rating gap, added to the hit chance in `shot.py`. Equal ratings add nothing. No RNG.
+
+**Tests:** `matches/tests/test_skill.py`; the hit roll in `test_shot_resolver.py::TestHitBase`.
 
 ## player_state.py
 
@@ -836,8 +846,9 @@ The round report PDF (RV-03) and its chart section (RV-05). All three are pure (
 ### Domain-level accessors
 
 - `walk_distances(start, limit=None) -> dict[cell, int]` (MOVE-06) — breadth-first walking distance in squares over `adj`, within `limit` when given; shared by the Downed option and the goal draw.
+- `walk_row(start) -> np.ndarray` and `cell_index()` (CAL-07): the same distances as a read-only array over the floor cells, -1 for unreachable, kept per start. `goal_scoring.score_candidates` reads it. Every `_`-prefixed cache stays out of a pickle (`__getstate__`), so a worker's copy of the map stays small.
 - `squares(feet) -> int` (MOVE-08) — `max(1, round(feet / feet_per_square))`: every rule distance (Follow rule, Downed option) is a feet constant turned into this map's squares, so the scale holds on any grid size.
-- `los_rank(cell) -> float` (MOVE-08) — the share of the other cells whose LOS count is lower (0 = most hidden, 1 = most open); the sorted counts are cached on the context. Feeds the Downed option's Stay hidden weight.
+- `los_rank(cell) -> float` (MOVE-08) — the share of the other cells whose LOS count is lower (0 = most hidden, 1 = most open); the sorted counts and each cell's rank are cached on the context. Feeds the Downed option's Stay hidden weight.
 - `can_see(from_cell, to_cell) -> bool` — frozenset lookup in `sight_data`.
 - `cells_visible_from(cell) -> list[cell]` (MECH-07) — the cell's sight set as sorted cells (a `frozenset`'s order is PYTHONHASHSEED-randomised, so sort for serial == parallel); `[]` with no `sight_data` or no sight lines. Feeds the Medic / Ammo goal candidates.
 - `on_main_floor(cell) -> cell | None` (MECH-17) — the cell when it is on the main floor, else the main-floor cell nearest it (Manhattan, then row, then column); None with no floor. Kept per cell. `goal_scoring.enemy_base_cells` walks from it, because a base can sit in a wall or open on a cut-off pocket.

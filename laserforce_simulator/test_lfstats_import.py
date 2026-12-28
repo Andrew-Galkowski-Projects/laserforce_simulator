@@ -109,7 +109,7 @@ class TestStatsFor(TestCase):
 
     def test_values_clamp_to_0_100(self) -> None:
         stats = compute.stats_for(
-            [_row("commander", avg_mvp=-5.0, avg_accuracy=1.2)],
+            [_row("commander", avg_mvp=-5.0, avg_accuracy=2.0)],
             [],
             self.baselines,
             self.baselines,
@@ -144,6 +144,7 @@ class TestFormulasModule(TestCase):
     def test_default_constants_pin_the_calibrated_values(self) -> None:
         # LFS-01g: the Training search's pick (docs/lfstats-import.md
         # "Calibration results"). Only preferred_role_boost moved, from 1.2.
+        # CAL-07 added mechanical_spread ("Skill rating").
         from teams.lfstats_formulas import DEFAULT_CONSTANTS, ImportConstants
 
         self.assertEqual(
@@ -154,6 +155,7 @@ class TestFormulasModule(TestCase):
                 accuracy_scale=100.0,
                 survival_times_hit_weight=0.5,
                 preferred_role_boost=1.0,
+                mechanical_spread=0.25,
             ),
         )
 
@@ -209,17 +211,42 @@ class TestImportConstants(TestCase):
 
     def test_survival_times_hit_weight_1_ignores_elimination_rate(self) -> None:
         row = _row("scout", elimination_rate=1.0)
-        self.assertEqual(self._stats(row)["survival"], 25)  # mean(50, 0)
+        whole = {"mechanical_spread": 1.0}
+        self.assertEqual(self._stats(row, **whole)["survival"], 25)  # mean(50, 0)
         self.assertEqual(
-            self._stats(row, survival_times_hit_weight=1.0)["survival"], 50
+            self._stats(row, survival_times_hit_weight=1.0, **whole)["survival"], 50
         )
 
+    def test_mechanical_spread_keeps_a_share_of_the_distance_from_average(self) -> None:
+        # Accuracy 95% against a 75% field; survival 25 against a 50 field.
+        row = _row("scout", avg_accuracy=0.95, elimination_rate=1.0)
+        for share, accuracy, survival in ((1.0, 95, 25), (0.4, 83, 40), (0.0, 75, 50)):
+            stats = self._stats(row, mechanical_spread=share)
+            self.assertEqual(
+                (stats["accuracy"], stats["survival"]), (accuracy, survival)
+            )
+
+    def test_mechanical_spread_leaves_the_other_stats_alone(self) -> None:
+        row = _row("scout", avg_accuracy=0.95, avg_mvp=25.0, avg_times_hit=20.0)
+        kept, pulled = (self._stats(row, mechanical_spread=s) for s in (1.0, 0.0))
+        for stat in set(kept) - {"accuracy", "survival"}:
+            self.assertEqual(kept[stat], pulled[stat], stat)
+
     def test_one_position_row_gives_that_positions_stats(self) -> None:
+        from teams.lfstats_formulas import ImportConstants
+
         scout = _row("scout", games=30, avg_mvp=30.0, avg_accuracy=0.9)
         medic = _row("medic", games=10, avg_mvp=15.0, avg_accuracy=0.5)
-        both = compute.stats_for([scout, medic], [], self.baselines, self.baselines)
-        only_scout = compute.stats_for([scout], [], self.baselines, self.baselines)
-        only_medic = compute.stats_for([medic], [], self.baselines, self.baselines)
+        both, only_scout, only_medic = (
+            compute.stats_for(
+                rows,
+                [],
+                self.baselines,
+                self.baselines,
+                ImportConstants(mechanical_spread=1.0),
+            )
+            for rows in ([scout, medic], [scout], [medic])
+        )
         self.assertEqual(
             (only_scout["game_awareness"], only_scout["accuracy"]), (75, 90)
         )

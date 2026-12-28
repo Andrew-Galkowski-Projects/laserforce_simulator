@@ -68,6 +68,8 @@ _SNAPSHOT_STATS = {
     # MECH-24: flexibility joined _SIMULATION_STATS (the Dodge chance), so the
     # snapshot carries 15 keys; the invariant is unchanged.
     "flexibility",
+    # CAL-07: adaptability joined for the Skill rating, so 16 keys.
+    "adaptability",
 }
 
 
@@ -201,7 +203,7 @@ class TestFidelityGating:
                 assert {"player_id", "name", "role", "stats"} <= set(entry), entry
                 stats = entry["stats"]
                 assert isinstance(stats, dict)
-                # Exactly the 15 sim-stat keys, every value an int.
+                # Exactly the 16 sim-stat keys, every value an int.
                 assert set(stats) == _SNAPSHOT_STATS, set(stats) ^ _SNAPSHOT_STATS
                 for v in stats.values():
                     assert isinstance(v, int), stats
