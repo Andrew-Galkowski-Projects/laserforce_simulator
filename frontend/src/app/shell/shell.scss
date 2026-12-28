@@ -1,6 +1,10 @@
 @use '@angular/material' as mat;
 @use '../shared/alerts';
 
+header {
+  position: relative;
+}
+
 :host {
   display: flex;
   flex-direction: column;
@@ -26,6 +30,14 @@ mat-toolbar {
   font-weight: 700;
   color: var(--lf-accent);
   text-decoration: none;
+
+  // Two lines beside the Play menu, which leaves no room for one.
+  @media (max-width: 599px) {
+    width: min-content;
+    font-size: 1rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
 }
 
 // A Tools / Help item is disabled and already muted by its Soon badge; Material's 0.38 fade on
@@ -39,6 +51,20 @@ mat-toolbar {
 .shell__version.mat-mdc-menu-item[disabled] {
   opacity: 1;
   color: var(--lf-text-muted);
+}
+
+// Over the page's top edge, so it never moves the page. It waits a moment, so a quick load
+// shows nothing.
+.shell__loading {
+  position: absolute;
+  z-index: 2;
+  animation: shell-loading-in 0.1s 0.3s backwards;
+}
+
+@keyframes shell-loading-in {
+  from {
+    visibility: hidden;
+  }
 }
 
 .shell__spacer {

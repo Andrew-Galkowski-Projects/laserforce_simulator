@@ -16,10 +16,8 @@
         <p class="pb-kicker">Playback</p>
         <h1>{{ r.team_red_name }} vs {{ r.team_blue_name }}</h1>
       </div>
-      <div class="pb-actions">
-        <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
-      </div>
     </div>
+    <app-round-tabs [roundId]="r.id" />
   }
 
   <section class="pb-transport" aria-label="Playback controls">

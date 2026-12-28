@@ -4,10 +4,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton, MatIconButton } from '@angular/material/button';
 import { MatListItem, MatNavList } from '@angular/material/list';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
+import { MatProgressBar } from '@angular/material/progress-bar';
 import { MatSidenav, MatSidenavContainer, MatSidenavContent } from '@angular/material/sidenav';
 import { MatToolbar } from '@angular/material/toolbar';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { map } from 'rxjs';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { DesktopUpdate } from '../api/desktop.models';
 import { DesktopService } from '../api/desktop.service';
 import { APP_TITLE } from '../app-title';
@@ -16,12 +17,24 @@ import { HELP_TABS } from '../help/help-tabs';
 import { PlayMenu } from '../leagues/play/play-menu';
 import { ROOMY } from '../shared/breakpoints';
 import { GENERIC_ERROR_MESSAGE } from '../shared/form-errors';
+import { LoadingState } from '../shared/loading/loading-state';
 import { injectNotify } from '../shared/notify';
 import { SoonBadge } from '../shared/soon-badge/soon-badge';
 import { HELP_MENU, TOOLS_MENU } from './stub-menus';
 
 /** At this width and wider the sidebar sits beside the page; below it is a drawer (ADR-0043). */
 const WIDE = '(min-width: 768px)';
+
+/** The sidebar, in order. */
+const NAV = [
+  { label: 'Leagues', path: '/leagues' },
+  { label: 'Teams', path: '/teams' },
+  { label: 'Players', path: '/players' },
+  { label: 'Matches', path: '/matches' },
+  { label: 'Tournaments', path: '/tournaments' },
+  { label: 'Maps', path: '/maps' },
+  { label: 'Help', path: '/help' },
+] as const;
 
 /** ADR-0043 layout B: the signed-in frame (header + sidebar) around every page but `/login`. */
 @Component({
@@ -34,13 +47,13 @@ const WIDE = '(min-width: 768px)';
     MatMenuItem,
     MatMenuTrigger,
     MatNavList,
+    MatProgressBar,
     MatSidenav,
     MatSidenavContainer,
     MatSidenavContent,
     MatToolbar,
     PlayMenu,
     RouterLink,
-    RouterLinkActive,
     RouterOutlet,
     SoonBadge,
   ],
@@ -54,6 +67,21 @@ export class Shell {
   private readonly desktopApi = inject(DesktopService);
 
   protected readonly title = APP_TITLE;
+  protected readonly nav = NAV;
+  protected readonly loading = inject(LoadingState).loading;
+  private readonly router = inject(Router);
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map((event) => event.urlAfterRedirects),
+    ),
+    { initialValue: this.router.url },
+  );
+  /** The sidebar entry of the open page. Rounds have no entry: they are reached from Matches. */
+  protected readonly area = computed(() => {
+    const first = '/' + this.url().split(/[/?#]/)[1];
+    return first === '/rounds' ? '/matches' : first;
+  });
   protected readonly toolsMenu = TOOLS_MENU;
   protected readonly helpTabs = HELP_TABS;
   protected readonly helpMenu = HELP_MENU;

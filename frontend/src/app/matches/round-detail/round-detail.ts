@@ -18,7 +18,9 @@ import { highlightLabel } from '../shared/highlight-label';
 import { RecordNotFound } from '../shared/record-not-found';
 import { roleLabel } from '../shared/role-label';
 import { endedPlayback } from '../shared/round-end';
+import { playedInLink } from '../shared/played-in-link';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { sideTag } from '../shared/side-tag';
 
 type SortDir = 'asc' | 'desc';
@@ -114,7 +116,16 @@ function sortRows(rows: readonly ScoreboardRow[], state: SortState): ScoreboardR
  */
 @Component({
   selector: 'app-round-detail',
-  imports: [DatePipe, DecimalPipe, MatAnchor, MatButton, PlayerTrack, RecordNotFound, RouterLink],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    MatAnchor,
+    MatButton,
+    PlayerTrack,
+    RecordNotFound,
+    RoundTabs,
+    RouterLink,
+  ],
   templateUrl: './round-detail.html',
   styleUrl: './round-detail.scss',
 })
@@ -130,6 +141,7 @@ export class RoundDetail {
   protected readonly clock = clock;
   protected readonly roleLabel = roleLabel;
   protected readonly sideTag = sideTag;
+  protected readonly playedInLink = playedInLink;
   protected readonly specialSpent = specialSpent;
 
   /** The signed-in Account's Self-insert Player id, for the "You" badge. */

@@ -189,6 +189,15 @@ describe('Round detail (/rounds/:id)', () => {
       );
     });
 
+    it("names and links the League above a League Match's Round", async () => {
+      await open(
+        round({ match: 7, round_number: 2, played_in: { kind: 'league', id: 5, name: 'Metro' } }),
+      );
+      const league = page().querySelector('.rd-kicker a');
+      expect(text(league)).toBe('Metro');
+      expect(league?.getAttribute('href')).toBe('/leagues/5');
+    });
+
     it("links to the Round's Event log", async () => {
       await open(round());
       const events = [...page().querySelectorAll('a')].find((a) => text(a) === 'Event log');

@@ -7,7 +7,6 @@ import {
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { MatAnchor } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import {
   MatExpansionPanel,
@@ -36,6 +35,7 @@ import {
 import { highlightLabel } from '../shared/highlight-label';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { sideTag } from '../shared/side-tag';
 
 /** The seven summary cards, as the Django page shows them (`missiles` is not one). */
@@ -71,7 +71,7 @@ const clock = (ticks: number): string => tickClock(ticks, { pad: true });
     CdkVirtualForOf,
     CdkVirtualScrollViewport,
     DecimalPipe,
-    MatAnchor,
+
     MatCheckbox,
     MatExpansionPanel,
     MatExpansionPanelHeader,
@@ -80,6 +80,7 @@ const clock = (ticks: number): string => tickClock(ticks, { pad: true });
     NgTemplateOutlet,
     RecordNotFound,
     RouterLink,
+    RoundTabs,
   ],
   templateUrl: './round-events.html',
   styleUrl: './round-events.scss',

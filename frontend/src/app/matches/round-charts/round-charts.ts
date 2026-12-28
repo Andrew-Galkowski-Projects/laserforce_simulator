@@ -7,9 +7,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
-import { MatAnchor } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
-import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Side } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
@@ -17,6 +15,7 @@ import { TICKS_PER_SECOND } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
 import { roleLabel } from '../shared/role-label';
 import { loadRouteRecord } from '../shared/route-record';
+import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { sideTag } from '../shared/side-tag';
 import { readToken, resolveColor } from '../../shared/read-token';
 import { playerColors } from './chart-colors';
@@ -65,7 +64,7 @@ type SetFilter = 'sides' | 'roles' | 'players' | 'overlays';
  */
 @Component({
   selector: 'app-round-charts',
-  imports: [LineChart, MatAnchor, MatCheckbox, RecordNotFound, RouterLink],
+  imports: [LineChart, MatCheckbox, RecordNotFound, RoundTabs],
   templateUrl: './round-charts.html',
   styleUrl: './round-charts.scss',
 })

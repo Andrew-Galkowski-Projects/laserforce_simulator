@@ -135,9 +135,9 @@ describe('Round charts (/rounds/:id/charts)', () => {
     });
   });
 
-  it('links back to the Round, and to its Event log and Playback', async () => {
+  it("links to the Round's scoreboard, Event log and Playback", async () => {
     await open();
-    expect(link('Back to Round')?.getAttribute('href')).toBe('/rounds/9');
+    expect(link('Scoreboard')?.getAttribute('href')).toBe('/rounds/9');
     expect(link('Event log')?.getAttribute('href')).toBe('/rounds/9/events');
     expect(link('Playback')?.getAttribute('href')).toBe('/rounds/9/playback');
   });

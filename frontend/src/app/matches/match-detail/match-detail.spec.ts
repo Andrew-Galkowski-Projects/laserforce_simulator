@@ -63,6 +63,17 @@ describe('Match detail (/matches/:id)', () => {
     await harness.fixture.whenStable();
   });
 
+  it.each([
+    [null, '← Back to Matches', '/matches'],
+    [{ kind: 'league', id: 5, name: 'Metro' }, '← Back to Metro', '/leagues/5'],
+    [{ kind: 'tournament', id: 6, name: 'Cup' }, '← Back to Cup', '/tournaments/6'],
+  ] as const)('leads back to where the Match was played (%o)', async (played_in, label, href) => {
+    await open(matchRow({ played_in }));
+    const back = [...page().querySelectorAll('a')].find((a) => text(a).includes('Back to'));
+    expect(text(back)).toBe(label);
+    expect(back?.getAttribute('href')).toBe(href);
+  });
+
   it('shows Red vs Blue, each name in its side colour', async () => {
     await open(matchRow());
     expect(text(page().querySelector('[data-lf-side="red"]'))).toContain('Alpha');

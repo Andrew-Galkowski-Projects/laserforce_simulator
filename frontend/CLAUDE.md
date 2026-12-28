@@ -105,7 +105,7 @@ src/
                           only, no API: whats-new/new-features.ts, planned/planned-features.ts and
                           how-to/guides.ts. Also linked last in the sidebar. `/update-docs` keeps the first two current
     shell/                layout B: header (title linking to `/`, the Play menu, the Tools /
-                          Help menus: the Help menu links HELP_TABS first, then both list disabled
+                          Help menus, both only from 768px, Help being in the drawer too: the Help menu links HELP_TABS first, then both list disabled
                           Soon items from stub-menus.ts (TOOLS_MENU, HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
                           Self-insert when linked, Account (UX-03), Change password (only when
                           `has_password`, UX-03e), Sign out;
@@ -155,7 +155,8 @@ src/
                           new + confirm, AuthService.setPassword = POST accounts/me/password/set/,
                           which turns currentUser.has_password true); testing/account-loads.ts
                           (releaseAccountLoads, PROVIDERS, DISCORD_LINK; specs only)
-    shared/               cross-feature helpers: browser-location.ts (BROWSER_LOCATION: the
+    shared/               cross-feature helpers: loading/ (LoadingState + loadingInterceptor: GETs
+                          in flight, for the Shell's loading bar), browser-location.ts (BROWSER_LOCATION: the
                           page's location.assign, to leave for a provider; specs provide a
                           fake, UX-03), save-blob.ts (saveBlob: a Blob as a named
                           download; csv-import's template CSV, round-detail's Export PDF),

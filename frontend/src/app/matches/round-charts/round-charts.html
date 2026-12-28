@@ -9,12 +9,8 @@
       <p class="rc-kicker">Charts</p>
       <h1>{{ r.team_red_name }} vs {{ r.team_blue_name }}</h1>
     </div>
-    <div class="rc-actions">
-      <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'events']">Event log</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'playback']">Playback</a>
-    </div>
   </div>
+  <app-round-tabs [roundId]="r.id" />
 
   <section class="rc-filters" aria-label="Chart filters">
     <fieldset class="rc-filters__set">

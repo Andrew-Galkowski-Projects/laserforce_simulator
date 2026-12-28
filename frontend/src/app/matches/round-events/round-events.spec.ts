@@ -131,14 +131,13 @@ describe('Event log (/rounds/:id/events)', () => {
   }
 
   describe('page head', () => {
-    it('titles the page with both teams under an "Event Log" eyebrow and links back', async () => {
+    it('titles the page with both teams under an "Event Log" eyebrow and links to the scoreboard', async () => {
       await open();
       expect(text(page().querySelector('h1'))).toBe('Comets vs Vipers');
       const kicker = page().querySelector('.re-kicker');
       expect(text(kicker)).toBe('Event Log');
       expect(kicker?.nextElementSibling?.tagName).toBe('H1');
-      expect(link('Back to Round')?.getAttribute('href')).toBe('/rounds/9');
-      expect(text(link('Back to Round'))).toBe('← Back to Round');
+      expect(link('Scoreboard')?.getAttribute('href')).toBe('/rounds/9');
     });
 
     it("links to the Round's Playback", async () => {

@@ -93,7 +93,11 @@
   </section>
 
   <p class="match-detail__back">
-    <a mat-stroked-button routerLink="/matches">&larr; Back to Matches</a>
+    @if (m.played_in; as source) {
+      <a mat-stroked-button [routerLink]="playedInLink(source)">&larr; Back to {{ source.name }}</a>
+    } @else {
+      <a mat-stroked-button routerLink="/matches">&larr; Back to Matches</a>
+    }
     <a mat-stroked-button [routerLink]="['/teams', m.team_red, 'history']"
       >{{ m.team_red_name }} History</a
     >

@@ -6,6 +6,9 @@
   <div class="rd-pagehead">
     <div class="rd-pagehead__text">
       <p class="rd-kicker">
+        @if (r.played_in; as source) {
+          <a [routerLink]="playedInLink(source)">{{ source.name }}</a> &middot;
+        }
         {{ r.match === null ? 'Single Round' : 'Match Round ' + r.round_number }} –
         {{ r.date_played | date: 'MMM d, y HH:mm' }}
       </p>
@@ -34,17 +37,13 @@
           >{{ r.team_blue_name }} History</a
         >
       }
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'events']">Event log</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'playback']">Playback</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'charts']">Charts</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'momentum']">Momentum</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'missile-log']">Missile log</a>
-      <a mat-stroked-button [routerLink]="['/rounds', r.id, 'heatmap']">Heatmap</a>
       <button mat-flat-button type="button" [disabled]="exporting()" (click)="exportPdf(r.id)">
         {{ exporting() ? 'Generating...' : 'Export PDF' }}
       </button>
     </div>
   </div>
+
+  <app-round-tabs [roundId]="r.id" />
 
   @if (exportError(); as message) {
     <p class="rd-error" role="alert">{{ message }}</p>

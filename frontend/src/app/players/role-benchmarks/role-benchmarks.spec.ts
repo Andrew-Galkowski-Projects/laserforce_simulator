@@ -123,10 +123,10 @@ describe('Role Benchmarks (/players/benchmarks)', () => {
     expect(head).toEqual(['Stat', 'Mean', 'Median', 'P25', 'P75', 'P90', 'N']);
   });
 
-  it('shows each stat key with its values to 2 decimals and N', async () => {
+  it('names each stat, with its values to 2 decimals and N', async () => {
     await open();
     expect(cells('commander')).toEqual([
-      'points_scored',
+      'Points',
       '7661.90',
       '7267.00',
       '6582.13',
@@ -135,7 +135,7 @@ describe('Role Benchmarks (/players/benchmarks)', () => {
       '4',
     ]);
     expect(cells('commander', 1)).toEqual([
-      'tags_landed',
+      'Tags landed',
       '12.35',
       '7267.00',
       '6582.13',
@@ -148,7 +148,7 @@ describe('Role Benchmarks (/players/benchmarks)', () => {
 
   it('shows "—" for a value the population cannot give', async () => {
     await open(body({ roles: ['commander'], benchmarks: NO_DATA, any_data: false }));
-    expect(cells('commander')).toEqual(['points_scored', '—', '—', '—', '—', '—', '0']);
+    expect(cells('commander')).toEqual(['Points', '—', '—', '—', '—', '—', '0']);
   });
 
   describe('no data', () => {

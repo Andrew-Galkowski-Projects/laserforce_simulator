@@ -42,7 +42,7 @@
         <tbody>
           @for (r of t.rows; track r.stat) {
             <tr>
-              <td>{{ r.stat }}</td>
+              <td>{{ r.label }}</td>
               @for (v of r.values; track $index) {
                 <td>{{ v }}</td>
               }

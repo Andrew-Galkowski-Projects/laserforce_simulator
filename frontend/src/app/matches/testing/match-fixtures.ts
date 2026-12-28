@@ -98,6 +98,7 @@ export function roundDetail(overrides: Partial<GameRound> = {}): GameRound {
     player_states: [],
     scoreboard: emptyScoreboard(),
     highlights: [],
+    played_in: null,
     ...overrides,
   };
 }

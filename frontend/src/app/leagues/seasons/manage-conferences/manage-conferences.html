@@ -57,8 +57,8 @@
               (idsChange)="setRotation(row.key, $event)"
             />
             <p class="conference-row__help">
-              Author-ordered rotation for this conference, used when Map mode is "Rotate by
-              Conference". A Round's map is <code>rotation[matchday % len(rotation)]</code>.
+              Used when Map mode is "Rotate by Conference". Each matchday plays on this conference's
+              next map in this order, starting over after the last one.
               @if (s.map_mode === 'rotate_by_conference') {
                 <span class="conference-row__required"
                   ><strong>Required:</strong> this Season's map mode needs at least 1 map per

@@ -16,6 +16,7 @@ import { releasePlayersLoads } from '../players/testing/players-loads';
 import { releaseTeamsLoads } from '../teams/testing/teams-loads';
 import { releaseTournamentsLoads } from '../tournaments/testing/tournaments-loads';
 import { routes } from '../app.routes';
+import { LoadingState } from '../shared/loading/loading-state';
 import { authInterceptor } from '../auth/auth.interceptor';
 
 const BASE = environment.apiBaseUrl;
@@ -572,6 +573,35 @@ describe('App shell (layout B)', () => {
     const links = [...(sidenav()?.querySelectorAll('a') ?? [])];
     expect(links.at(-1)?.getAttribute('href')).toBe('/help');
     expect(links.at(-1)?.classList).toContain('shell__link--active');
+  });
+
+  it.each([
+    ['/teams/new', 'Teams'],
+    ['/rounds/import', 'Matches'],
+    ['/', null],
+  ])('marks the open area in the sidebar on %s (%s)', async (url, label) => {
+    await open(url);
+    const current = [...(sidenav()?.querySelectorAll('[aria-current="page"]') ?? [])];
+    expect(current.map((a) => a.textContent?.trim())).toEqual(label ? [label] : []);
+  });
+
+  it('leaves Tools and Help out of a narrow header, with Help still in the drawer', async () => {
+    await open('/teams', 390);
+    expect(button('Tools')).toBeUndefined();
+    expect(button('Help')).toBeUndefined();
+    expect(sidenav()?.querySelector('a[href="/help"]')).toBeTruthy();
+  });
+
+  it('shows a loading bar while a page is being read', async () => {
+    await open('/account/password');
+    const bar = () => header()?.querySelector('mat-progress-bar') ?? null;
+    expect(bar()).toBeNull();
+    TestBed.inject(LoadingState).started();
+    await harness.fixture.whenStable();
+    expect(bar()?.getAttribute('aria-label')).toBe('Loading');
+    TestBed.inject(LoadingState).ended();
+    await harness.fixture.whenStable();
+    expect(bar()).toBeNull();
   });
 
   it('shows no Play menu off League URLs', async () => {

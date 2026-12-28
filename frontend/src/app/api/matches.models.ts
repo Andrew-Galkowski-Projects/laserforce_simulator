@@ -5,9 +5,15 @@ import { ListParams } from './api-client';
 /** `Match.MATCH_TYPES` keys. */
 export type MatchType = 'tournament' | 'friendly';
 
+/** What a Match was played for; League playoffs count as the League. */
+export interface PlayedIn {
+  kind: 'league' | 'tournament';
+  id: number;
+  name: string;
+}
+
 /**
- * `MatchSerializer` (`fields = "__all__"` plus `round_ids`): every list row,
- * `GET matches/{id}/` and the create response. Foreign keys are ids.
+ * `MatchSerializer` (`fields = "__all__"` plus `round_ids`): every list row. Foreign keys are ids.
  * `*_eliminated_at` is a tick; 1801 means the team survived.
  */
 export interface Match {
@@ -48,6 +54,8 @@ export interface Match {
   conference: number | null;
   /** The Account id; null for an Unmanaged row. */
   manager: number | null;
+  /** Detail and create only: null for a Match set up on its own. */
+  played_in?: PlayedIn | null;
 }
 
 /**
