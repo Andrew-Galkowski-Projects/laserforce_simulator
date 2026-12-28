@@ -99,8 +99,8 @@ src/
                           maps/maps.routes.ts, 'tournaments' -> lazy
                           tournaments/tournaments.routes.ts, 'leagues' -> lazy
                           leagues/leagues.routes.ts | '**' -> ''
-    landing/              ANG-06-20, `/` and HOME_URL: the three mode cards and an In Progress
-                          card per active League (hidden when none), load error + Retry
+    landing/              ANG-06-20, `/` and HOME_URL: a Continue card per active League
+                          (hidden when none), then six start cards (STARTS); load error + Retry
     help/                 /help (HELP_ROUTES): the What's new, To-do and How to tabs (HELP_TABS). Text
                           only, no API: whats-new/new-features.ts, planned/planned-features.ts and
                           how-to/guides.ts. Also linked last in the sidebar. `/update-docs` keeps the first two current
@@ -306,8 +306,8 @@ src/
                           (league-create-advanced: every CreateLeagueForm field; phase-composer/
                           over the pure phase-wire.ts, map-rotation-composer/; maps from
                           ?simulation_ready=true), /leagues/:id (league-layout: LeagueLayout,
-                          the League nav beside a <router-outlet>, a "League menu" toggle below
-                          768px) with children '' (league-dashboard), history (league-history)
+                          a <router-outlet>; its League nav replaces the Shell's sidebar menu
+                          through shared/sidebar-menu.ts) with children '' (league-dashboard), history (league-history)
                           and new-team (league-new-team); ANG-06-15 adds stats/league-leaders,
                           stats/player-stats, stats/player-ratings, stats/team-stats,
                           stats/statistical-feats, stats/game-log, power-rankings and playoffs

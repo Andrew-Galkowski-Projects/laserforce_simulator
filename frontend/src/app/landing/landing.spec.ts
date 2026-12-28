@@ -60,8 +60,9 @@ describe('Landing (/, spec #460)', () => {
     await harness.fixture.whenStable();
   }
 
-  const modeCard = (id: string): HTMLElement | null =>
-    page().querySelector<HTMLElement>(`#mode-card-${id}`);
+  const startCards = (): HTMLElement[] => [
+    ...page().querySelectorAll<HTMLElement>('#start .landing__card'),
+  ];
   const inProgress = (): HTMLElement | null => page().querySelector('#in-progress-leagues');
   const leagueCards = (): HTMLElement[] => [
     ...(inProgress()?.querySelectorAll<HTMLElement>('.landing__league') ?? []),
@@ -75,28 +76,27 @@ describe('Landing (/, spec #460)', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Laserforce Simulator');
   });
 
-  it('links the Sandbox and League mode cards, with the template text', async () => {
+  it('links a card to each thing there is to start', async () => {
     await open([]);
-    const sandbox = modeCard('sandbox');
-    expect(sandbox?.tagName).toBe('A');
-    expect(sandbox?.getAttribute('href')).toBe('/teams');
-    expect(text(sandbox)).toBe('Sandbox Quick one-off matches with custom teams.');
-    const leagueCard = modeCard('league');
-    expect(leagueCard?.tagName).toBe('A');
-    expect(leagueCard?.getAttribute('href')).toBe('/leagues');
-    expect(text(leagueCard)).toBe(
-      'Single-player League Run a multi-Season campaign against the CPU.',
-    );
+    expect(startCards().map((c) => [text(c.querySelector('h3')), c.getAttribute('href')])).toEqual([
+      ['Play a Match', '/matches/new'],
+      ['Start a League', '/leagues/new'],
+      ['Run a Tournament', '/tournaments/new'],
+      ['Batch Simulate', '/matches/batch'],
+      ['Import a real game', '/rounds/import'],
+      ['Make teams', '/teams'],
+    ]);
   });
 
-  it('shows Multiplayer as a disabled card with a Coming soon badge, not a link', async () => {
-    await open([]);
-    const multi = modeCard('multiplayer');
-    expect(multi).not.toBeNull();
-    expect(multi?.tagName).not.toBe('A');
-    expect(multi?.querySelector('a')).toBeNull();
-    expect(multi?.getAttribute('aria-disabled')).toBe('true');
-    expect(text(multi)).toBe('Multiplayer Coming soon Play against other humans online.');
+  it('puts the Leagues to continue above the start cards, which wait for them', async () => {
+    await harness.navigateByUrl('/');
+    expect(startCards()).toEqual([]);
+    activeRequest().flush(pageEnvelope([league({ id: 5 })], { page_size: 100 }));
+    await harness.fixture.whenStable();
+    expect([...page().querySelectorAll('h2')].map((h) => text(h))).toEqual([
+      'Continue',
+      'Start something',
+    ]);
   });
 
   it('reads every active League, 100 a page, following total_pages', async () => {
@@ -116,12 +116,12 @@ describe('Landing (/, spec #460)', () => {
     ]);
   });
 
-  it('shows one In Progress card per active League, linking to its dashboard', async () => {
+  it('shows one Continue card per active League, linking to its dashboard', async () => {
     await open([
       league({ id: 7, name: 'Metro League', active_season: { id: 11, name: 'Season 2' } }),
       league({ id: 3, name: 'Old Town', active_season: null }),
     ]);
-    expect(text(inProgress()?.querySelector('h2'))).toBe('In Progress');
+    expect(text(inProgress()?.querySelector('h2'))).toBe('Continue');
     const [metro, old] = leagueCards();
     expect(metro.tagName).toBe('A');
     expect(metro.getAttribute('href')).toBe('/leagues/7');
@@ -131,14 +131,14 @@ describe('Landing (/, spec #460)', () => {
     expect(metro.querySelector('.league-state')?.getAttribute('data-state')).toBe('active');
   });
 
-  it('hides the In Progress section when there is no active League', async () => {
+  it('hides the Continue section when there is no active League', async () => {
     await open([]);
     expect(inProgress()).toBeNull();
-    expect(page().textContent).not.toContain('In Progress');
+    expect(page().textContent).not.toContain('Continue');
     expect(errorBox()).toBeNull();
   });
 
-  it('shows the load error with Retry, keeps the mode cards, and Retry clears the error', async () => {
+  it('shows the load error with Retry, keeps the start cards, and Retry clears the error', async () => {
     await harness.navigateByUrl('/');
     activeRequest().flush(
       { errors: [{ code: 'server_error', message: 'Boom.', field: null }], meta: {} },
@@ -147,7 +147,7 @@ describe('Landing (/, spec #460)', () => {
     await harness.fixture.whenStable();
     expect(text(errorBox())).toBe('Boom. Retry');
     expect(inProgress()).toBeNull();
-    expect(modeCard('sandbox')).not.toBeNull();
+    expect(startCards()).toHaveLength(6);
 
     errorBox()?.querySelector('button')?.click();
     await harness.fixture.whenStable();

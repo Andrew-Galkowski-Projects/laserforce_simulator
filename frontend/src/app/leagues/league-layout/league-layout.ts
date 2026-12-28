@@ -1,6 +1,13 @@
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  DestroyRef,
+  TemplateRef,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton } from '@angular/material/button';
 import {
   ActivatedRoute,
@@ -9,7 +16,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { Subject, combineLatest, map, skip, startWith, switchMap, tap } from 'rxjs';
+import { Subject, combineLatest, skip, startWith, switchMap, tap } from 'rxjs';
 import { LeagueNav } from '../../api/leagues.models';
 import { LeaguesService } from '../../api/leagues.service';
 import { notFoundOrError } from '../../shared/not-found-or-error';
@@ -20,12 +27,10 @@ import {
   LeagueNavSection,
 } from '../league-nav';
 import { PlayRun, keepsOnPlayChange } from '../play/play-run';
+import { SidebarMenu } from '../../shared/sidebar-menu';
 import { SoonBadge } from '../../shared/soon-badge/soon-badge';
 import { LeagueContext } from '../stats-shared/league-context';
 import { WatchState } from '../watch/watch-state';
-
-/** At this width and wider the League nav is a column beside the page (as the Shell's). */
-const WIDE = '(min-width: 768px)';
 
 /** One nav group: its heading (null for the top entry) and entries. */
 interface NavGroup {
@@ -48,9 +53,9 @@ const GROUPS: readonly NavGroup[] = LEAGUE_NAV_ENTRIES.reduce<NavGroup[]>((group
 }, []);
 
 /**
- * `/leagues/:id/...` (spec #409 F4): loads the League's nav and shows it beside the routed
- * screen; below 768px it collapses behind a "League menu" toggle. A 404 shows not-found and any
- * other failure the error box with Retry, both in place of the screen.
+ * `/leagues/:id/...` (spec #409 F4): loads the League's nav and puts it in the Shell's sidebar, in
+ * place of the main menu, around the routed screen. A 404 shows not-found and any other failure
+ * the error box with Retry, both in place of the screen.
  */
 @Component({
   selector: 'app-league-layout',
@@ -67,14 +72,8 @@ export class LeagueLayout {
   protected readonly notFound = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly groups = GROUPS;
-  /** Below 768px: whether the "League menu" toggle has the nav open. */
-  protected readonly menuOpen = signal(false);
-  protected readonly wide = toSignal(
-    inject(BreakpointObserver)
-      .observe(WIDE)
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
-  );
+  protected readonly sidebar = inject(SidebarMenu);
+  private readonly menu = viewChild.required<TemplateRef<unknown>>('menu');
 
   /**
    * Bumped on each `PlayRun.screenStale` tick, unless the open screen is marked
@@ -89,6 +88,11 @@ export class LeagueLayout {
     const leagues = inject(LeaguesService);
     const run = inject(PlayRun);
     const router = inject(Router);
+    // A League that did not load has no menu: the main one stays.
+    effect(() => {
+      this.sidebar.template.set(this.notFound() || this.loadError() ? null : this.menu());
+    });
+    inject(DestroyRef).onDestroy(() => this.sidebar.template.set(null));
     // Spec #454 "Reload on change": after a play action or a finished run the nav loads again,
     // and a stale open screen too (Django's `window.location.reload()`). A screen the action
     // just landed on is not stale: the router created it. The first value is not a change.
@@ -121,9 +125,5 @@ export class LeagueLayout {
 
   protected retry(): void {
     this.reloads.next();
-  }
-
-  protected toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
   }
 }

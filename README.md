@@ -183,10 +183,10 @@ to start), and
 The UI is an Angular 22 single-page app in [`frontend/`](frontend/) (see
 [ADR-0042](docs/adr/0042-angular-frontend-stack.md)). It has a sign-in page, invite-only
 registration (`/register?invite=<code>`, signed in straight away) and Change password, a landing page
-at `/` where sign-in lands (Sandbox, Single-player League and a greyed Multiplayer "Coming soon" card,
-plus an In Progress card per active League), an app shell (a header whose title links home, with Tools
+at `/` where sign-in lands (a Continue card per active League, then a card for each thing to
+start: a Match, a League, a Tournament, a batch, an import, teams), an app shell (a header whose title links home, with Tools
 and Help menus of not-yet-built items marked "Soon", and an account menu — My player and Unlink Self-insert when linked, Change password, Sign out — and a
-Leagues / Teams / Players / Matches / Tournaments / Maps sidebar that becomes a drawer on small screens), the Teams
+Leagues / Teams / Players / Matches / Tournaments / Maps sidebar that becomes a drawer on small screens and shows the League menu inside a League), the Teams
 screens: list, detail (with Remove player), Create, Edit and Assign Slots, plus Add Player and Edit
 Player (the 19 Stats with a live Overall rating), the Players screens: the sortable, paged Players
 list, player detail (the profile and colour-tiered Stat bars, Delete, and "This is me" to link your
@@ -323,7 +323,7 @@ The SPA's screens (served at `/` by Django in the Docker image, or at http://loc
 | `/login` | Sign in (email + password) |
 | `/register?invite=<code>` | Create an account (invite-only) |
 | `/account/password` | Change your password (no reset flow — use `manage.py changepassword`) |
-| `/` | Mode-picker landing (Sandbox / Single-player League / Multiplayer — Coming soon) + in-progress Leagues |
+| `/` | Home: Leagues to continue, then a card for each thing to start |
 | `/teams` | Team & player management |
 | `/leagues` | Single-player League list (active + archived) |
 | `/leagues/<id>/seasons/<id>/awards` | Season-end awards (Most Points, K/D by role, Best Medic, Most Efficient Nuke, Best Accuracy, Season MVP, Finals MVP) |

@@ -217,8 +217,9 @@ Shell sidenav lists **Leagues** first):
   (`phase-composer/`) builds `phases` through the pure `phase-wire.ts` (table-tested);
   `map-rotation-composer/` joins
   ordered ids into `map_rotation`. Map pool and rotation read `/api/maps/?simulation_ready=true`.
-- `/leagues/:id` — `LeagueLayout` (loads `nav(id)`; the League nav is a column from 768px and
-  collapses behind a "League menu" toggle below; 404 / load error via `notFoundOrError`) with
+- `/leagues/:id` — `LeagueLayout` (loads `nav(id)`; the League nav takes the main menu's
+  place in the Shell's sidebar, or its drawer below 768px, through `SidebarMenu` in
+  `shared/sidebar-menu.ts`, with an "All Leagues" link on top; on a 404 / load error the main menu stays; 404 / load error via `notFoundOrError`) with
   children `''` (`league-dashboard`), `history` (`league-history`) and `new-team`
   (`league-new-team`).
 

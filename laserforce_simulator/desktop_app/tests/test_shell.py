@@ -213,7 +213,7 @@ def _fake_webview(
 def test_run_window_allows_downloads_before_it_starts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    webview = _fake_webview(monkeypatch, FakeWindow(["Sandbox"]))
+    webview = _fake_webview(monkeypatch, FakeWindow(["Play a Match"]))
 
     shell.run_window("http://127.0.0.1:1234/login")
 
@@ -224,7 +224,7 @@ def test_run_window_allows_downloads_before_it_starts(
 def test_run_window_opens_the_titled_window_at_1280_by_800(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    webview = _fake_webview(monkeypatch, FakeWindow(["Sandbox"]))
+    webview = _fake_webview(monkeypatch, FakeWindow(["Play a Match"]))
 
     shell.run_window("http://127.0.0.1:1234/login")
 
@@ -244,7 +244,11 @@ def test_the_selftest_reports_ok_once_the_landing_page_shows(
     fast_selftest: None,
 ) -> None:
     window = FakeWindow(
-        [RuntimeError("document.body is null"), "Loading", "Pick a Sandbox league"]
+        [
+            RuntimeError("document.body is null"),
+            "Loading",
+            "Start something: Play a Match",
+        ]
     )
     _fake_webview(monkeypatch, window)
 
@@ -285,7 +289,7 @@ def test_an_immediate_init_failure_raises_at_once_and_closes_the_window(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(shell, "WINDOW_START_TIMEOUT_S", 5.0)
-    window = FakeWindow(["Sandbox"])
+    window = FakeWindow(["Play a Match"])
     _fake_webview(monkeypatch, window, start_as=INIT_ERROR)
     started = time.monotonic()
 
@@ -301,7 +305,7 @@ def test_a_window_that_never_loads_raises_at_the_timeout_and_closes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(shell, "WINDOW_START_TIMEOUT_S", 0.2)
-    window = FakeWindow(["Sandbox"])
+    window = FakeWindow(["Play a Match"])
     _fake_webview(monkeypatch, window, start_as="hang")
     # A load long after the timeout, so a watch with no timeout fails this
     # test instead of hanging it.
@@ -323,7 +327,7 @@ def test_closing_the_window_before_it_loads_ends_the_watch_at_once(
     # (webview/__init__.py), so a watch that outlives the window keeps the
     # process, and its instance lock, alive until the start timeout.
     monkeypatch.setattr(shell, "WINDOW_START_TIMEOUT_S", 5.0)
-    window = FakeWindow(["Sandbox"])
+    window = FakeWindow(["Play a Match"])
     _fake_webview(monkeypatch, window, start_as="hang")
     threading.Timer(0.1, window.events.closed.set).start()
     started = time.monotonic()
@@ -338,7 +342,7 @@ def test_an_unrelated_pywebview_error_is_not_a_failed_start(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(shell, "WINDOW_START_TIMEOUT_S", 5.0)
-    window = FakeWindow(["Sandbox"])
+    window = FakeWindow(["Play a Match"])
     webview = _fake_webview(monkeypatch, window, start_as="hang")
 
     def start(func: Callable[..., None] | None = None, args: Any = None) -> None:
@@ -360,11 +364,11 @@ def test_the_pywebview_handler_is_removed_after_the_window(
 ) -> None:
     monkeypatch.setattr(shell, "WINDOW_START_TIMEOUT_S", 0.2)
     before = list(logging.getLogger("pywebview").handlers)
-    _fake_webview(monkeypatch, FakeWindow(["Sandbox"]))
+    _fake_webview(monkeypatch, FakeWindow(["Play a Match"]))
     shell.run_window("http://127.0.0.1:1234/login")
     assert logging.getLogger("pywebview").handlers == before
 
-    _fake_webview(monkeypatch, FakeWindow(["Sandbox"]), start_as=INIT_ERROR)
+    _fake_webview(monkeypatch, FakeWindow(["Play a Match"]), start_as=INIT_ERROR)
     with pytest.raises(shell.WindowStartFailed):
         shell.run_window("http://127.0.0.1:1234/login")
     assert logging.getLogger("pywebview").handlers == before
@@ -385,3 +389,10 @@ def test_installed_pywebview_still_logs_the_init_failure_we_detect() -> None:
 
     assert f"'{shell.INIT_FAILED_PREFIX} with exception:" in source
     assert "logging.getLogger('pywebview')" in source
+
+
+def test_the_landing_page_still_has_the_text_the_selftest_waits_for() -> None:
+    """The frozen-build smoke test fails when Home drops this text."""
+    repo = Path(__file__).resolve().parents[3]
+    landing = repo / "frontend" / "src" / "app" / "landing" / "landing.ts"
+    assert f"title: '{shell.LANDING_TEXT}'" in landing.read_text(encoding="utf-8")

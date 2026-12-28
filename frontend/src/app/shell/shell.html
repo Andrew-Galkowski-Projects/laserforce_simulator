@@ -86,18 +86,22 @@
 </mat-menu>
 <mat-sidenav-container class="shell__body">
   <mat-sidenav #sidenav [mode]="wide() ? 'side' : 'over'" [opened]="wide()" class="shell__nav">
-    <mat-nav-list>
-      @for (entry of nav; track entry.path) {
-        <a
-          mat-list-item
-          [routerLink]="entry.path"
-          [class.shell__link--active]="entry.path === area()"
-          [activated]="entry.path === area()"
-          (click)="wide() || sidenav.close()"
-          >{{ entry.label }}</a
-        >
-      }
-    </mat-nav-list>
+    @if (sidebar.template(); as menu) {
+      <ng-container [ngTemplateOutlet]="menu" />
+    } @else {
+      <mat-nav-list>
+        @for (entry of nav; track entry.path) {
+          <a
+            mat-list-item
+            [routerLink]="entry.path"
+            [class.shell__link--active]="entry.path === area()"
+            [activated]="entry.path === area()"
+            (click)="wide() || sidenav.close()"
+            >{{ entry.label }}</a
+          >
+        }
+      </mat-nav-list>
+    }
   </mat-sidenav>
   <mat-sidenav-content>
     <main class="shell__main">

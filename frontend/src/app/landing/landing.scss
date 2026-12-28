@@ -12,16 +12,21 @@ h1 {
   font-family: var(--lf-font-heading);
 }
 
-#in-progress-leagues > h2 {
-  margin: 2rem 0 0.75rem;
+section > h2 {
+  margin: 0 0 0.75rem;
   font-family: var(--lf-font-heading);
   font-size: 1.15rem;
 }
 
-// Equal tiles share their rows (CODING_STANDARDS): three fit one row in the ~1010px page area.
+section + section {
+  margin-top: 2rem;
+}
+
+// Equal tiles share their rows (CODING_STANDARDS): three fit one row in the ~1010px page area, so
+// the six start cards make two rows.
 .landing__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
   gap: 1rem;
 }
 
@@ -42,11 +47,6 @@ a.landing__card:focus-visible {
   border-color: var(--lf-accent);
 }
 
-.landing__card--off {
-  color: var(--lf-text-muted);
-  cursor: default;
-}
-
 .landing__card-title {
   margin: 0;
   font-family: var(--lf-font-heading);
@@ -56,13 +56,6 @@ a.landing__card:focus-visible {
 .landing__card-text {
   margin: 0;
   color: var(--lf-text-muted);
-}
-
-// The disabled card says so in text, not colour alone (CODING_STANDARDS).
-.landing__soon {
-  @include badges.soon;
-
-  margin-left: 0.25rem;
 }
 
 .league-state {
@@ -78,5 +71,5 @@ a.landing__card:focus-visible {
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
-  margin-top: 1.5rem;
+  margin-bottom: 1.5rem;
 }

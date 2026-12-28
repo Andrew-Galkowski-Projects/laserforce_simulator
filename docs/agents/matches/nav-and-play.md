@@ -75,15 +75,15 @@ Spec #460, ticket #461. Ports the Django landing page and Tools / Help menus. Fr
 - **Landing** (`frontend/src/app/landing/`, `Landing`) is the Shell's `''` child, titled
   `APP_TITLE`. Its h1 is `Laserforce Simulator`, matching the toolbar and the tab rather than
   Django's "Laserforce Manager".
-  - Mode cards: Sandbox (`#mode-card-sandbox`, links to `/teams`), Single-player League
-    (`#mode-card-league`, links to `/leagues`), and Multiplayer (`#mode-card-multiplayer`, a
-    `<div aria-disabled="true">` with a "Coming soon" badge, never a link).
-  - In Progress (`#in-progress-leagues`) shows one card per League from `GET /api/leagues/?state=active`
+  - Continue (`#in-progress-leagues`) shows one card per League from `GET /api/leagues/?state=active`
     (`listAll`, newest first, scoped by `owned_queryset`). Each card has the name, `Season: <name>` or
     `No active season`, and the `league-state` badge, and links to `/leagues/:id`. The section is
     hidden when the list is empty.
-  - A failed load shows `apiMessage(error, GENERIC_ERROR_MESSAGE)` and Retry. The mode cards still
-    render.
+  - Start something (`#start`) has six cards (`STARTS`), each opening the page that does it: Play a
+    Match, Start a League, Run a Tournament, Batch Simulate, Import a real game, Make teams. They
+    replaced the Sandbox / Single-player League / Multiplayer mode cards. They render once the
+    Leagues have loaded or failed, so they do not move under the pointer.
+  - A failed load shows `apiMessage(error, GENERIC_ERROR_MESSAGE)` and Retry above the start cards.
 - **`HOME_URL` is `/`** (`auth/auth.guard.ts`). Sign-in, register, a signed-in visit to
   `/login` or `/register`, and the `'**'` redirect all land on the landing page. An anonymous `/`
   goes to `/login?returnUrl=%2F`.

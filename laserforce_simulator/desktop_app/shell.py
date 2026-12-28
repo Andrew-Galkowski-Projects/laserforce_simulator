@@ -17,8 +17,8 @@ from typing import Any, Literal
 WINDOW_TITLE = "Laserforce Simulator"
 
 # ``--selftest-window``: the landing card's text
-# (``frontend/src/app/landing/landing.html``), polled every 0.5 s for 60 s.
-LANDING_TEXT = "Sandbox"
+# (``frontend/src/app/landing/landing.ts``), polled every 0.5 s for 60 s.
+LANDING_TEXT = "Play a Match"
 SELFTEST_POLL_S = 0.5
 SELFTEST_LIMIT_S = 60.0
 # The ``LF_WINDOW_OK`` figure counts from here: the launcher imports this
