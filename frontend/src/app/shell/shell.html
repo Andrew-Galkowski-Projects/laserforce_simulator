@@ -56,6 +56,9 @@
       {{ title }} {{ user()?.desktop_version }}
     </button>
   }
+  @for (tab of helpTabs; track tab.path) {
+    <a mat-menu-item [routerLink]="['/help', tab.path]">{{ tab.label }}</a>
+  }
   @for (label of helpMenu; track label) {
     <button mat-menu-item type="button" class="shell__soon-item" disabled>
       <app-soon-badge [label]="label" />
@@ -119,6 +122,13 @@
         routerLinkActive="shell__link--active"
         (click)="wide() || nav.close()"
         >Maps</a
+      >
+      <a
+        mat-list-item
+        routerLink="/help"
+        routerLinkActive="shell__link--active"
+        (click)="wide() || nav.close()"
+        >Help</a
       >
     </mat-nav-list>
   </mat-sidenav>

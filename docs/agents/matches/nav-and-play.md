@@ -88,8 +88,9 @@ Spec #460, ticket #461. Ports the Django landing page and Tools / Help menus. Fr
   `/login` or `/register`, and the `'**'` redirect all land on the landing page. An anonymous `/`
   goes to `/login?returnUrl=%2F`.
 - **Shell.** The title is an `<a routerLink="/">`. Tools then Help sit after the Play menu, on
-  every URL. Their items come from `shell/stub-menus.ts` (`TOOLS_MENU`, `HELP_MENU`, in Django's
-  order). Each item is a disabled `mat-menu-item` holding `app-soon-badge`, never a link
+  every URL. Help opens with links to the three `/help` pages (`HELP_TABS`, `help/help-tabs.ts`),
+  which replaced its Overview and Changes stubs; the sidebar ends with a Help link to the same pages. The other items come from `shell/stub-menus.ts`
+  (`TOOLS_MENU`, `HELP_MENU`, in Django's order). Each of those is a disabled `mat-menu-item` holding `app-soon-badge`, never a link
   (spec #409 I1). `.shell__soon-item` drops Material's 0.38 disabled fade, so the items read like
   the League nav's Soon entries.
 - **No shared "Coming soon" route** (owner, grill 2026-10-31). The four League Soon entries

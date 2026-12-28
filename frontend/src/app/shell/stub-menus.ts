@@ -1,5 +1,6 @@
-// The Shell's Tools / Help menus (spec #460), in `_partials/topnav_tools_help.html` order. None is
-// built yet, so each item is a disabled Soon entry, never a link (spec #409 I1).
+// The Shell's Tools / Help menu items that are not built yet (spec #460), in
+// `_partials/topnav_tools_help.html` order: each is a disabled Soon entry, never a link (spec #409
+// I1). The Help menu's live items are HELP_TABS (`help/help-tabs.ts`).
 
 export const TOOLS_MENU: readonly string[] = [
   'Achievements',
@@ -9,8 +10,6 @@ export const TOOLS_MENU: readonly string[] = [
 ];
 
 export const HELP_MENU: readonly string[] = [
-  'Overview',
-  'Changes',
   'Custom Rosters',
   'Debugging',
   'LOL GM Forums',

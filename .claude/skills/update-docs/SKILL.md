@@ -85,6 +85,18 @@ Update only these sections if the changes warrant it:
 
 Do not rewrite the introduction or architecture overview unless they are factually wrong.
 
+## Step 4b — Update the in-app Help pages
+
+`/help` in the SPA has three pages whose text lives in `frontend/src/app/help/`. For a change people
+using the app would notice:
+- **What's new:** add an entry at the top of `whats-new/new-features.ts`, in plain words (no task IDs).
+- **To-do:** remove the entry in `planned/planned-features.ts` whose `plan` names the shipped task, or
+  drop that ID from it when other tasks remain.
+- **How to:** correct any line in `how-to/guides.ts` the change made wrong (role numbers, points, menu
+  and button names).
+
+Skip it for refactors, CI, tests and calibration nobody would notice.
+
 ## Step 5 — Resolve forward references
 
 Docs written before the task promise its arrival ("stays 403 until ANG-03",

@@ -1,0 +1,40 @@
+@use '../help';
+
+@include help.page;
+
+.intro {
+  @include help.intro;
+}
+
+.links {
+  @include help.links;
+}
+
+.day {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--lf-border);
+}
+
+.day h2 {
+  color: var(--lf-text-muted);
+  font-size: 0.95rem;
+}
+
+.day__features {
+  display: grid;
+  gap: 1.25rem;
+}
+
+article {
+  display: grid;
+  gap: 0.25rem;
+}
+
+// Dates beside their features once both fit.
+@media (min-width: 900px) {
+  .day {
+    grid-template-columns: 12rem 1fr;
+  }
+}

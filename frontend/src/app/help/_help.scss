@@ -1,0 +1,40 @@
+// Shared by the three Help pages (ADR-0043 layout B): `--lf-*` tokens only.
+@mixin page {
+  :host {
+    display: block;
+    line-height: 1.55;
+  }
+
+  h2,
+  h3 {
+    margin: 0;
+    font-family: var(--lf-font-heading);
+  }
+
+  h2 {
+    font-size: 1.15rem;
+  }
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    color: var(--lf-accent);
+  }
+}
+
+@mixin intro {
+  margin-bottom: 1.5rem;
+  color: var(--lf-text-muted);
+}
+
+@mixin links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}

@@ -1,0 +1,64 @@
+@use '../help';
+
+@include help.page;
+
+.intro {
+  @include help.intro;
+}
+
+.links {
+  @include help.links;
+}
+
+details {
+  border-top: 1px solid var(--lf-border);
+}
+
+summary {
+  padding: 0.9rem 0;
+  cursor: pointer;
+}
+
+summary h2 {
+  display: inline;
+}
+
+.guide {
+  display: grid;
+  gap: 1rem;
+  padding: 0.25rem 0 1.5rem;
+}
+
+ol,
+ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid var(--lf-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+td:not(:last-child) {
+  white-space: nowrap;
+}
+
+// The last column holds a sentence: it keeps room, so the table scrolls on a phone.
+td:last-child {
+  min-width: 16rem;
+}

@@ -101,9 +101,12 @@ src/
                           leagues/leagues.routes.ts | '**' -> ''
     landing/              ANG-06-20, `/` and HOME_URL: the three mode cards and an In Progress
                           card per active League (hidden when none), load error + Retry
+    help/                 /help (HELP_ROUTES): the What's new, To-do and How to tabs (HELP_TABS). Text
+                          only, no API: whats-new/new-features.ts, planned/planned-features.ts and
+                          how-to/guides.ts. Also linked last in the sidebar. `/update-docs` keeps the first two current
     shell/                layout B: header (title linking to `/`, the Play menu, the Tools /
-                          Help menus of disabled Soon items from stub-menus.ts (TOOLS_MENU,
-                          HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
+                          Help menus: the Help menu links HELP_TABS first, then both list disabled
+                          Soon items from stub-menus.ts (TOOLS_MENU, HELP_MENU, ANG-06-20), the "Account" menu: My player / Unlink
                           Self-insert when linked, Account (UX-03), Change password (only when
                           `has_password`, UX-03e), Sign out;
                           the Username, else the email (UX-03; the button's title stays the

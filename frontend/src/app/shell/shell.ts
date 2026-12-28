@@ -12,6 +12,7 @@ import { DesktopUpdate } from '../api/desktop.models';
 import { DesktopService } from '../api/desktop.service';
 import { APP_TITLE } from '../app-title';
 import { AuthService } from '../auth/auth.service';
+import { HELP_TABS } from '../help/help-tabs';
 import { PlayMenu } from '../leagues/play/play-menu';
 import { ROOMY } from '../shared/breakpoints';
 import { GENERIC_ERROR_MESSAGE } from '../shared/form-errors';
@@ -54,6 +55,7 @@ export class Shell {
 
   protected readonly title = APP_TITLE;
   protected readonly toolsMenu = TOOLS_MENU;
+  protected readonly helpTabs = HELP_TABS;
   protected readonly helpMenu = HELP_MENU;
   protected readonly user = this.auth.currentUser;
   protected readonly wide = toSignal(

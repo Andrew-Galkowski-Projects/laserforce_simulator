@@ -309,7 +309,7 @@ describe('App shell (layout B)', () => {
       expect(document.body.textContent).not.toContain('500');
     });
 
-    it('puts the version first in the Help menu, disabled, above the Soon items', async () => {
+    it('puts the version first in the Help menu, disabled, above the other items', async () => {
       await open('/teams', 1280, DESKTOP_USER);
       await answerUpdate(null);
       button('Help')?.click();
@@ -319,8 +319,9 @@ describe('App shell (layout B)', () => {
       expect(first.tagName).toBe('BUTTON');
       expect(first.hasAttribute('disabled')).toBe(true);
       expect(rest.map((item) => item.textContent?.replace(/\s*Soon$/, '').trim())).toEqual([
-        'Overview',
-        'Changes',
+        "What's new",
+        'To-do',
+        'How to',
         'Custom Rosters',
         'Debugging',
         'LOL GM Forums',
@@ -541,25 +542,37 @@ describe('App shell (layout B)', () => {
 
   it.each([
     ['Tools', ['Achievements', 'Screenshot', 'Enable Debug Mode', 'Reset DB']],
-    [
-      'Help',
-      ['Overview', 'Changes', 'Custom Rosters', 'Debugging', 'LOL GM Forums', 'Zen GM Forums'],
-    ],
-  ])(
-    'lists the %s items in order, each a disabled Soon entry, never a link',
-    async (menu, labels) => {
-      await open('/teams');
-      button(menu)?.click();
-      await harness.fixture.whenStable();
-      const items = menuItems();
-      expect(items.map((item) => item.textContent?.replace(/\s*Soon$/, '').trim())).toEqual(labels);
-      expect(
-        items.every((item) => item.tagName === 'BUTTON' && item.hasAttribute('disabled')),
-      ).toBe(true);
-      expect(items.every((item) => item.querySelector('app-soon-badge .soon__badge'))).toBe(true);
-      expect(document.querySelector('.mat-mdc-menu-panel a')).toBeNull();
-    },
-  );
+    ['Help', ['Custom Rosters', 'Debugging', 'LOL GM Forums', 'Zen GM Forums']],
+  ])('lists the %s Soon items in order, each disabled, never a link', async (menu, labels) => {
+    await open('/teams');
+    button(menu)?.click();
+    await harness.fixture.whenStable();
+    const items = menuItems().filter((item) => item.querySelector('app-soon-badge'));
+    expect(items.map((item) => item.textContent?.replace(/\s*Soon$/, '').trim())).toEqual(labels);
+    expect(items.every((item) => item.tagName === 'BUTTON' && item.hasAttribute('disabled'))).toBe(
+      true,
+    );
+    expect(items.every((item) => item.querySelector('app-soon-badge .soon__badge'))).toBe(true);
+  });
+
+  it('links the three Help pages first in the Help menu', async () => {
+    await open('/teams');
+    button('Help')?.click();
+    await harness.fixture.whenStable();
+    const links = menuItems().slice(0, 3);
+    expect(links.map((item) => [item.textContent?.trim(), item.getAttribute('href')])).toEqual([
+      ["What's new", '/help/whats-new'],
+      ['To-do', '/help/to-do'],
+      ['How to', '/help/how-to'],
+    ]);
+  });
+
+  it('links the Help pages from the sidebar, last', async () => {
+    await open('/help/to-do');
+    const links = [...(sidenav()?.querySelectorAll('a') ?? [])];
+    expect(links.at(-1)?.getAttribute('href')).toBe('/help');
+    expect(links.at(-1)?.classList).toContain('shell__link--active');
+  });
 
   it('shows no Play menu off League URLs', async () => {
     await open('/teams');
