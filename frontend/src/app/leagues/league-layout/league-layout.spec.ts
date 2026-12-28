@@ -207,28 +207,32 @@ describe('League layout (spec #409 F4 / F5)', () => {
     expect(routerUrl()).toBe('/leagues/1/history');
   });
 
-  it('shows the nav beside the page at 768px and wider, with no League menu toggle', async () => {
-    await open('/leagues/1', leagueNav(), 768);
-    expect(nav()).not.toBeNull();
-    expect(page().querySelector('.league-layout')?.classList).toContain('league-layout--wide');
-    expect(page().querySelector('button.league-layout__toggle')).toBeNull();
+  const mainMenu = (): Element | null => page().querySelector('mat-sidenav a[href="/teams"]');
+  const drawer = (): HTMLElement => page().querySelector<HTMLElement>('mat-sidenav')!;
+
+  it("takes the main menu's place in the sidebar, with a link out to every League", async () => {
+    await open('/leagues/1');
+    expect(drawer().contains(nav())).toBe(true);
+    expect(mainMenu()).toBeNull();
+    const back = [...drawer().querySelectorAll('a')].find((a) => text(a) === '← All Leagues');
+    back?.click();
+    await harness.fixture.whenStable();
+    expect(routerUrl()).toBe('/leagues');
+    expect(nav()).toBeNull();
+    expect(mainMenu()).not.toBeNull();
   });
 
-  it('collapses the nav behind a "League menu" toggle below 768px', async () => {
+  it('is in the drawer below 768px, which closes when an entry is chosen', async () => {
     await open('/leagues/1', leagueNav(), 767);
-    const toggle = page().querySelector<HTMLButtonElement>('button.league-layout__toggle');
-    expect(text(toggle)).toBe('League menu');
-    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
-    expect(nav()).toBeNull();
-
-    toggle?.click();
+    const opened = (): boolean => drawer().classList.contains('mat-drawer-opened');
+    expect(opened()).toBe(false);
+    page().querySelector<HTMLButtonElement>('[aria-label="Toggle navigation"]')?.click();
     await harness.fixture.whenStable();
-    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
-    expect(nav()).not.toBeNull();
-
-    toggle?.click();
+    expect(opened()).toBe(true);
+    [...nav()!.querySelectorAll('a')].find((a) => text(a) === 'History')?.click();
     await harness.fixture.whenStable();
-    expect(nav()).toBeNull();
+    expect(routerUrl()).toBe('/leagues/1/history');
+    expect(opened()).toBe(false);
   });
 
   it("shows not-found for a 404 (another Account's League), with no routed screen", async () => {
@@ -240,6 +244,7 @@ describe('League layout (spec #409 F4 / F5)', () => {
     const back = [...page().querySelectorAll('a')].find((a) => text(a).includes('Back to Leagues'));
     expect(back?.getAttribute('href')).toBe('/leagues');
     expect(nav()).toBeNull();
+    expect(mainMenu()).not.toBeNull();
     expect(page().querySelector('app-league-dashboard')).toBeNull();
     expect(page().querySelector('[role="alert"]')).toBeNull();
   });

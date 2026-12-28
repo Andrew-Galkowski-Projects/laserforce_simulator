@@ -1,6 +1,7 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton, MatIconButton } from '@angular/material/button';
 import { MatListItem, MatNavList } from '@angular/material/list';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
@@ -19,6 +20,7 @@ import { ROOMY } from '../shared/breakpoints';
 import { GENERIC_ERROR_MESSAGE } from '../shared/form-errors';
 import { LoadingState } from '../shared/loading/loading-state';
 import { injectNotify } from '../shared/notify';
+import { SidebarMenu } from '../shared/sidebar-menu';
 import { SoonBadge } from '../shared/soon-badge/soon-badge';
 import { HELP_MENU, TOOLS_MENU } from './stub-menus';
 
@@ -52,6 +54,7 @@ const NAV = [
     MatSidenavContainer,
     MatSidenavContent,
     MatToolbar,
+    NgTemplateOutlet,
     PlayMenu,
     RouterLink,
     RouterOutlet,
@@ -68,6 +71,9 @@ export class Shell {
 
   protected readonly title = APP_TITLE;
   protected readonly nav = NAV;
+  /** An open area's own menu, shown in place of the main one (the League menu). */
+  protected readonly sidebar = inject(SidebarMenu);
+  private readonly drawer = viewChild.required(MatSidenav);
   protected readonly loading = inject(LoadingState).loading;
   private readonly router = inject(Router);
   private readonly url = toSignal(
@@ -126,6 +132,9 @@ export class Shell {
   protected readonly update = computed(() => (this.updateDismissed() ? null : this.newerBuild()));
 
   constructor() {
+    this.sidebar.chosen.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.wide()) void this.drawer().close();
+    });
     if (this.desktop()) {
       // A failed check shows nothing: the notice only ever adds, never errors (DESK-04).
       this.desktopApi.update().subscribe({

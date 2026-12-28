@@ -7,54 +7,44 @@
     <button mat-stroked-button type="button" (click)="retry()">Retry</button>
   </div>
 } @else {
-  <div class="league-layout" [class.league-layout--wide]="wide()">
-    @if (!wide()) {
-      <button
-        mat-stroked-button
-        type="button"
-        class="league-layout__toggle"
-        aria-controls="league-nav"
-        [attr.aria-expanded]="menuOpen()"
-        (click)="toggleMenu()"
-      >
-        League menu
-      </button>
-    }
-    @if (nav(); as n) {
-      @if (wide() || menuOpen()) {
-        <nav id="league-nav" class="league-nav" aria-label="League">
-          <p class="league-nav__name">{{ n.league.name }}</p>
-          @for (group of groups; track group.section) {
-            @if (group.heading; as heading) {
-              <h2 class="league-nav__heading">{{ heading }}</h2>
-            }
-            <ul class="league-nav__list">
-              @for (entry of group.entries; track entry.key) {
-                @if (entry.soon) {
-                  <li><app-soon-badge class="league-nav__link" [label]="entry.label" /></li>
-                } @else if (entry.link(n); as link) {
-                  <li>
-                    <a
-                      class="league-nav__link"
-                      [routerLink]="link"
-                      routerLinkActive="league-nav__link--active"
-                      [routerLinkActiveOptions]="{ exact: true }"
-                      ariaCurrentWhenActive="page"
-                      >{{ entry.label }}</a
-                    >
-                  </li>
-                }
-              }
-            </ul>
-          }
-        </nav>
-      }
-    }
-    <div class="league-layout__page">
-      <!-- A new generation (PlayRun.screenStale) re-creates the outlet: the screen loads again. -->
-      @for (g of [generation()]; track g) {
-        <router-outlet />
-      }
-    </div>
-  </div>
+  <!-- A new generation (PlayRun.screenStale) re-creates the outlet: the screen loads again. -->
+  @for (g of [generation()]; track g) {
+    <router-outlet />
+  }
 }
+
+<!-- Shown in the Shell's sidebar while a League is open (SidebarMenu). -->
+<ng-template #menu>
+  <a class="league-nav__back" routerLink="/leagues" (click)="sidebar.chosen.next()"
+    >&larr; All Leagues</a
+  >
+  @if (nav(); as n) {
+    <nav class="league-nav" aria-label="League">
+      <p class="league-nav__name">{{ n.league.name }}</p>
+      @for (group of groups; track group.section) {
+        @if (group.heading; as heading) {
+          <h2 class="league-nav__heading">{{ heading }}</h2>
+        }
+        <ul class="league-nav__list">
+          @for (entry of group.entries; track entry.key) {
+            @if (entry.soon) {
+              <li><app-soon-badge class="league-nav__link" [label]="entry.label" /></li>
+            } @else if (entry.link(n); as link) {
+              <li>
+                <a
+                  class="league-nav__link"
+                  [routerLink]="link"
+                  routerLinkActive="league-nav__link--active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  ariaCurrentWhenActive="page"
+                  (click)="sidebar.chosen.next()"
+                  >{{ entry.label }}</a
+                >
+              </li>
+            }
+          }
+        </ul>
+      }
+    </nav>
+  }
+</ng-template>

@@ -209,7 +209,9 @@ describe('League History (/leagues/:id/history, spec #409 F11)', () => {
         ['Awards', '/leagues/1/seasons/10/awards'],
       ],
     ]);
-    expect(page().querySelector('app-soon-badge, .soon')).toBeNull();
+    const screen = page().querySelector('app-league-history');
+    expect(screen).not.toBeNull();
+    expect(screen?.querySelector('app-soon-badge, .soon')).toBeNull();
   });
 
   it('shows the Django empty notice, and no table or pager, when there are no Seasons', async () => {

@@ -16,6 +16,17 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-28',
+    title: 'A new Home page and one League menu',
+    text:
+      'Home now shows the Leagues you can continue, then a card for each thing you can start. ' +
+      'Inside a League, the side menu is the League menu, with a link back to all Leagues at the top.',
+    links: [
+      { label: 'Home', path: '/' },
+      { label: 'Leagues', path: '/leagues' },
+    ],
+  },
+  {
+    date: '2026-12-28',
     title: 'Easier to get around',
     text:
       'Every view of a Round is now a tab under its title, so Playback, Charts and the rest are ' +
