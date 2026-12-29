@@ -89,7 +89,7 @@ def _assert_a_full_value_draw_over(draws: list, candidates: list[Cell]) -> None:
     assert {value_of(cell) for cell in candidates} == {1.0}
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestTagGoalSeesItsTarget:
     @pytest.mark.parametrize("action", TAG_ACTIONS)
     def test_the_nearest_remembered_enemy_is_seen_not_stood_on(
@@ -159,7 +159,7 @@ class TestResupplyGoalSeesItsTarget:
         assert _choose(ammo, [ammo, ally], ctx, action="resupply_ally") == TARGET
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestSearchWithNoRememberedEnemy:
     @pytest.mark.parametrize("action", TAG_ACTIONS)
     def test_it_draws_over_the_enemy_base_as_an_action_goal(
@@ -325,6 +325,7 @@ class TestResupplyNeedsLineOfSight:
         assert self._plan_resupply(monkeypatch, medic, ally, None) == []
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestEmptyActionsKeepSettingGoals:
     """Decision 11: a roll that finds no target stays a roll and still sets a goal.
     Both prototypes that took this away collapsed the game (spec #550)."""

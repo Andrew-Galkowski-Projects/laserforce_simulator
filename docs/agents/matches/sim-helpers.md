@@ -176,6 +176,16 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 
 **Tests:** `matches/tests/test_retag.py`; serial == parallel: `test_batch_sim.py::TestMech09RetagDeterminism`.
 
+## hunt.py
+
+**CAL-10 the Hunt** (GLOSSARY.md **Hunt**). `hunt_goal(player, all_alive, movement_ctx, tick) -> cell | None` is step **1d** of `choose_goal_cell`: after the Commander's Base goal (1c), before the committed goal, which it clears. Tick-domain map rounds only; it sets only the goal, so Actions, visits, the Downed option and the Re-tag stay as they were.
+
+- **When** (`hunting`): the enemy team has 1 to `HUNT_LEFT` (2) players left. `HUNT_ROLES` (Commander, Heavy, Scout) with Shots. `HUNT_LEFT = 0` turns it off and draws nothing.
+- **Shared sightings** (`newest_sighting`): the newest memory entry of a living enemy that any living teammate holds, at most `HUNT_SIGHTING_TICKS` (60) old whatever the Role, so longer than the 30 a Commander or Scout entry lasts elsewhere. Enemies the player Chased are left out. The hunter walks to that cell.
+- **The sweep** (`_sweep_cell`): a hunter who sees that cell without the enemy (`PlayerState.hunt_empty`) walks to random cells within `HUNT_SWEEP_FEET` (40) of it, until a newer sighting; with no sighting, to random cells anywhere on the floor. It keeps each cell (`PlayerState.hunt_cell`) until it gets there. One `random.choice` per cell, the only RNG.
+
+**Tests:** `matches/tests/test_hunt.py`.
+
 ## board_flip.py
 
 **MECH-25 the Board flip** (spec #617; GLOSSARY.md **Tag streak**, **Board flip**). A Medic Tagged three times in a row slips across the arena out of the remembered enemies' sight, stays a while, then the normal rules take it back. Its Ammo comes along on the existing Ammo leash; the Ammo never flips. MECH-26c: a streak may start a **Base run** instead (`base_run.streak_roll`, see `base_run.py` below), the one draw a flip start can make; otherwise pure: no Django. State on `PlayerState`: `tag_streak` (the streak's ticks), `flip` (a `Flip`: `from_cell`, `target` None while pending, `started`, `arrived`, `to_target` walk distances from the target) and `flips_started`.

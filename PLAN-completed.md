@@ -10304,6 +10304,19 @@ against 0.59), driven by the Medic's Tag rate; at a Tag the Medic is mostly mid-
 Medics that did not start a base run before minute 9 have s9 42.9% (those that did 52.8%; the
 null 53.9%); one suspect is a lone Ammo run leaving the Medic.
 
+### CAL-10 · [DONE] A lone Commander survives too long (CAL-09, 2026-12-29)
+
+**[DONE] Shipped (2026-12-29).** With two enemies left or fewer, the other team's Commander, Heavy
+and Scouts share sightings and go looking (`sim_helpers/hunt.py`). On the same 128 games, team wipes
+40 -> 62% (real 67) and Commanders eliminated 21 -> 35% (real 38). Full tables:
+`docs/lfstats-import.md`. What is left: CAL-11.
+
+After CAL-09 the early eliminations are near the real rate, but 75% of Medics are still out by the end
+(real 65%) and only 40% of Rounds end in a team wipe (real 67%). A Commander left alone lives about two
+minutes against a real 41 seconds, and is tagged 44 times a Round against 57. The Medic is still tagged about 1.5
+times a minute in the first six minutes against 1.1. **Open for the grill:** how a
+team hunts the last player, and why Commanders are tagged so little.
+
 ---
 
 ---

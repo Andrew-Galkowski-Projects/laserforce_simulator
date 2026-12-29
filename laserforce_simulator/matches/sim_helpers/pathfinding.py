@@ -13,6 +13,7 @@ from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
 from .follow_rule import chased_tag_ids
 from .goal_scoring import draw_goal, enemy_base_cells
+from .hunt import hunt_goal
 from .retag import retag_goal
 from .modes import (
     DEFENSE_RESUPPLY_SHARE,
@@ -763,6 +764,7 @@ def choose_goal_cell(
        (CAL-04c Join), then an Ammo away from its Medic goes back (rule 9).
     1c. A Commander with 3+ Shots and a Base left: ``modes.base_goal``, held until
        reached. It does not stop the Commander shooting.
+    1d. ``hunt.hunt_goal`` (CAL-10): the last two enemies are hunted.
     2. Action-driven movement: based on the action chosen last tick (intended_action):
        - tag_player / missile_player: a drawn cell that sees, in Attack, the nearest
          remembered enemy Medic or Ammo, then the nearest remembered enemy. With none
@@ -976,6 +978,11 @@ def choose_goal_cell(
         if base is not None:
             player._committed_goal = (base, False, HELD_GOAL_EXPIRY)
             return base
+        # ── 1d. CAL-10: the Hunt for an enemy team's last players.
+        prey = hunt_goal(player, all_alive, movement_ctx, second)
+        if prey is not None:
+            player._committed_goal = None
+            return prey
         committed = player._committed_goal
         if (
             committed is not None

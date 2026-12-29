@@ -20,6 +20,7 @@ Paths are relative to the repo root.
 - scored positioning-goal draw, held goals, the tunable formula (MOVE-06+07) — `docs/agents/matches/sim-helpers.md#goal_scoringpy`
 - Player Modes: Mode state, switching triggers, goal rules, the teamwork closeness term, the weight nudge (MECH-07) — `docs/agents/matches/sim-helpers.md#modespy`
 - Life loss in the opening (CAL-09): the opening Resupply visit (`support_survival.OPENING_DOUBLES`), the Medic taking cover (`combat._medic_takes_cover`) and being passed over (`mechanics.medic_passed_over`), sight when a Shot lands (`shot.SIGHT_WHEN_IT_LANDS`, MECH-30) — `docs/agents/matches/sim-helpers.md#resupply_visitpy`
+- the Hunt: going after an enemy team's last two players on shared sightings (`hunt_goal`, CAL-10) — `docs/agents/matches/sim-helpers.md#huntpy`
 - Pace: sprint or jog to the goal, the sprinter's missed sightings (SM5-08) — `docs/agents/matches/sim-helpers.md#pacepy`
 - shot resolver, Early shot (MECH-08), hit roll, follow-ups, reactions, Overwatch shot — `docs/agents/matches/sim-helpers.md#shotpy`
 - `PlayerState` fields, transient caches, uptime counters, baked stats — `docs/agents/matches/sim-helpers.md#player_statepy`

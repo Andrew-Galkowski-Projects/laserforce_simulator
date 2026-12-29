@@ -110,9 +110,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'Lock on more like real players do, and flee a nuke only while downed.',
       },
       {
-        plan: 'CAL-10',
-        title: 'Finish off the last player',
-        text: 'A team hunts down a lone Commander as fast as real teams do, so more games end in a wipe.',
+        plan: 'CAL-11',
+        title: 'Commanders under more fire',
+        text: 'Enemies go for the Commander as often as in real games.',
       },
       {
         plan: 'MECH-11, MECH-12',

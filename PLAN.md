@@ -239,14 +239,15 @@ MECH-30 (A Tag needs sight when it lands) is **[DONE]**; see `PLAN-completed.md`
 
 CAL-05 (The Medic is tagged at twice the real rate in the opening) is **[DONE]**; see `PLAN-completed.md`.
 
-### CAL-10 · A lone Commander survives too long (CAL-09, 2026-12-29)
+CAL-10 (A lone Commander survives too long) is **[DONE]**; see `PLAN-completed.md`.
 
-After CAL-09 the early eliminations are near the real rate, but 75% of Medics are still out by the end
-(real 65%) and only 40% of Rounds end in a team wipe (real 67%). A Commander left alone lives about two
-minutes against a real 41 seconds, and is tagged 44 times a Round against 57. The Medic is still tagged about 1.5
-times a minute in the first six minutes against 1.1. **Open for the grill:** how a
-team hunts the last player, why Commanders are tagged so little, and why only 22% of Downs are answered
-by a Reset Tag (real 30%; MECH-09's note in `PLAN-completed.md`).
+### CAL-11 · Commanders are tagged too little (CAL-10, 2026-12-29)
+
+With all six players in, a Commander is hit 3.4 times a minute against a real 5.1, while Heavies match. On average
+1.5 enemies have seen the Commander in the last 10 seconds, against 3.7 for the Heavy. A lone player still lasts 99 seconds
+against 41, and the Medic is tagged about 1.5 times a minute in the first six minutes against 1.1. **Open for the grill:**
+why enemies lose track of Commanders (keeping a sighting for 30 seconds instead of 15 made no clear difference), and why only 22% of Downs were answered by a Reset Tag before
+CAL-10 (real 30%; MECH-09's note in `PLAN-completed.md`).
 
 LFS-01 (Tune the numbers so imported players reproduce their LFstats results) is **[DONE]**; see `PLAN-completed.md`.
 

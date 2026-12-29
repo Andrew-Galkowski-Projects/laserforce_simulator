@@ -1152,7 +1152,7 @@ def _choose(
     )
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestChooseGoalCellUsesModes:
     def test_positioning_comes_from_the_mode_rule(self) -> None:
         # CAL-02 D5: the Ammo-seeing cell (5, 5) outscores the Medic's (3, 2).
@@ -1355,6 +1355,7 @@ class TestDefenseResupplyGoal:
         assert [(p["type"], p["target"]) for p in plans] == [(plan_type, ally)]
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestTagActionGoal:
     def _scene(self) -> tuple[PlayerState, list, MapContext]:
         """A near Heavy and a far Medic, both remembered."""
@@ -1417,7 +1418,7 @@ class TestTagActionGoal:
         assert cmdr._committed_goal is not None and cmdr._committed_goal[1] is True
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestHoldingThroughChooseGoalCell:
     def _at_goal(self) -> tuple[PlayerState, MapContext]:
         heavy = _placed("heavy", (1, 5))

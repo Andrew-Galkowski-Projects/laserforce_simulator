@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-29',
+    title: 'Teams hunt down the last players',
+    text:
+      'When a team is down to its last two players, the other team tells each other where they were ' +
+      'seen and goes looking for them. More games now end with a whole team out, about as often as ' +
+      'in real games.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'Medics and Heavies last longer',
     text:
       'Teams now resupply together at the start before they go out. Medics take cover when an enemy ' +

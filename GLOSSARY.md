@@ -258,6 +258,10 @@ _Avoid_: "lock" (a **Lock** is a missile's)
 Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
 _Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
 
+**Hunt**:
+What a team's Commander, Heavy and Scouts do once the other team has two players left or fewer: they share where they last saw them, go there, and sweep the arena when nobody has.
+_Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
+
 **Miss**:
 A fired **Shot** that does not connect.
 

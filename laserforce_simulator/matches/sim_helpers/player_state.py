@@ -249,6 +249,11 @@ class PlayerState:
     # CAL-06: a Heavy or Scout that has set out for its Bases (``modes.base_goal``).
     base_trip: bool = False
 
+    # CAL-10, managed by ``hunt``: where a hunter is sweeping to, and the tick of the
+    # newest sighting whose cell it found empty.
+    hunt_cell: Optional[tuple[int, int]] = None
+    hunt_empty: float = -1
+
     # MECH-10 Follow rule state (transient — not persisted to DB), managed
     # by ``follow_rule``: this player's open Trail (``follow_rule.Trail`` or
     # None) and, as an attacker, Chase progress per enemy keyed by

@@ -1096,7 +1096,31 @@ include MECH-09, are within luck. The average one-round margin is 10,900 (10,826
 **What it does not fix.** Eliminations by the end have barely moved for the Medic, because the deaths
 now come in minutes 10 to 15. Commanders are tagged too little (44 times a Round against a real 57),
 and one left alone survives about two minutes against a real 41 seconds. So fewer Rounds end in a
-team wipe: 40%, down from 49%, against a real 67%.
+team wipe: 40%, down from 49%, against a real 67%. CAL-10, next, takes that up.
+
+### Finishing off the last players (CAL-10, 2026-12-29)
+
+A lone real Commander is hit 9.9 times a minute, a simulated one 3.2. Only about one enemy in ten
+knew where it was: a sighting of a Commander is forgotten after 15 seconds, players acted only on their
+own memory, and nobody went looking. Now a team hunts the last two enemies: it shares sightings and sweeps the
+arena (`sim_helpers/hunt.py`).
+
+The same 128 games, one Round each, on top of CAL-09:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Games that end in a team wipe | 40% | 62% | 67% |
+| Commanders eliminated | 21% | 35% | 38% |
+| Hits a minute on a lone Commander | 3.2 | 7.1 | 9.9 |
+| Seconds a lone player lasts | 139 | 99 | 41 |
+| Medics eliminated | 75% | 73% | 65% |
+| Average win | 8,781 | 9,035 | 7,902 |
+
+The average win grew by 254 +/- 133 on the same games, a little further from the real one. Two variants made no clear
+difference and were dropped: hunting from three players left, and remembering a Commander for 30 seconds everywhere.
+
+**What it does not fix.** A lone player still lasts more than twice as long as a real one. At full strength a Commander is
+hit 3.4 times a minute against a real 5.1, while Heavies match (4.2 against 4.3). That is CAL-11.
 
 ## Findings to follow up
 

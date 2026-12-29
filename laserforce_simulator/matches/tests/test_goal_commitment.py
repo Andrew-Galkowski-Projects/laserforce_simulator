@@ -106,6 +106,7 @@ def _ctx(
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestMove04GoalCommitment:
     """All MOVE-04 goal-commitment behaviours under one roof."""
 

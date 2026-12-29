@@ -2213,6 +2213,46 @@ class TestMech09RetagDeterminism:
 
 
 @pytest.mark.django_db
+class TestCal10HuntDeterminism:
+    """The Hunt's sweep draws in the shuffled player order, so a map round with it
+    plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import hunt
+
+        team_red, _ = make_team_with_slots("C10ParR")
+        team_blue, _ = make_team_with_slots("C10ParB")
+        arena_map = _move01_make_map("C10ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+        sweeps: list = []
+        real = hunt._sweep_cell
+
+        def spy(*args):
+            sweeps.append(real(*args))
+            return sweeps[-1]
+
+        # The spy reaches only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(hunt, "_sweep_cell", spy)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=10)
+        monkeypatch.undo()
+        assert sweeps, "no player swept for the last enemies"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=10,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestMech24DodgeDeterminism:
     """MECH-24a (#612): the Dodge draws its rolls in the dispatch, in the
     shuffled plan order and ``ctx.missile_locks`` order, and building

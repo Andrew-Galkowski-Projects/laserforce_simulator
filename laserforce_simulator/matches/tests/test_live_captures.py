@@ -284,7 +284,7 @@ class TestBaseGoal:
         assert base_goal(cmdr, [cmdr], "blue", _grid_map(), NOW) is None
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestChooseGoalCellGoesForBases:
     def test_it_beats_an_action_goal(self) -> None:
         cmdr = _placed("commander", mode=Mode.CONTROL)
