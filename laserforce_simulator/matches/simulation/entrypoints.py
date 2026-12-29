@@ -47,7 +47,8 @@ from ..sim_helpers.map_loader import (
     zone_from_cell,
 )
 from ..sim_helpers import nuke_arming, pace
-from ..sim_helpers.mechanics import cooldown_ticks
+from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
+from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
 from ..sim_helpers.pathfinding import (
     MAX_STEP_PAST,
@@ -1561,6 +1562,10 @@ class BatchSimulator:
             tag_attempts.extend(
                 sighting_attempts(all_alive, second, movement_ctx, busy)
             )
+            # MECH-09: a Downed enemy a player knows of is shot at as its Reset
+            # window opens, by anyone not already firing this tick.
+            busy.update(id(attempt["attacker"]) for attempt in tag_attempts)
+            tag_attempts.extend(retag_attempts(all_alive, second, movement_ctx, busy))
 
             if batch_resupply_requestors:
                 # EventLog candidate: the legacy ``_batch_emit`` lambda
@@ -1947,7 +1952,9 @@ class BatchSimulator:
                     continue
                 # MECH-10: a barred mover draws no Overwatch, so it does not
                 # use up the holder's one shot this tick.
-                if not may_tag(h, mover, second):
+                if not may_tag(h, mover, second) or same_target_barred(
+                    h, mover, second
+                ):
                     continue
                 # Shot-cooldown gate: free shot when cooldown is 0, else require
                 # the gap to have elapsed.
@@ -2135,6 +2142,9 @@ class BatchSimulator:
             record_down(defender, second, ctx, tagger=attacker)
             defender.counters.times_missiled += 1
 
+            # MECH-09: the Same-target rule.
+            attacker.last_tagged_id = defender.tag_id_key
+            defender.last_hit_by = attacker.tag_id_key
             attacker.counters.points_scored += 500
             attacker.counters.missile_points += 500
             # MECH-21: the missile is spent here, at launch, and only here (a

@@ -2160,6 +2160,59 @@ class TestMove10Mech18Determinism:
 
 
 @pytest.mark.django_db
+class TestMech09RetagDeterminism:
+    """The Re-tag rolls in the shuffled player order and ``retag_goal`` draws nothing,
+    so a map round with both plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import pathfinding
+        from matches.simulation import entrypoints
+
+        team_red, _ = make_team_with_slots("M09ParR")
+        team_blue, _ = make_team_with_slots("M09ParB")
+        arena_map = _move01_make_map("M09ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        shots: list = []
+        watches: list = []
+        real_attempts = entrypoints.retag_attempts
+        real_goal = pathfinding.retag_goal
+
+        def spy_attempts(*args):
+            found = real_attempts(*args)
+            shots.extend(found)
+            return found
+
+        def spy_goal(*args):
+            cell = real_goal(*args)
+            if cell is not None:
+                watches.append(cell)
+            return cell
+
+        # The spies reach only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(entrypoints, "retag_attempts", spy_attempts)
+        monkeypatch.setattr(pathfinding, "retag_goal", spy_goal)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=609)
+        monkeypatch.undo()
+        assert shots, "no player fired a Re-tag"
+        assert watches, "no player watched a Downed enemy's cell"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=609,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestMech24DodgeDeterminism:
     """MECH-24a (#612): the Dodge draws its rolls in the dispatch, in the
     shuffled plan order and ``ctx.missile_locks`` order, and building

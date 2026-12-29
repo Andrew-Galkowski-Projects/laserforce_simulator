@@ -83,6 +83,11 @@ class PlayerState:
     # highlight; no RNG, no mechanics effect.
     down_chain_count: int = 0
     last_tagged_id: Optional[str] = None
+    # MECH-09: the ``tag_id_key`` of the last player to Tag, missile or Resupply this
+    # one (``mechanics.same_target_barred``), and per enemy the Down a Re-tag was
+    # rolled for (``retag.retag_attempts``). Transient.
+    last_hit_by: Optional[str] = None
+    retag_rolls: dict[str, int] = field(default_factory=dict)
 
     # base bookkeeping
     neutral_base_destroyed: bool = False

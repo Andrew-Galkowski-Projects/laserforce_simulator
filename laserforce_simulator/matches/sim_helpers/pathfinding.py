@@ -13,6 +13,7 @@ from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
 from .follow_rule import chased_tag_ids
 from .goal_scoring import draw_goal, enemy_base_cells
+from .retag import retag_goal
 from .modes import (
     DEFENSE_RESUPPLY_SHARE,
     Mode,
@@ -769,6 +770,8 @@ def choose_goal_cell(
        - resupply_ally: a drawn cell that sees the neediest ally (Medic: by lives; Ammo:
          by shots). In Defense, only when that ally is at or below 75% of the resource.
        - hide: move to the safest adjacent cell (lowest LOS count).
+    1b2. ``retag.retag_goal`` (MECH-09): keep a Downed enemy's remembered cell in
+       sight, to Tag it in the Reset window. Before 1c and the committed goal.
     3. Positioning (for only_move, capture_base, use_special, or fallback), by the
        player's Mode: ``modes.mode_goal``, written out in
        docs/agents/matches/sim-helpers.md.
@@ -936,6 +939,13 @@ def choose_goal_cell(
                     # MOVE-04: reactive override fires — clear committed goal.
                     player._committed_goal = None
                     return (allied_medic.cell_row, allied_medic.cell_col)
+
+    # ── 1b2. MECH-09: watch a Downed enemy's cell, to Tag it in the Reset window.
+    if time_domain == "ticks":
+        watch = retag_goal(player, all_alive, movement_ctx, int(second))
+        if watch is not None:
+            player._committed_goal = None
+            return watch
 
     # ── MOVE-04: Goal commitment throttle (BatchSimulator only) ──────────────
     # Steps 2–4 below run a fresh goal-selection pass every tick by default;

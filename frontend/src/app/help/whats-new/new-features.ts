@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-29',
+    title: 'Players go after resets',
+    text:
+      'Players watch the spot where an enemy went down and tag them again the moment they can be ' +
+      'reset. As in the arena, the player who last tagged someone cannot reset them until they ' +
+      'tag something else, or someone else tags that player.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'Good players stand out more',
     text:
       'Better players now take more of their shots, go for missiles more often and pick out the ' +

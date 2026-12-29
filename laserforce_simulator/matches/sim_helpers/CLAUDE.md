@@ -14,6 +14,7 @@ Paths are relative to the repo root.
 - Downed option: Stay hidden / Shuffle to cover / Make a trail, the tunable formula (MOVE-08), leaving a cell in view (`flee_cell`, MOVE-10) — `docs/agents/matches/sim-helpers.md#downed_optionpy`
 - the walking hide: `hide_cell` (out of remembered enemies' sight, lowest `los_rank`, within 15 ft), `holds_in_place` (MECH-23) — `docs/agents/matches/sim-helpers.md#hidingpy`
 - the Re-sighting: a Shot at a remembered enemy the tick it is back in sight (`sighting_attempts`, MECH-18) — `docs/agents/matches/sim-helpers.md#sightingpy`
+- the Re-tag: watching a Downed enemy's cell (`retag_goal`), the Shot in its Reset window (`retag_attempts`), the Same-target rule (`mechanics.same_target_barred`) (MECH-09) — `docs/agents/matches/sim-helpers.md#retagpy`
 - the Board flip: the Tag streak (`note_tag`), the flip cell, the safe crossing, the 120-tick stay, the endings (`end_flip`) (MECH-25); a streak may start a Base run instead (`base_run.streak_roll`) — `docs/agents/matches/sim-helpers.md#board_flippy`
 - the Base run by the supports: the nuke and Tag-streak triggers (`start_on_nuke_fire`, `streak_roll`), `run_order`, staging, legs, the stay or return, the pair and its Resupply draws (`tick_draws`), the endings (`end_base_run`) (MECH-26) — `docs/agents/matches/sim-helpers.md#base_runpy`
 - scored positioning-goal draw, held goals, the tunable formula (MOVE-06+07) — `docs/agents/matches/sim-helpers.md#goal_scoringpy`

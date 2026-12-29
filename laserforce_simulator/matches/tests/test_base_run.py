@@ -1776,9 +1776,9 @@ class TestReturnDraw:
 
 #: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with nuke
 #: and streak runs (MECH-26c). Any change to the engine's draws can move them; last
-#: moved by CAL-08 (seeds 1-20 scanned).
-PAIR_SEED = 3
-STREAK_SEED = 5
+#: moved by MECH-09 (seeds 1-64 scanned; a landed pair draw is rare).
+PAIR_SEED = 40
+STREAK_SEED = 20
 
 
 def _syracuse_round(seed: int) -> list[dict]:

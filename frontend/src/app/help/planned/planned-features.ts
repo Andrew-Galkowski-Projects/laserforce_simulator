@@ -20,11 +20,6 @@ export const PLANNED: readonly PlannedGroup[] = [
     title: 'Next up',
     items: [
       {
-        plan: 'MECH-09',
-        title: 'Going after resets',
-        text: 'Players keep an eye on an enemy who was just downed and tag them again when they come back.',
-      },
-      {
         plan: 'MECH-19',
         title: 'Holding areas with a purpose',
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',

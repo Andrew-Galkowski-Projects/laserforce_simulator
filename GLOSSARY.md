@@ -250,6 +250,14 @@ _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* 
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
 _Avoid_: calling its Shot a **Reaction shot** (no enemy Shot is needed) or an **Overwatch shot** (the player is not **Hold**ing)
 
+**Same-target rule**:
+The player who last hit someone cannot **Tag** them again in their **Reset window**, until that player hits anything else (an enemy, a **Base**, a teammate) or anyone else hits the target, a **Resupply** included. Once the target is Active again the rule is over. A Shot fired against the rule is spent and misses.
+_Avoid_: "lock" (a **Lock** is a missile's)
+
+**Re-tag**:
+Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
+_Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
+
 **Miss**:
 A fired **Shot** that does not connect.
 

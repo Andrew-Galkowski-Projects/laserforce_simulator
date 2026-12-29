@@ -894,6 +894,7 @@ def _landed(
         teammate, tagger, second, in_window
     )
     tagger.last_tagged_id = teammate.tag_id_key
+    teammate.last_hit_by = tagger.tag_id_key
     tagger.counters.resupplies_given += 1
 
 

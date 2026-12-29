@@ -11061,6 +11061,39 @@ of a trade get the rule, so the one who steps out is shot as it shoots. Measure 
 counter: ticks from mutual sight to the first Shot (today several), tags and times tagged per role,
 and the shot cadence against the TDF bins; keep the MECH-17 Still / squares numbers.
 
+### MECH-09 · [DONE] Reset re-tag action/goal
+
+**[DONE] Shipped (2026-12-29).** A Re-tag (`sim_helpers/retag.py`): a player who saw an enemy go
+Down keeps the remembered cell in sight, or walks to one that sees it, and shoots as the Reset
+window opens. The Same-target rule is now the arena's: it also opens when someone else hits the
+target, and it stops Follow-up, Overwatch and Reaction Shots too (6 of 17,790 real Reset Tags break
+it; the sim broke it 16 times a round). 96 Test games before / after, real in brackets: Downs
+answered by a Reset Tag 21% / 27% (30%); Downs with 0, 1, 2 and 3 resets in a row 82, 13, 3 and 1% /
+75, 18, 5 and 1% (73, 20, 5 and 1%); Reset Tags by the player who made the Down 43% / 33% (20%).
+Downs per player and the size of wins did not move beyond luck, so the missing Commander Downs are
+not here.
+
+For reset handling, lean on the existing LOS infrastructure (MAP-03) and the per-tick candidate
+filters rather than the abstract zone check. Add an action/goal so a player actively **looks for a
+reset opportunity to re-tag a downed enemy** once it reactivates, using `SightLineConfig` for
+eligibility and the appropriate target filters. Pairs with MECH-08 (timing) and builds on the MECH-02
+`last_tagged_id` reset-target machinery.
+
+**From LFS-02:** stubborn zone control. A player holding a spot keeps resetting the enemy there
+about 3 times before leaving, instead of moving on after one Down.
+
+**From the owner's CAL-02 review (2026-11-08):** "players nearly never get a reset then go and tag
+a downed player again if they know where they were." The rule to build: a player who Downed an
+enemy, or saw one Downed, and remembers the cell, keeps that cell in its sights (or moves to a cell
+that sees it) and tags the player again the tick it is Taggable (8 ticks after the Down), unless
+the Follow rule bars it (a Chaser cannot tag the player it chased) or the enemy has moved out of
+sight; MECH-02's `last_tagged_id` lock only stops a shot at a target that is not yet Taggable, so
+it does not stand in the way. The lives budget of CAL-02 (the arena's 3-hit roles take 26 and 20
+Downs a game against the sim's 13 and 13) says this is where the missing Downs are; measure on the
+CAL-02 counter (Downs given and taken per role, times tagged in the Reset window) and with
+`round_probe`. Pairs with MOVE-10, which makes the Downed player move away: the two together are
+the chase the arena's logs show (76% of a 1-hit player's three-tag Downs go unanswered).
+
 ---
 
 ---

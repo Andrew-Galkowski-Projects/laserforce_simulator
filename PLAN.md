@@ -379,7 +379,6 @@ MECH-19, then the SM5 talk follow-ups** (from LFS-02's proposal), in order (CAL-
 shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
-MECH-09         Reset re-tag action/goal (refreshed with the 2026-11-08 review)
 MECH-19         Control Mode by goal and map context, not by resources
 SM5-03..SM5-09  SM5 talk follow-ups (from LFS-02)
 ```
@@ -400,7 +399,7 @@ items that add pages (RV-04, RES-05) should wait for ANG-06, so they are built o
 Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
-  CAL-01 (MECH-09 is scheduled above).
+  CAL-01.
 - **Phase 4 — Analytics:** RV-04, RES-05, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
@@ -640,28 +639,7 @@ idle trade (P2) and MECH-18's re-engage rule.
 
 MECH-08 (Reset-timing miss penalty) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-09 · Reset re-tag action/goal
-
-For reset handling, lean on the existing LOS infrastructure (MAP-03) and the per-tick candidate
-filters rather than the abstract zone check. Add an action/goal so a player actively **looks for a
-reset opportunity to re-tag a downed enemy** once it reactivates, using `SightLineConfig` for
-eligibility and the appropriate target filters. Pairs with MECH-08 (timing) and builds on the MECH-02
-`last_tagged_id` reset-target machinery.
-
-**From LFS-02:** stubborn zone control. A player holding a spot keeps resetting the enemy there
-about 3 times before leaving, instead of moving on after one Down.
-
-**From the owner's CAL-02 review (2026-11-08):** "players nearly never get a reset then go and tag
-a downed player again if they know where they were." The rule to build: a player who Downed an
-enemy, or saw one Downed, and remembers the cell, keeps that cell in its sights (or moves to a cell
-that sees it) and tags the player again the tick it is Taggable (8 ticks after the Down), unless
-the Follow rule bars it (a Chaser cannot tag the player it chased) or the enemy has moved out of
-sight; MECH-02's `last_tagged_id` lock only stops a shot at a target that is not yet Taggable, so
-it does not stand in the way. The lives budget of CAL-02 (the arena's 3-hit roles take 26 and 20
-Downs a game against the sim's 13 and 13) says this is where the missing Downs are; measure on the
-CAL-02 counter (Downs given and taken per role, times tagged in the Reset window) and with
-`round_probe`. Pairs with MOVE-10, which makes the Downed player move away: the two together are
-the chase the arena's logs show (76% of a 1-hit player's three-tag Downs go unanswered).
+MECH-09 (Reset re-tag action/goal) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-10 (Follow rule — a Chaser cannot tag the player they chased) is **[DONE]**; see `PLAN-completed.md`.
 
