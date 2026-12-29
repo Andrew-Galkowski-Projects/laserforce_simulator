@@ -241,6 +241,8 @@ class PlayerState:
     flips_started: int = 0
     # MECH-26: the live Base run (``base_run.BaseRun``), None without one.
     base_run: Optional["BaseRun"] = None
+    # CAL-06: a Heavy or Scout that has set out for its Bases (``modes.base_goal``).
+    base_trip: bool = False
 
     # MECH-10 Follow rule state (transient — not persisted to DB), managed
     # by ``follow_rule``: this player's open Trail (``follow_rule.Trail`` or

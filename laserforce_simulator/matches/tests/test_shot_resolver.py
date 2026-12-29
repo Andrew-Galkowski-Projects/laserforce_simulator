@@ -105,7 +105,7 @@ def _events_by_type(ctx: RoundContext, etype: str) -> list:
     return [e for e in ctx.events.entries if e["event_type"] == etype]
 
 
-# RNG patch helpers. ``hit_chance = (HIT_BASE + acc - surv)``, HIT_BASE 49;
+# RNG patch helpers. ``hit_chance = (HIT_BASE + acc - surv)``, HIT_BASE 61;
 # with acc=99, surv=0 that clamps to 95 (max). A patched random.randint return of 1 ⇒
 # definite HIT under that clamp. With acc=0, surv=99 ⇒ hit_chance=10
 # (min); a return of 99 ⇒ definite MISS.
@@ -465,15 +465,15 @@ class TestHidingDefender(unittest.TestCase):
 
 
 class TestHitBase(unittest.TestCase):
-    """MECH-23 decisions 13 and 16: the hit roll's base is ``HIT_BASE`` = 49."""
+    """CAL-08: the hit roll's base is ``HIT_BASE`` = 61."""
 
-    def test_hit_base_is_49(self) -> None:
-        self.assertEqual(HIT_BASE, 49)
+    def test_hit_base_is_61(self) -> None:
+        self.assertEqual(HIT_BASE, 61)
 
-    def test_even_accuracy_and_survival_hit_below_49(self) -> None:
-        # 49 + 50 - 50 = 49, elevation 1.0 (no map), stamina 1.0. The roll hits
-        # when randint(1, 100) < 49: 48 hits, 49 misses.
-        for roll, expected in ((48, True), (49, False)):
+    def test_even_accuracy_and_survival_hit_below_61(self) -> None:
+        # 61 + 50 - 50 = 61, elevation 1.0 (no map), stamina 1.0. The roll hits
+        # when randint(1, 100) < 61: 60 hits, 61 misses.
+        for roll, expected in ((60, True), (61, False)):
             with self.subTest(roll=roll):
                 attacker = _player(role="scout", accuracy=50, player_id=1)
                 defender = _player(
@@ -489,9 +489,9 @@ class TestHitBase(unittest.TestCase):
                 self.assertEqual(outcome.hit, expected)
 
     def test_a_better_positioned_player_hits_more_and_is_hit_less(self) -> None:
-        # CAL-07: positioning 90 against 50 is a 10-point rating gap, so 5 points of
-        # hit chance either way: 54 for the better player, 44 against them.
-        for shooter, rolls in (("better", (53, 54)), ("other", (43, 44))):
+        # CAL-07: positioning 90 against 50 is a 10-point rating gap, so 2.5 points
+        # of hit chance either way: 63 for the better player, 58 against them.
+        for shooter, rolls in (("better", (62, 63)), ("other", (57, 58))):
             for roll, expected in zip(rolls, (True, False)):
                 with self.subTest(shooter=shooter, roll=roll):
                     one = _player(role="scout", accuracy=50, survival=50)

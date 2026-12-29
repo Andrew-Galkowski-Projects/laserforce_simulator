@@ -72,6 +72,19 @@ class TestMVP:
         )
         assert s.get_mvp == 10.0
 
+    def test_accuracy_bonus_counts_resupplies_as_hits(self):
+        # LFStats does: 10 Tags + 30 Resupplies of 50 shots is 80%, worth 8.
+        s = self._state(
+            self.players_red["ammo"],
+            "red",
+            "ammo",
+            tags_made=10,
+            shots_missed=10,
+            resupplies_given=30,
+        )
+        assert mvp_components(s)["accuracy"] == 8.0
+        assert s.get_accuracy == 50  # the scoreboard keeps accuracy on enemies
+
     def test_medic_hit_bonus(self):
         s = self._state(
             self.players_red["heavy"],

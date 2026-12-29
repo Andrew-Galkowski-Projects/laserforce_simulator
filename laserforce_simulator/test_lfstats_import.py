@@ -11,6 +11,7 @@ import tempfile
 from pathlib import Path
 from types import ModuleType
 from unittest import TestCase
+from unittest.mock import patch
 
 from laserforce_simulator.testing import run_project_python
 from teams.roster_importer import parse_roster_csv
@@ -65,6 +66,16 @@ def _player(ipl: str, prefs: list[str], home: str = "Home", games: int = 100) ->
     return {"ipl": ipl, "name": ipl, "prefs": prefs, "home": home, "games_2y": games}
 
 
+def _use_plain_accuracy(case: TestCase) -> None:
+    """Read ``avg_accuracy`` as it is, so a test can set it (``TestEnemyAccuracy``
+    covers taking the Resupplies and Base hits out)."""
+    patcher = patch(
+        "teams.lfstats_formulas.enemy_accuracy", lambda row: row["avg_accuracy"]
+    )
+    patcher.start()
+    case.addCleanup(patcher.stop)
+
+
 class TestLogPart(TestCase):
     def test_average_is_50_and_double_is_75(self) -> None:
         self.assertEqual(compute.log_part(10, 10, 0.25), 50)
@@ -80,6 +91,7 @@ class TestLogPart(TestCase):
 class TestStatsFor(TestCase):
     def setUp(self) -> None:
         self.baselines = {p: _baseline() for p in _POSITIONS}
+        _use_plain_accuracy(self)
 
     def test_player_at_field_average_scores_50(self) -> None:
         stats = compute.stats_for(
@@ -178,11 +190,31 @@ class TestNoDjangoImportsLeaked(TestCase):
         )
 
 
+class TestEnemyAccuracy(TestCase):
+    """CAL-08: ``enemy_accuracy`` counts only the shots at enemies."""
+
+    def test_enemy_accuracy_leaves_out_resupplies_and_base_hits(self) -> None:
+        from teams.lfstats_formulas import BASE_HITS, enemy_accuracy
+
+        # 80 of 100 shots hit: 30 Resupplies and the Role's Base hits, the rest Tags.
+        row = _row("ammo", avg_accuracy=0.8, avg_shots_hit=80.0)
+        tags = 80 - 30 - BASE_HITS["ammo"]
+        self.assertAlmostEqual(enemy_accuracy(row) or 0.0, tags / (tags + 20))
+
+    def test_enemy_accuracy_without_shot_data_is_the_plain_accuracy(self) -> None:
+        from teams.lfstats_formulas import enemy_accuracy
+
+        for hits, accuracy in ((0.0, 0.7), (50.0, 0.0)):
+            row = _row("medic", avg_accuracy=accuracy, avg_shots_hit=hits)
+            self.assertEqual(enemy_accuracy(row), accuracy)
+
+
 class TestImportConstants(TestCase):
     """Each ``ImportConstants`` field moves its stat as the spec says."""
 
     def setUp(self) -> None:
         self.baselines = {p: _baseline() for p in _POSITIONS}
+        _use_plain_accuracy(self)
 
     def _stats(self, row: dict, **constants: float) -> dict[str, int]:
         from teams.lfstats_formulas import ImportConstants
@@ -190,6 +222,13 @@ class TestImportConstants(TestCase):
         return compute.stats_for(
             [row], [], self.baselines, self.baselines, ImportConstants(**constants)
         )
+
+    def test_survival_is_50_for_an_average_player_of_any_position(self) -> None:
+        for rate in (0.2, 0.7):
+            baselines = {"medic": _baseline() | {"elimination_rate": rate}}
+            row = _row("medic", elimination_rate=rate)
+            stats = compute.stats_for([row], [], baselines, baselines)
+            self.assertEqual(stats["survival"], 50)
 
     def test_accuracy_offset_lowers_accuracy(self) -> None:
         self.assertEqual(self._stats(_row("scout"))["accuracy"], 75)

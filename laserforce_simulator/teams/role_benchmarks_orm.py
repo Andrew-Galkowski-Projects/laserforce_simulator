@@ -66,6 +66,7 @@ class _MvpAdapter:
     points_scored: int
     tags_made: int
     shots_missed: int
+    resupplies_given: int
     specific_tags: dict
     game_round: _MvpGameRound = field(repr=False)
 
@@ -159,6 +160,7 @@ def compute_benchmarks_uncached(*, user: "AbstractBaseUser | None") -> tuple[
             points_scored=row["points_scored"],
             tags_made=row["tags_made"],
             shots_missed=row["shots_missed"],
+            resupplies_given=row["resupplies_given"],
             specific_tags=row["specific_tags"] or {},
             game_round=_MvpGameRound(
                 blue_team_eliminated=bool(row["game_round__blue_team_eliminated"]),

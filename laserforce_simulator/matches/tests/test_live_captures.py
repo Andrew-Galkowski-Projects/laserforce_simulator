@@ -265,6 +265,15 @@ class TestBaseGoal:
         player = _placed(role)
         assert base_goal(player, [player], "blue", _bases(), NOW) is None
 
+    @pytest.mark.parametrize("role", ["heavy", "scout"])
+    def test_a_player_on_a_base_trip_gets_one(self, role: str) -> None:
+        """CAL-06: ``base_run.roll_own_start`` sets ``base_trip``."""
+        player = _placed(role)
+        player.base_trip = True
+        assert base_goal(player, [player], "blue", _bases(), NOW) is not None
+        player.neutral_base_destroyed = player.opposing_base_destroyed = True
+        assert base_goal(player, [player], "blue", _bases(), NOW) is None
+
     def test_with_no_reachable_cell_there_is_none(self) -> None:
         cmdr = _placed("commander")
         ctx = _grid_map(base_sight={"blue": {"50,50"}})

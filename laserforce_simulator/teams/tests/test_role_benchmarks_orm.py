@@ -85,6 +85,7 @@ class TestMvpAdapterAccuracy(TestCase):
             points_scored=0,
             tags_made=tags_made,
             shots_missed=shots_missed,
+            resupplies_given=0,
             specific_tags={},
             game_round=_MvpGameRound(
                 blue_team_eliminated=False,

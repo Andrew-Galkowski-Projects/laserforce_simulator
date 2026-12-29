@@ -231,10 +231,11 @@ class TestLfs01aCancelledNukesCounted:
     map-less round; the invariant is unchanged, so the seed was re-pinned to 1.
     MECH-21 (the Lock spends its missile at launch, one Lock per player) redrew
     the round again and seed 1 cancels none; re-pinned to 4 (seeds 0, 4, 7, 8
-    and 11 of 0-11 cancel one), the invariant unchanged.
+    and 11 of 0-11 cancel one), the invariant unchanged. CAL-08 (a new hit base
+    and a hesitation draw) redrew it again; re-pinned to 1.
     """
 
-    SEED = 4
+    SEED = 1
 
     def setup_method(self):
         red_team, _ = make_team_with_slots("NukeCntR")

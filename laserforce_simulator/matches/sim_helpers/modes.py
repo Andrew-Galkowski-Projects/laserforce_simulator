@@ -376,10 +376,13 @@ def base_goal(
     movement_ctx: MapContext,
     tick: float,
 ) -> Cell | None:
-    """A Commander's goal while it has 3+ Shots and a Base left: a drawn range cell of
+    """The goal of a Commander, or of a player on a ``base_trip`` (CAL-06), while it
+    has 3+ Shots and a Base left: a drawn range cell of
     an uncaptured Base (spec #550). A goal it committed to on one of those cells stays
-    until reached. None for any other role, or with nothing to go for."""
-    if player.role != "commander" or player.final_shots < BASE_CAPTURE_SHOTS:
+    until reached. None for anyone else, or with nothing to go for."""
+    if player.role != "commander" and not player.base_trip:
+        return None
+    if player.final_shots < BASE_CAPTURE_SHOTS:
         return None
     keys = _neutral_base_keys(player, movement_ctx) | _enemy_base_keys(
         player, enemy_color, movement_ctx

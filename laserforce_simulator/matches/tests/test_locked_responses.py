@@ -228,6 +228,13 @@ def _targets(plans: list) -> list[str]:
     return [p["target"].tag_id for p in plans if p["type"] == "tag"]
 
 
+@pytest.fixture
+def no_hesitation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CAL-08: a rolled Tag is always planned."""
+    monkeypatch.setattr("matches.sim_helpers.skill.hesitates", lambda player: False)
+
+
+@pytest.mark.usefixtures("no_hesitation")
 class TestShootBackTarget:
     """A locked Active target's ``tag_player`` roll aims its first tag plan at
     ``lockers[0]``; a locker the Follow rule bans, or one not Taggable, falls
@@ -249,6 +256,15 @@ class TestShootBackTarget:
         _force_roll(monkeypatch, "tag_player")
         plans = plan_action(player, [player, decoy], T, time_domain="ticks")
         assert _targets(plans) == ["blue_commander"]
+
+    def test_a_player_who_hesitates_plans_no_tag(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("matches.sim_helpers.skill.hesitates", lambda player: True)
+        plans, _ = _tag_roll_with_decoy(
+            monkeypatch, _target("heavy", "active"), _locker()
+        )
+        assert _targets(plans) == []
 
     def test_a_locker_the_follow_rule_bans_falls_back(
         self, monkeypatch: pytest.MonkeyPatch

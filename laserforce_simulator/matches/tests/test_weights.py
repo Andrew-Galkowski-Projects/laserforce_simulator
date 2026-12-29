@@ -470,7 +470,7 @@ class TestWeightFunctions:
         s = self._state(self.gr, self.players["heavy"], "heavy", missiles_landed=0)
         w = _get_heavy_weights(s, _ACTION_IDX, self._fresh(), [s], 0)
         assert w[_ACTION_IDX["tag_player"]] == 70
-        assert w[_ACTION_IDX["missile_player"]] == 15
+        assert w[_ACTION_IDX["missile_player"]] == 14
         assert w[_ACTION_IDX["hold"]] == 20
         assert w[_ACTION_IDX["only_move"]] == -10  # pre-existing negative
 
@@ -593,7 +593,7 @@ class TestWeightFunctions:
         )
         w = _get_commander_weights(s, _ACTION_IDX, self._fresh(), [s], 0)
         assert w[_ACTION_IDX["tag_player"]] == 80
-        assert w[_ACTION_IDX["missile_player"]] == 15
+        assert w[_ACTION_IDX["missile_player"]] == 26
         assert w[_ACTION_IDX["hold"]] == 10
         assert w[_ACTION_IDX["only_move"]] == -10  # pre-existing negative
 
@@ -1111,7 +1111,7 @@ def test_heavy_missile_branch_only_move_is_negative_raw_and_clamped() -> None:
     assert raw[_COMBAT_ACTION_IDX["only_move"]] == -10
     final = finalize_action_weights(raw)
     assert final[_COMBAT_ACTION_IDX["only_move"]] == 0
-    assert final[_COMBAT_ACTION_IDX["missile_player"]] == 15
+    assert final[_COMBAT_ACTION_IDX["missile_player"]] == 14
 
 
 def test_commander_missile_branch_only_move_is_negative_raw_and_clamped() -> None:
@@ -1125,7 +1125,7 @@ def test_commander_missile_branch_only_move_is_negative_raw_and_clamped() -> Non
     assert raw[_COMBAT_ACTION_IDX["only_move"]] == -10
     final = finalize_action_weights(raw)
     assert final[_COMBAT_ACTION_IDX["only_move"]] == 0
-    assert final[_COMBAT_ACTION_IDX["missile_player"]] == 15
+    assert final[_COMBAT_ACTION_IDX["missile_player"]] == 26
 
 
 def test_heavy_capture_branch_only_move_is_negative_raw_and_clamped() -> None:

@@ -61,10 +61,11 @@ _VALID_KINDS = frozenset(
 )
 
 #: The hit roll's base: ``(HIT_BASE + accuracy - survival + skill edge) *
-#: elevation * stamina``, clamped to 10-95 (CAL-07 added ``skill.skill_edge``). MECH-23 (decisions 13 and 16) dropped it from
-#: 70 to 49 when it retired the 50% miss on a hider, so pooled Tags made over
-#: Shots fired matches real.
-HIT_BASE: int = 49
+#: elevation * stamina``, clamped to 10-95 (CAL-07 added ``skill.skill_edge``). MECH-23
+#: (decisions 13 and 16) dropped it from 70 to 49 when it retired the 50% miss on a
+#: hider. CAL-08 raised it to 61, because imported accuracy now counts only shots at
+#: enemies and an average survival is 50 at every position.
+HIT_BASE: int = 61
 
 #: Maximum follow-up chain depth. A ``SHOT_KIND_FOLLOW_UP`` at
 #: ``chain_depth == _MAX_CHAIN_DEPTH`` will NOT schedule another follow-up

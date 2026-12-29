@@ -15,6 +15,16 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2026-12-29',
+    title: 'Good players stand out more',
+    text:
+      'Better players now take more of their shots, go for missiles more often and pick out the ' +
+      'enemy Medic, so MVP scores are further apart. Everyone captures bases about as often as in ' +
+      'real games. Ammo and Medic MVP now counts resupplies in accuracy, as LFstats does. Import ' +
+      'your LFstats players again to get their new stats.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
     date: '2026-12-28',
     title: 'Every skill counts in a fight',
     text:

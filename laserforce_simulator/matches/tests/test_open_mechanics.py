@@ -278,6 +278,7 @@ class TestEarlyShot:
             with (
                 patch("random.choices", side_effect=draws),
                 patch("random.random", return_value=0.0),
+                patch("matches.sim_helpers.skill.hesitates", return_value=False),
             ):
                 plans = plan_action(
                     attacker, players, 100, self.CTX, time_domain="ticks"

@@ -44,6 +44,17 @@ PRE_DRAW_MAX_TICKS = 8
 DRAW_AMMO_TO_MEDIC = 0.6
 DRAW_MUTUAL = 0.2  # the remaining 0.2 of the draw is nothing
 
+#: CAL-06: Role -> the chance each Active tick that the player decides on its own to
+#: go for the Bases it has left, tuned so live captures a round match real games
+#: (Heavy 1.62, Scout 1.81, Ammo 1.78, Medic 1.53). Commanders always go
+#: (``modes.base_goal``).
+OWN_START_CHANCE: dict[str, float] = {
+    "heavy": 0.003,
+    "scout": 0.004,
+    "ammo": 0.007,
+    "medic": 0.005,
+}
+
 BaseRunEndReason = Literal[
     "down",
     "eliminated",
@@ -64,7 +75,7 @@ class BaseRun:
     """One Base run. ``bases`` is the planned order, ``leg`` the index of the
     current one; ``taken`` the bases captured on the run."""
 
-    trigger: Literal["nuke", "streak"]
+    trigger: Literal["nuke", "streak", "own"]
     bases: list[str]
     started: int
     stays: bool = False
@@ -292,6 +303,30 @@ def streak_roll(player: Any, tick: int, ctx: Any, events: Any) -> bool:
     player.tag_streak = []
     _begin(player, run, tick, events)
     return True
+
+
+def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
+    """CAL-06: once a tick, an Active placed player with a Base left may set out for
+    it unprompted (``OWN_START_CHANCE``). A Medic or Ammo starts an ``"own"`` run; a
+    Heavy or Scout gets ``base_trip``, which makes the Bases its goal
+    (``modes.base_goal``) until it has taken them. No draw for anyone who can't go."""
+    chance = OWN_START_CHANCE.get(player.role, 0.0)
+    if not chance or player.base_trip or is_running(player) or player.flip is not None:
+        return
+    if player.neutral_base_destroyed and player.opposing_base_destroyed:
+        return
+    if not ctx.base_sight_data or not player.is_active_at(tick):
+        return
+    if random.random() >= chance:
+        return
+    if player.role in ("heavy", "scout"):
+        player.base_trip = True
+        player._committed_goal = None
+        return
+    order = run_order(player, ctx, None)
+    if order:
+        run = BaseRun(trigger="own", bases=order, started=tick, leg_started=tick)
+        _begin(player, run, tick, events)
 
 
 def _staging_cell(player: Any, base: str, tick: int, reach: int, mc: Any) -> Cell:
