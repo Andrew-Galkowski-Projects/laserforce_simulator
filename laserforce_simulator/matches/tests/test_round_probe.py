@@ -2321,6 +2321,8 @@ class TestBaseRunMeasures(SimpleTestCase):
                 "nuke ammo": (1.0, 0.0),
                 "streak medic": (1.0, 0.0),
                 "streak ammo": (0.0, 0.0),
+                "own medic": (0.0, 0.0),
+                "own ammo": (0.0, 0.0),
             },
         )
 
@@ -2370,6 +2372,7 @@ class TestBaseRunMeasures(SimpleTestCase):
                 "outbound": 0.0,
                 "return": 33.3,
                 "streak": 50.0,
+                "own": 0.0,
             },
         )
 

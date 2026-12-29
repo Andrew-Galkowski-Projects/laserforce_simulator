@@ -771,7 +771,10 @@ class TestMapLessRoundsAreUnchanged:
     # gets SHOOT_BACK_SHARE on tag_player and aims at the locker (no target draw),
     # so every map-less round with a Lock redraws; with the boost and the aim both
     # off, both seeds replay the old values (625319fbd594f91e and 7758f82de9017db4).
-    PINNED = {7: "4707c2f4a119fe5e", 21: "665a76bba71012cf"}
+    # Re-pinned 2026-12-29 for CAL-08: HIT_BASE is 61 (was 49), a rolled Tag draws
+    # a hesitation, and the missile weights moved, so every map-less round redraws
+    # (the values before were 4707c2f4a119fe5e and 665a76bba71012cf).
+    PINNED = {7: "684218e0901c0b39", 21: "fb5864d0a8d39f9b"}
 
     @pytest.mark.parametrize("seed", sorted(PINNED))
     def test_a_seeded_round_replays_as_it_did(self, seed: int) -> None:

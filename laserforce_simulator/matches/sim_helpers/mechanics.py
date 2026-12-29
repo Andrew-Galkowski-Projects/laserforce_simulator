@@ -8,7 +8,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import support_survival
+from . import skill, support_survival
 from .follow_rule import may_tag
 from .time_constants import TICK_SECONDS
 
@@ -76,6 +76,12 @@ def choose_tag_target(player, all_alive, second, movement_ctx=None, *, los_filte
     targets = los_filter(player, enemies, movement_ctx)
     if not targets or player.final_shots <= 0:
         return None
+    # CAL-08: a better player picks out an Active enemy Medic in sight.
+    medic = next(
+        (t for t in targets if t.role == "medic" and t.is_active_at(second)), None
+    )
+    if medic is not None and random.random() < skill.medic_hunt_chance(player):
+        return medic
     if support_survival.TARGET_PRIORITY:
         targets = _priority_targets(targets, second)
         w = [

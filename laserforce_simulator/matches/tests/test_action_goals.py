@@ -433,9 +433,12 @@ class TestEngagementGuard:
     # Scouts' planned Shots, so no floor separates it: the strict xfail is gone and
     # the floor of 40 stays as a plain engagement floor (the game must not quietly
     # stop). The bug itself is caught by ``test_an_empty_tag_roll_sets_an_action_goal``.
+    # CAL-08 / CAL-06 (2026-12-29): an average Scout passes up 15% of its Shots
+    # (``skill.HESITATION``) and walks to its Bases. Re-measured 38.8 on seeds 1-4 and
+    # 36.4 to 38.8 in the four blocks of seeds 1-16, so the engagement floor is 33.
     def test_scouts_keep_shooting_on_syracuse(self) -> None:
         result = run_probe(_syracuse(), [1, 2, 3, 4])
-        assert result.roles["scout"].tags_per_round >= 40
+        assert result.roles["scout"].tags_per_round >= 33
 
 
 # Walls, so a goal that sees a target differs from the target's own cell.

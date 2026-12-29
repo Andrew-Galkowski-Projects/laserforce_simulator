@@ -360,6 +360,14 @@ _BOOST_1_2 = cal.ImportConstants(preferred_role_boost=1.2, mechanical_spread=1.0
 
 
 class TestPlayerData:
+    @pytest.fixture(autouse=True)
+    def _plain_accuracy(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        # The accuracy a row sets is the one used (CAL-08's ``enemy_accuracy`` is
+        # tested in test_lfstats_import.py).
+        monkeypatch.setattr(
+            "teams.lfstats_formulas.enemy_accuracy", lambda row: row["avg_accuracy"]
+        )
+
     def _stats(
         self, row: dict, constants: cal.ImportConstants = cal.DEFAULT_CONSTANTS
     ) -> dict:

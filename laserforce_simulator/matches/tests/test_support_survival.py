@@ -1227,6 +1227,8 @@ class TestIdleTrade:
 
         monkeypatch.setattr(combat.random, "choices", choices)
         monkeypatch.setattr(combat.random, "random", one_draw)
+        # CAL-08's own draw is tested in test_skill.py.
+        monkeypatch.setattr(combat.skill, "hesitates", lambda player: False)
         plans = combat.plan_action(medic, [medic, enemy], 100, ctx, time_domain="ticks")
         return plans, medic, enemy, draws
 

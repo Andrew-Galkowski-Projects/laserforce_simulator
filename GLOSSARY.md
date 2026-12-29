@@ -225,7 +225,7 @@ After a **Tag streak**, the Medic slips out of sight to a hiding spot far across
 _Avoid_: "retreat" (it may move toward the enemy base's end of the arena, just not into the enemy **Base**); reading it as the whole team moving
 
 **Base run**:
-A Medic or Ammo leaving its place to **Capture** every **Base** it has not yet taken, the farther one first and the nearer one on the way back. It starts when the support's Commander fires a **Nuke** (usually both supports together, the Ammo tagging the Medic just before the blast for a head start), using the **Fuse window** and the seconds the whole enemy team is down, or after a **Tag streak** in place of a **Board flip**. Afterwards the support either stays over there as a **Board flip** or goes back to where it last saw its Heavy and hides again.
+A Medic or Ammo leaving its place to **Capture** every **Base** it has not yet taken, the farther one first and the nearer one on the way back. It starts when the support's Commander fires a **Nuke** (usually both supports together, the Ammo tagging the Medic just before the blast for a head start), using the **Fuse window** and the seconds the whole enemy team is down, after a **Tag streak** in place of a **Board flip**, or now and then on its own (CAL-06). Afterwards the support either stays over there as a **Board flip** or goes back to where it last saw its Heavy and hides again.
 _Avoid_: "base rush" (the end-of-round push for bases by every role); reading a capture that happens to be in range as a Base run
 
 **Map scale**:
@@ -400,6 +400,7 @@ The graph of which **Cells** a player can step between (≠ **Sight line** adjac
 
 **Skill rating**:
 One 0-100 number for how good a player is overall: their stats weighted by the six skill areas of Kodama's talk (awareness 35%, positioning 25%, physical 15%, adaptability 10%, communication 10%, mechanical 5%). The gap between two players' ratings, the **skill edge**, moves the chance of a hit between them (CAL-07, [ADR-0053](docs/adr/0053-every-skill-area-counts-in-the-hit-roll.md)).
+A better-rated player also does more: hesitates less before a shot, goes for missiles more often, and picks out an enemy Medic in sight (CAL-08, [ADR-0054](docs/adr/0054-better-players-do-more.md)).
 _Avoid_: reading it as `overall_rating`, the plain mean of all 19 stats that salary, seeding and development use.
 
 **Simulator**:

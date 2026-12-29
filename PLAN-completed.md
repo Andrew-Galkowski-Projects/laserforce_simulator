@@ -10206,6 +10206,33 @@ and LFStats' ranges for good and bad players in each role.
   Six whole rounds matched the old code event for event.
 - **Results and what is left:** `docs/lfstats-import.md`, **Skill rating**.
 
+### CAL-08 · [DONE] Better players do more, and accuracy matches real games (owner, 2026-12-29)
+
+Second step of the same ask: the gap between good and bad players' MVP was about half the real one,
+and Commanders, Heavies and Scouts hit too rarely.
+
+- **Skill decides activity** (`matches/sim_helpers/skill.py`, ADR-0054): hesitation before a Tag,
+  missile weight and the pick of an enemy Medic all follow the Skill rating. `SKILL_WEIGHT` 0.25.
+- **Hit chance:** `HIT_BASE` 61.
+- **Bases:** Heavies, Scouts, Ammos and Medics set out for their Bases on their own (CAL-06).
+- **Import:** accuracy on enemies only (`lfstats_formulas.enemy_accuracy`), survival 50 at every
+  position's average; `data/lfstats_players.csv` rebuilt.
+- **MVP:** Resupplies count in the accuracy part (`score_calculator.pack_accuracy`).
+- **Results and what is left:** `docs/lfstats-import.md`, **Better players do more**.
+
+### CAL-06 · [DONE] Support base captures toward the real rate (MECH-26 grill, 2026-11-15)
+
+**[DONE] Shipped (2026-12-29).** Shipped with CAL-08: every role but the Commander now sets out for
+its Bases on its own (base_run.roll_own_start), because missing live captures were what made wins
+too large. The Ammo's share of captures right after a nuke was not looked at.
+
+MECH-26's two triggers (an allied nuke, a Tag streak) lift support live captures from Medic 0.2 /
+Ammo 0.3 a round to about 0.7 / 0.7 (prototype 4b, 128 Test games); real Medics destroy 1.53 bases
+a game and Ammos 1.78, a third of them more than 60 s after any allied nuke and a quarter before
+the first. **Open for the grill:** what sends a support to a Base the rest of the time; the Ammo's
+within-10 s-of-a-nuke share (sim 33-43%, real 15%); the other roles' gap (Scout 0.7 against 1.81,
+Heavy 0.7 against 1.62). Depends on MECH-26.
+
 ---
 
 ---

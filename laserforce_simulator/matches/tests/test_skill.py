@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
+from matches.sim_helpers.mechanics import choose_tag_target
 from matches.sim_helpers.skill import (
+    HESITATION,
+    HESITATION_MAX,
     SKILL_AREAS,
     SKILL_WEIGHT,
+    hesitation_chance,
+    medic_hunt_chance,
+    missile_weight,
     skill_edge,
     skill_rating,
 )
@@ -51,3 +58,79 @@ class TestSkillEdge(TestCase):
         good, plain = _player(positioning=90), _player()
         self.assertAlmostEqual(skill_edge(good, plain), 10 * SKILL_WEIGHT)
         self.assertAlmostEqual(skill_edge(plain, good), -10 * SKILL_WEIGHT)
+
+
+def _rated(role: str, rating: float) -> SimpleNamespace:
+    """A *role* player whose every stat, and so whose Skill rating, is *rating*."""
+    return SimpleNamespace(role=role, **{s: rating for s in _SIMULATION_STATS})
+
+
+class TestHesitation(TestCase):
+    """CAL-08: a weaker player passes up more of the shots it could take."""
+
+    def test_an_average_player_hesitates_at_its_roles_base_rate(self) -> None:
+        for role, (base, _) in HESITATION.items():
+            with self.subTest(role=role):
+                self.assertAlmostEqual(hesitation_chance(_rated(role, 50)), base)
+
+    def test_a_better_player_hesitates_less(self) -> None:
+        for role in HESITATION:
+            with self.subTest(role=role):
+                self.assertLess(
+                    hesitation_chance(_rated(role, 52)),
+                    hesitation_chance(_rated(role, 48)),
+                )
+
+    def test_the_chance_stays_in_range_at_the_extremes(self) -> None:
+        self.assertEqual(hesitation_chance(_rated("heavy", 100)), 0.0)
+        self.assertEqual(hesitation_chance(_rated("heavy", 0)), HESITATION_MAX)
+
+
+class TestMissileWeight(TestCase):
+    """CAL-08: better Commanders and Heavies go for missiles more often."""
+
+    def test_an_average_player_keeps_the_base_weight(self) -> None:
+        self.assertEqual(missile_weight(_rated("heavy", 50), 14), 14)
+
+    def test_seven_points_of_rating_double_or_halve_it(self) -> None:
+        self.assertEqual(missile_weight(_rated("heavy", 57), 14), 28)
+        self.assertEqual(missile_weight(_rated("heavy", 43), 14), 7)
+
+
+class TestMedicHunt(TestCase):
+    """CAL-08: a better player goes for an Active enemy Medic in sight."""
+
+    def _enemy(self, role: str, active: bool = True) -> SimpleNamespace:
+        return SimpleNamespace(
+            role=role,
+            team_color="blue",
+            final_lives=5,
+            tag_id_key=f"blue_{role}",
+            is_active_at=lambda second: active,
+            is_taggable_at=lambda second: True,
+        )
+
+    def _pick(self, rating: float, roll: float, enemies: list) -> SimpleNamespace:
+        actor = _rated("scout", rating)
+        actor.team_color, actor.final_shots = "red", 10
+        actor.last_tagged_id = None
+        with (
+            patch("matches.sim_helpers.mechanics.may_tag", return_value=True),
+            patch("matches.sim_helpers.mechanics.random.random", return_value=roll),
+        ):
+            return choose_tag_target(
+                actor, enemies, 100, los_filter=lambda a, seen, ctx: seen
+            )
+
+    def test_a_good_player_picks_the_medic_over_another_active_enemy(self) -> None:
+        heavy, medic = self._enemy("heavy"), self._enemy("medic")
+        self.assertIs(self._pick(65, 0.2, [heavy, medic]), medic)
+
+    def test_the_same_roll_leaves_a_weak_player_on_the_other_enemy(self) -> None:
+        heavy, medic = self._enemy("heavy"), self._enemy("medic")
+        self.assertEqual(medic_hunt_chance(_rated("scout", 45)), 0.0)
+        self.assertIs(self._pick(45, 0.2, [heavy, medic]), heavy)
+
+    def test_a_downed_medic_is_not_hunted(self) -> None:
+        heavy, medic = self._enemy("heavy"), self._enemy("medic", active=False)
+        self.assertIs(self._pick(65, 0.0, [heavy, medic]), heavy)

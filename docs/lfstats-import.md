@@ -89,8 +89,8 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 
 | Stat | Sim effect | LFstats source | Formula | Status |
 |---|---|---|---|---|
-| accuracy | Hit chance = `HIT_BASE + accuracy - defender.survival + skill edge` (CAL-07), `HIT_BASE` 49 (70 before MECH-23) (clamped 10-95), `matches/sim_helpers/shot.py` | `avg_accuracy`, all positions combined | `avg_accuracy * 100`, moved to a quarter of its distance from the position average (`mechanical_spread`, CAL-07) | Decided |
-| survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below), moved like accuracy (CAL-07) | Decided |
+| accuracy | Hit chance = `HIT_BASE + accuracy - defender.survival + skill edge` (CAL-07), `HIT_BASE` 61 (49 before CAL-08) (clamped 10-95), `matches/sim_helpers/shot.py` | `avg_accuracy`, `avg_shots_hit` and `avg_resupplies_given` per position | Accuracy on enemies `* 100` (`enemy_accuracy`, CAL-08), moved to a quarter of its distance from the position average (`mechanical_spread`, CAL-07) | Decided |
+| survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below), moved like accuracy (CAL-07), then shifted so the position average is 50 (CAL-08) | Decided |
 | player_awareness | As the target: return-fire chance, blocks attacker follow-up chains (`shot.py`); nuke reaction `(ga + pa)/200` (`round_loop.py`) | `avg_hit_diff` + `avg_nukes_canceled` per position | Hit-diff part plus a nukes-canceled bonus of up to +10 (see below) | Decided |
 | game_awareness | Below 35, sometimes shoots enemies who are already down (`mechanics.py`); commander nuke SP banking tiers 30/50/70 (`weights.py` `_commander_nuke_gate`); half of the nuke-reaction roll | `avg_mvp` per position | `50 + 25 * log2(player_mvp / position_avg_mvp)`, weighted by games (see below) | Decided |
 | resource_awareness | None today: `_observe_lives` (`round_loop.py`) records enemy lives, but nothing reads them back | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
@@ -117,6 +117,10 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
   (`ImportConstants.mechanical_spread` 0.25; survival too). A real player's accuracy is partly
   the result of good awareness and positioning, and the hit roll now adds those itself, so the
   full distance would count them twice.
+- **CAL-08:** count only shots at enemies (`lfstats_formulas.enemy_accuracy`). LFstats counts a
+  Resupply and a Base hit as a shot that hit, so an Ammo or Medic reads 79% and 90% while their real
+  accuracy on enemies is 54% and 59% (`data/tdf_role_targets_2026.json`). The Resupplies are the
+  player's own average; Base hits are a fixed number per position (`BASE_HITS`).
 - **Later:** accuracy per position. Real accuracy varies a lot by position: field averages
   over the last 2 years are scout 66%, commander 77%, ammo 79%, heavy 83% and medic 90%.
   Even one player differs per position, and the sim should reproduce that. This needs the app
@@ -947,6 +951,8 @@ python laserforce_simulator/manage.py lfstats_calibrate --split test --rounds 20
 
 ## Skill rating (CAL-07, 2026-12-28)
 
+CAL-08 (below) changed `SKILL_WEIGHT` to 0.25 and `HIT_BASE` to 61; the numbers here are from before it.
+
 `matches/sim_helpers/skill.py` weights a player's stats by the talk's shares, and the hit roll adds
 `SKILL_WEIGHT` (0.5) x the gap between the two players' ratings (ADR-0053). The import keeps
 `mechanical_spread` (0.25) of a player's distance from their position's average accuracy and
@@ -996,6 +1002,68 @@ commanders (66% / 84%), heavies (71% / 85%) and scouts (57% / 74%), partly becau
 sits nearer the position average and tournament players are above it. The spread between good and
 bad players' average MVP is still about half the real one in every role (commander 1.0 / 3.3,
 heavy 2.1 / 3.6, scout 1.7 / 3.1, ammo 1.7 / 2.9, medic 1.0 / 2.9).
+
+## Better players do more (CAL-08, 2026-12-29)
+
+After CAL-07, one more point of a player's LFStats average MVP was worth only about 0.4 points of
+simulated MVP in one game (real: about 0.9). On LFStats a better player lands more shots, missiles
+and Medic hits; the simulated one mostly won more of the same number of fights. So the Skill rating
+now also sets how often a player passes up a shot, goes for a missile, or picks out an enemy Medic
+([ADR-0054](adr/0054-better-players-do-more.md)), and `SKILL_WEIGHT` dropped to 0.25.
+
+**Accuracy on enemies.** Tags / (Tags + misses), 128 Internationals 2026 games, one round each before
+and two after:
+
+| | Commander | Heavy | Scout | Ammo | Medic |
+|---|---|---|---|---|---|
+| Before | 66% | 71% | 57% | 68% | 80% |
+| **Now** | **80%** | **85%** | **71%** | **64%** | **71%** |
+| Real | 83% | 84% | 69% | 54% | 59% |
+
+**MVP.** The mean in a game, then what a point of LFStats average MVP adds to it (standard error
+0.05 to 0.10 before, 0.04 to 0.07 now):
+
+| | Commander | Heavy | Scout | Ammo | Medic |
+|---|---|---|---|---|---|
+| Mean, before / now / real | 14.8 / 17.6 / 18.7 | 13.4 / 16.4 / 15.7 | 11.5 / 13.2 / 13.8 | 13.1 / 14.6 / 14.7 | 12.9 / 16.1 / 16.0 |
+| Per point, before / now / real | 0.26 / 0.32 / 0.98 | 0.40 / 0.62 / 0.88 | 0.52 / 0.57 / 0.92 | 0.37 / 0.51 / 0.88 | 0.50 / 0.72 / 1.00 |
+
+The Heavy's and Medic's gains per point are more than luck; the others are not clearly so.
+
+**Bases (CAL-06).** The first version of this change made the average one-round win 10,584 points,
+against a real 7,902. Without the points from Bases it was 6,267. A team that wipes out the other is
+given every Base its survivors have not taken, and simulated players had taken few: 0.7 to 1.0 a round
+in the MECH-26 probe, against 1.5 to 1.9 in real games. So Heavies, Scouts, Ammos and Medics now also
+set out for their Bases on their own (`base_run.OWN_START_CHANCE`).
+
+| Live captures a round | Commander | Heavy | Scout | Ammo | Medic |
+|---|---|---|---|---|---|
+| Now | 2.00 | 1.73 | 1.74 | 1.54 | 1.30 |
+| Real | 1.93 | 1.62 | 1.81 | 1.78 | 1.53 |
+
+**Results.** "Before" is CAL-07.
+
+| Event | Replays per game | Winners before / now | Correlation before / now | Average one-round margin before / now / real |
+|---|---|---|---|---|
+| Internationals 2026 | 1 before, 2 now | 91 / 90 of 128 | 0.59 / 0.60 | 8,454 / 8,506 / 7,902 |
+| Trios 2026 | 4 and 4 | 41 / 45 of 54 | 0.73 / 0.84 | 10,262 / 10,826 / 9,277 |
+
+Trios was not used for tuning. Its margin error fell from 6,224 to 4,820, and that and the correlation
+gain are more than luck (90% ranges 380 to 2,460 and 0.04 to 0.20). Internationals winners are
+unchanged within luck.
+
+24 of 36 cells pass (20 before CAL-08, 27 without the Base change, which costs the Medic's uptime and
+the Heavy's and Medic's elimination rate). Every position's accuracy and MVP is inside the
+tolerance. The simulated accuracy in that check now counts Resupplies as LFStats does, so part of the
+Ammo and Medic gain is the fairer comparison.
+
+**What it does not fix.**
+
+- Commanders' MVP still barely follows skill. Their simulated missiles and nukes do not rise with it.
+- Medics and Ammos are eliminated too often (77% and 56% of games, real 65% and 44%).
+- Team wipes happen in 52% of rounds, against about two thirds of real games.
+- Scouts fire less than real ones: about 45 Shots at players a round against 53.
+- Teams score about 28,000 a round against a real 29,900.
 
 ## Findings to follow up
 

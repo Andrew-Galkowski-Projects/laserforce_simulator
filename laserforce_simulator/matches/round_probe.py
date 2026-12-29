@@ -281,11 +281,13 @@ RUN_KINDS: tuple[tuple[str, str], ...] = (
     ("nuke", "ammo"),
     ("streak", "medic"),
     ("streak", "ammo"),
+    ("own", "medic"),  # CAL-06
+    ("own", "ammo"),
 )
 # Where a run was when a Down ended it: a nuke run in the fuse, in the
 # ``NUKE_WINDOW_TICKS`` after detonation, outbound after them, or returning;
-# a streak run anywhere.
-DOWN_PHASES = ("fuse", "window", "outbound", "return", "streak")
+# a streak run or one of its own (CAL-06) anywhere.
+DOWN_PHASES = ("fuse", "window", "outbound", "return", "streak", "own")
 PAIR_DRAWS = ("pre", "return")
 NUKE_FOLLOW_TICKS = 60  # a nuke "followed" by a support capture this soon after
 NUKE_NEAR_TICKS = 20  # a support capture "near" an allied detonation
@@ -597,8 +599,8 @@ class _SightTally:
 
 def _down_phase(run: Any, tick: int) -> str:
     """The ``DOWN_PHASES`` entry of *run* at *tick*."""
-    if run.trigger == "streak":
-        return "streak"
+    if run.trigger != "nuke":
+        return run.trigger
     if run.returning_to is not None:
         return "return"
     if run.detonation is not None and tick < run.detonation:
@@ -1577,7 +1579,7 @@ def _base_run_measures(rounds: Sequence[_RoundTally]) -> BaseRunMeasures:
         return float(sum(r.trigger == trigger for r in tally.records))
 
     def phase_pair(tally: _BaseRunTally, phase: str) -> tuple[float, float]:
-        trigger = "streak" if phase == "streak" else "nuke"
+        trigger = phase if phase in ("streak", "own") else "nuke"
         downs = sum(r.down_phase == phase for r in tally.records)
         return float(downs), runs_of(tally, trigger)
 

@@ -398,27 +398,28 @@ class TestSpecialUsageMultiplier:
 class TestAccuracySurvivalFormula:
     """Regression: hit_chance base formula is HIT_BASE + accuracy - survival.
 
-    MECH-23 dropped the base from 70 to 49 (``shot.HIT_BASE``). The resolver's
+    MECH-23 dropped the base from 70 to 49 and CAL-08 raised it to 61
+    (``shot.HIT_BASE``). The resolver's
     own pins are ``test_shot_resolver.py::TestHitBase``; these keep the
     arithmetic the docs quote.
     """
 
-    def test_hit_base_is_49(self):
+    def test_hit_base_is_61(self):
         from matches.sim_helpers.shot import HIT_BASE
 
-        assert HIT_BASE == 49
+        assert HIT_BASE == 61
 
     def test_formula_base_accuracy80_survival50(self):
-        """accuracy=80, survival=50 → base = 49 + 80 - 50 = 79."""
+        """accuracy=80, survival=50 → base = 61 + 80 - 50 = 91."""
         from matches.sim_helpers.shot import HIT_BASE
 
-        assert HIT_BASE + 80 - 50 == 79
+        assert HIT_BASE + 80 - 50 == 91
 
     def test_formula_base_high_evasion_reduces_chance(self):
         """High survival lowers the raw chance; the resolver clamps to 10-95."""
         from matches.sim_helpers.shot import HIT_BASE
 
-        assert HIT_BASE + 50 - 90 == 9  # raw; resolver applies max(10, min(95, .))
+        assert HIT_BASE + 50 - 90 == 21  # raw; resolver applies max(10, min(95, .))
 
     def test_formula_clamped_to_10_minimum(self):
         """Formula result <10 → clamped to 10."""

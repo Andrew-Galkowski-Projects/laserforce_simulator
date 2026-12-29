@@ -46,6 +46,15 @@ SPECIAL: dict[str, str] = {
     "ammo": "avg_resupplies_given",
     "medic": "avg_resupplies_given",
 }
+# Base hits and shots at teammates per game, by position (means over the Internationals
+# 2026 TDFs, data/tdf_role_targets_2026.json). LFstats counts both as shots hit.
+BASE_HITS: dict[str, float] = {
+    "commander": 4.5,
+    "heavy": 3.9,
+    "scout": 5.9,
+    "ammo": 4.6,
+    "medic": 3.7,
+}
 SUPPORT: tuple[str, ...] = ("ammo", "medic")
 # Floors keep log ratios finite for zero counts, zero/negative MVP and tiny ratios.
 COUNT_FLOOR, MVP_FLOOR, RATIO_FLOOR = 0.25, 0.5, 0.05
@@ -64,7 +73,7 @@ class ImportConstants:
 
     # The log_part scale of every ratio stat (uptime keeps UPTIME_SCALE).
     log_scale: float = 25.0
-    # accuracy = clamp(accuracy_offset + accuracy_scale * avg_accuracy).
+    # accuracy = clamp(accuracy_offset + accuracy_scale * enemy_accuracy).
     accuracy_offset: float = 0.0
     accuracy_scale: float = 100.0
     # survival weight on the inverted times-hit ratio; the rest is on
@@ -116,6 +125,18 @@ def pos_avg(
 def mean(*parts: float | None) -> float | None:
     vals = [p for p in parts if p is not None]
     return sum(vals) / len(vals) if vals else None
+
+
+def enemy_accuracy(row: Row) -> float | None:
+    """``row``'s accuracy on enemies alone (CAL-08). LFstats also counts Resupplies and
+    Base hits as shots that hit, which hides how often an Ammo or Medic misses."""
+    accuracy, hits = row.get("avg_accuracy"), row.get("avg_shots_hit")
+    if not accuracy or not hits:
+        return accuracy
+    misses = hits * (1 - accuracy) / accuracy
+    other = (row.get("avg_resupplies_given") or 0.0) + BASE_HITS[row["position"]]
+    tags = max(0.0, hits - other)
+    return tags / (tags + misses) if tags + misses else accuracy
 
 
 def stats_for(
@@ -189,7 +210,13 @@ def stats_for(
             return value
         return average + constants.mechanical_spread * (value - average)
 
-    base_accuracy = pos_avg(rows, lambda r: b(r["position"], "avg_accuracy"))
+    base_accuracy = pos_avg(
+        rows,
+        lambda r: enemy_accuracy(
+            {**baselines[r["position"]], "position": r["position"]}
+        ),
+    )
+    enemy = pos_avg(rows, enemy_accuracy) or 0.0
     base_elimination = pos_avg(rows, lambda r: b(r["position"], "elimination_rate"))
     base_survival = None
     if base_elimination is not None:
@@ -247,9 +274,11 @@ def stats_for(
         "resupply_efficiency": pos_avg(rows, uptime_part),
         "accuracy": clamp(
             constants.accuracy_offset
-            + constants.accuracy_scale * spread(overall("avg_accuracy"), base_accuracy)
+            + constants.accuracy_scale * spread(enemy, base_accuracy)
         ),
-        "survival": spread(survival, base_survival),
+        # Relative to the position: Medics are eliminated far more often than
+        # Commanders, which says nothing about how hard they are to hit.
+        "survival": 50 + spread(survival, base_survival) - (base_survival or 50),
         "special_usage": pos_avg(
             rows,
             lambda r: log_part(

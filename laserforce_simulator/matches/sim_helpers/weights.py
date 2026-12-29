@@ -1,6 +1,6 @@
 from typing import Any, Sequence
 
-from . import nuke_arming
+from . import nuke_arming, skill
 
 # ---------------------------------------------------------------------------
 # Per-role constants — all tuning numbers in one place per role
@@ -78,7 +78,7 @@ _SCOUT = dict(
     endgame_tag_cost=30,  # tag_player cost paid for that rush
 )
 
-_HEAVY = dict(
+_HEAVY: dict[str, Any] = dict(
     baseline_cz=-5,  # opening only_move delta (30 -> 25)
     baseline_hide=+5,  # opening hide delta (0 -> 5)
     # MOVE-03: hold is drawn from only_move. Post-baseline only_move = 30 - 5 = 25;
@@ -88,7 +88,7 @@ _HEAVY = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=15,  # missile_player bump while missiles remain
+    missile_gain=14,  # missile_player bump while missiles remain, at rating 50
     base_capture_gain=30,  # capture_base bump when a base is capturable
     base_capture_tag_cost=20,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -118,7 +118,7 @@ _COMMANDER: dict[str, Any] = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=15,  # missile_player bump while missiles remain
+    missile_gain=26,  # missile_player bump while missiles remain, at rating 50
     base_capture_gain=50,  # capture_base bump when a base is capturable
     base_capture_tag_cost=40,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -793,7 +793,7 @@ def _get_heavy_weights(
 
     if player.missiles_used < 5:
         w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += c["missile_gain"]
+        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
 
     if player.can_capture_base_in_current_zone:
         w[i["only_move"]] -= c["base_capture_cz_cost"]
@@ -893,7 +893,7 @@ def _get_commander_weights(
 
     if player.missiles_used < 5:
         w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += c["missile_gain"]
+        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
 
     if player.can_capture_base_in_current_zone:
         # TIME-01: base-early threshold is 300 in the seconds domain (RBS /

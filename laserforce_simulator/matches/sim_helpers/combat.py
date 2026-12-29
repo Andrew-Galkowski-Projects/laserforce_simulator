@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, Literal, Sequence
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, engagement, resupply_visit, support_survival
+from . import base_run, engagement, resupply_visit, skill, support_survival
 from .downed_option import choose_resupply_trail, plan_is_live
 from .follow_rule import may_tag, round_map, start_trail
 from .map_context import _NEUTRAL_BASE_TYPES, comms_reach
@@ -535,7 +535,8 @@ def plan_action(
             early = _early_shot_target(player, all_alive, second, movement_ctx)
             if early is not None:
                 plans.append({"type": "early_shot", "actor": player, "target": early})
-        if target and player.final_shots > 0:
+        # CAL-08: a weaker player more often hesitates and plans nothing.
+        if target and player.final_shots > 0 and not skill.hesitates(player):
             plans.append({"type": "tag", "actor": player, "target": target})
             if player.role == "scout" and player.special_active_until > second:
                 second_target = choose_tag_target(
@@ -785,6 +786,8 @@ def _idle_trade(
         player, all_alive, second, movement_ctx, los_filter=_get_los_targets
     )
     if target is None or random.random() >= support_survival.IDLE_TRADE_RATE:
+        return []
+    if skill.hesitates(player):  # CAL-08
         return []
     return [{"type": "tag", "actor": player, "target": target}]
 

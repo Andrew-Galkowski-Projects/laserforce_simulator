@@ -12,6 +12,8 @@ import pytest
 
 from matches.sim_helpers import base_run, combat, pathfinding, support_survival
 from matches.sim_helpers.base_run import (
+    OWN_START_CHANCE,
+    roll_own_start,
     BOTH_RUN_CHANCE,
     DRAW_AMMO_TO_MEDIC,
     DRAW_MUTUAL,
@@ -1194,6 +1196,57 @@ class TestAdvance:
         assert ends == ["not_arrived"]
 
 
+class TestOwnStart:
+    """CAL-06: ``roll_own_start``, a player setting out for its Bases unprompted."""
+
+    @pytest.mark.parametrize("role", ["medic", "ammo"])
+    def test_a_support_starts_a_run_of_its_own(
+        self, monkeypatch: pytest.MonkeyPatch, role: str
+    ) -> None:
+        player, events = _support(role), EventLog()
+        _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
+        roll_own_start(player, T, _bases(), events)
+        run = player.base_run
+        assert run is not None
+        assert (run.trigger, run.bases) == ("own", ["red", "neutral_1"])
+        assert [r["metadata"]["trigger"] for r in _rows(events)] == ["own"]
+
+    @pytest.mark.parametrize("role", ["heavy", "scout"])
+    def test_a_heavy_or_scout_sets_out_on_a_base_trip(
+        self, monkeypatch: pytest.MonkeyPatch, role: str
+    ) -> None:
+        player, events = _support(role), EventLog()
+        _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
+        roll_own_start(player, T, _bases(), events)
+        assert player.base_trip and player.base_run is None and _rows(events) == []
+
+    def test_a_draw_at_the_chance_does_nothing(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        player = _support("scout")
+        _draws(monkeypatch, OWN_START_CHANCE["scout"])
+        roll_own_start(player, T, _bases(), EventLog())
+        assert not player.base_trip
+
+    def test_no_draw_for_a_player_who_cannot_go(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _draws(monkeypatch)  # any draw fails
+        done, down, going = (_support("scout") for _ in range(3))
+        done.neutral_base_destroyed = done.opposing_base_destroyed = True
+        down.last_downed_time = T - 1
+        going.base_trip = True
+        for player in (done, down, going, _support("commander")):
+            roll_own_start(player, T, _bases(), EventLog())
+        roll_own_start(_support("scout"), T, _map(["." * 5]), EventLog())
+
+    def test_the_advance_rolls_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setitem(OWN_START_CHANCE, "scout", 1.0)
+        scout = _support("scout")
+        _advance(scout, [scout])
+        assert scout.base_trip
+
+
 class TestRecordDown:
     def test_a_down_ends_the_run(self, ends: list[str]) -> None:
         from matches.sim_helpers.down import record_down
@@ -1723,9 +1776,9 @@ class TestReturnDraw:
 
 #: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with nuke
 #: and streak runs (MECH-26c). Any change to the engine's draws can move them; last
-#: moved by MOVE-10 / MECH-18 (seeds 1-40 scanned).
+#: moved by CAL-08 (seeds 1-20 scanned).
 PAIR_SEED = 3
-STREAK_SEED = 2
+STREAK_SEED = 5
 
 
 def _syracuse_round(seed: int) -> list[dict]:
@@ -1756,10 +1809,11 @@ class TestSyracuseRounds:
             assert row["metadata"]["actor_role"] in ("medic", "ammo")
             if row["metadata"]["trigger"] == "nuke":
                 assert row["timestamp"] in fired
-            else:
+            elif row["metadata"]["trigger"] == "streak":
                 # MECH-26c: a streak run is the Medic's alone.
-                assert row["metadata"]["trigger"] == "streak"
                 assert row["metadata"]["actor_role"] == "medic"
+            else:
+                assert row["metadata"]["trigger"] == "own"  # CAL-06
         # One end row per run at most (a run may still be live at round end).
         per_actor: dict[int, list[str]] = {}
         for row in runs:

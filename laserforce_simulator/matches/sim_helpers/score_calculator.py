@@ -16,6 +16,14 @@ if TYPE_CHECKING:
     from matches.models import PlayerRoundState
 
 
+def pack_accuracy(player_state: "PlayerRoundState") -> int:
+    """Accuracy as LFStats counts it for MVP, an integer percentage: a Resupply is a
+    shot that hit. ``get_accuracy`` (the scoreboard) counts only shots at players."""
+    hits = player_state.tags_made + player_state.resupplies_given
+    shots = hits + player_state.shots_missed
+    return round(hits / shots * 100) if shots else 0
+
+
 def mvp_components(player_state: "PlayerRoundState") -> dict[str, float]:
     """The parts of a player's **MVP score**, by component, unrounded.
 
@@ -28,7 +36,7 @@ def mvp_components(player_state: "PlayerRoundState") -> dict[str, float]:
     ps = player_state
     parts: dict[str, float] = {
         # Accuracy bonus, rounded up to nearest 0.5
-        "accuracy": math.ceil(ps.get_accuracy * 0.1 * 2) / 2,
+        "accuracy": math.ceil(pack_accuracy(ps) * 0.1 * 2) / 2,
         "medic_hits": ps.final_medic_hits * 1,
         "enemy_nukes_cancelled": ps.enemy_nuke_cancels * 3,
         "ally_nukes_cancelled": -(ps.ally_nuke_cancels * 3),

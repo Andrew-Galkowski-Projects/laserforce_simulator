@@ -228,6 +228,7 @@ class _MvpView:
         self.final_medic_hits = player_state.medic_hits
         self.tags_made = counters.tags_made
         self.shots_missed = counters.shots_missed
+        self.resupplies_given = counters.resupplies_given
         self.enemy_nuke_cancels = counters.enemy_nuke_cancels
         self.ally_nuke_cancels = counters.ally_nuke_cancels
         self.times_missiled = counters.times_missiled
@@ -237,12 +238,6 @@ class _MvpView:
         self.points_scored = counters.points_scored
         self.specific_tags = stored_tags(player_state.tags_by_target)
         self.game_round = _RoundView(result)
-
-    @property
-    def get_accuracy(self) -> int:
-        # PlayerRoundState.get_accuracy: an integer percentage.
-        total = self.tags_made + self.shots_missed
-        return round(self.tags_made / total * 100) if total else 0
 
 
 def sim_metrics(player_state: Any, result: dict) -> dict[str, float]:
@@ -254,14 +249,16 @@ def sim_metrics(player_state: Any, result: dict) -> dict[str, float]:
     """
     c = player_state.counters
     role = player_state.role
-    shots = c.tags_made + c.shots_missed
+    # Like LFstats, a Resupply is a shot that hit.
+    hits = c.tags_made + c.resupplies_given
+    shots = hits + c.shots_missed
     live_ticks = (
         player_state.ticks_active
         + player_state.ticks_reset_window
         + player_state.ticks_not_targetable
     )
     values: dict[str, float] = {
-        "avg_accuracy": c.tags_made / shots if shots else 0.0,
+        "avg_accuracy": hits / shots if shots else 0.0,
         "avg_hit_diff": c.tags_made / max(c.times_tagged, 1),
         "avg_times_hit": float(c.times_tagged),
         # calculate_mvp is duck-typed; _MvpView supplies the fields it reads.

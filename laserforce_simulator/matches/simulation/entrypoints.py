@@ -29,7 +29,12 @@ from ..sim_helpers.combat import (
     start_missile_lock as _start_missile_lock_shared,
     tick_missile_lock as _tick_missile_lock_shared,
 )
-from ..sim_helpers.base_run import start_on_nuke_fire, tick_base_run, tick_draws
+from ..sim_helpers.base_run import (
+    roll_own_start,
+    start_on_nuke_fire,
+    tick_base_run,
+    tick_draws,
+)
 from ..sim_helpers.board_flip import crossing, tick_flip
 from ..sim_helpers.down import record_down
 from ..sim_helpers.downed_option import flee, overrides_stay_hidden, plan_is_live
@@ -1728,8 +1733,9 @@ class BatchSimulator:
                 player.is_holding = False
         # MECH-26: a Base run moves on or ends here, Downed or not; a runner
         # neither hides nor holds.
+        log = events if events is not None else EventLog(persist=False)
+        roll_own_start(player, second, movement_ctx, log)  # CAL-06
         if player.base_run is not None:
-            log = events if events is not None else EventLog(persist=False)
             tick_base_run(player, second, movement_ctx, all_alive, log)
             if player.base_run is not None:
                 player.is_hiding = False

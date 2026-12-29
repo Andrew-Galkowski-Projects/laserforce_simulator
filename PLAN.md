@@ -233,14 +233,7 @@ their Tag weight into Resupply (`weights.py`, the MECH-04 nuke blocks). **Open f
 whether the flag (or only its weight shift) needs not Active; what the goal override
 (`choose_goal_cell`'s nuke reaction) does for an Active player; the real figures to check against.
 
-### CAL-06 · Support base captures toward the real rate (MECH-26 grill, 2026-11-15)
-
-MECH-26's two triggers (an allied nuke, a Tag streak) lift support live captures from Medic 0.2 /
-Ammo 0.3 a round to about 0.7 / 0.7 (prototype 4b, 128 Test games); real Medics destroy 1.53 bases
-a game and Ammos 1.78, a third of them more than 60 s after any allied nuke and a quarter before
-the first. **Open for the grill:** what sends a support to a Base the rest of the time; the Ammo's
-within-10 s-of-a-nuke share (sim 33-43%, real 15%); the other roles' gap (Scout 0.7 against 1.81,
-Heavy 0.7 against 1.62). Depends on MECH-26.
+CAL-06 (Support base captures toward the real rate) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-30 · A Tag needs sight when it lands (MECH-26 grill, 2026-11-15)
 

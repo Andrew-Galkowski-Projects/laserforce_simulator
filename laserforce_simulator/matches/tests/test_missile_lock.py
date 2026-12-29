@@ -790,10 +790,10 @@ class TestSyracuseRoundInvariants:
 
     def test_the_audit_runs_with_the_dodge_on(self) -> None:
         """MECH-24: the Dodge Action ends Locks in these rounds, so the audit
-        above covers its ``lock_cancelled`` (``dodge``) rows (seed 1 has some).
+        above covers its ``lock_cancelled`` (``dodge``) rows (seed 3 has some).
         A Dodge ends a Lock on the target's plan tick, before the launch; the
         old passive roll could only end one at start + LOCK_TICKS."""
-        log = _syracuse_round(1)
+        log = _syracuse_round(3)
         starts: dict[int, int] = {}
         early_dodges = 0
         for e in log:
