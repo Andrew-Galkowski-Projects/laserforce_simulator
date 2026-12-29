@@ -8762,6 +8762,25 @@ Account may see, about 0.06 s for 5,000 Rounds. STAT-PROXY-01's MMR column can r
 
 add mvp and elo over time to career stats
 
+### HX-03 · [DONE] Export individual performance as PDF (extends HX-02)
+
+**[DONE] Shipped (2026-12-29).** Shipped as a server-built PDF at `GET
+/api/rounds/<id>/players/<player_id>/report/` (not the old HTML URL below), with an Export PDF
+button on the player page. It has the header, the stat line, four charts through `pdf_charts.py` and
+the player's events, movement left out. A player who was not in the Round is 404. The heatmap and
+the charts' vertical marks stay on the page only.
+
+`GET /matches/game-round/<id>/player/<pid>/export/` — a per-player, single-round PDF stat sheet:
+header (player name, role, team, round), the stat line, the personal event timeline, and the player's
+SP / shots / lives / points graphs rendered server-side via the **same** `pdf_charts.py` helper used by
+RV-05 (one rendering path, reused). "[Simulated]" watermark on simulator-generated rounds, matching
+RV-03 / RV-05.
+
+**Depends on:** HX-02 (the page + its data assembly) and the RV-05 shared chart helper. **Scope:**
+read-only/derived — no model change, no migration, no simulator change. **Acceptance:** the exported
+PDF contains the player's stat line, timeline, and graphs for the one round; an absent
+(round, player) pairing 404s; the watermark appears for simulated rounds.
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

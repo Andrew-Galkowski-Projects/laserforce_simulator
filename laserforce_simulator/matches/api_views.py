@@ -2,6 +2,7 @@ from celery.result import AsyncResult
 from django.contrib.auth.decorators import login_not_required
 from django.db.models import Prefetch, QuerySet
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
 from django_filters.utils import translate_validation
 from rest_framework import serializers, status, views
@@ -45,18 +46,27 @@ from matches.services import (
     build_heatmap,
     build_missile_log,
     build_round_comparison,
+    build_round_player_report_data,
     build_round_report_data,
     create_sandbox_match,
     create_sandbox_round,
     resolve_batch_teams,
+    round_player_report_filename,
     round_report_filename,
     round_timeline,
     shared_team_ids,
 )
-from matches.sim_helpers.pdf_report import build_round_report
+from matches.sim_helpers.pdf_report import build_round_player_report, build_round_report
 from matches.simulation import BatchSimulator
 from matches.tasks import save_games_task, simulate_batch_task
 from matches.tdf_import import DuplicateLogError, TdfImportError, import_tdf
+
+
+def _pdf_attachment(pdf_bytes: bytes, filename: str) -> HttpResponse:
+    """A PDF download: raw, never enveloped."""
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
 
 
 class SimulateBatchRequestSerializer(serializers.Serializer):
@@ -310,11 +320,32 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
         pdf_bytes = build_round_report(
             build_round_report_data(game_round), watermark=game_round.is_simulated
         )
-        response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        response["Content-Disposition"] = (
-            f'attachment; filename="{round_report_filename(game_round)}"'
+        return _pdf_attachment(pdf_bytes, round_report_filename(game_round))
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path=r"players/(?P<player_id>\d+)/report",
+        url_name="player-report",
+    )
+    def player_report(
+        self, request: Request, player_id: str, pk: str | None = None
+    ) -> HttpResponse:
+        """HX-03 one player's stat sheet for the round: a raw PDF, as ``report``.
+
+        A player who did not play in the round is 404, before the round is
+        upgraded to ``full`` fidelity.
+        """
+        game_round = self.get_object()
+        states = game_round.player_states.select_related("player")
+        get_object_or_404(states, player_id=player_id)
+        BatchSimulator().ensure_fidelity(game_round, "full")
+        # Read again: the upgrade rewrites the player rows.
+        state = states.get(player_id=player_id)
+        pdf_bytes = build_round_player_report(
+            build_round_player_report_data(state), watermark=game_round.is_simulated
         )
-        return response
+        return _pdf_attachment(pdf_bytes, round_player_report_filename(state))
 
     @action(detail=False, methods=["get"], url_path="compare", url_name="compare")
     def compare(self, request: Request) -> Response:

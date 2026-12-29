@@ -746,6 +746,7 @@ SCALERS: dict[tuple[str, ...], Scaler] = {
 EXEMPT: dict[tuple[str, str], str] = {
     # Raw files, never enveloped: the body is bytes from disk / a renderer.
     ("rounds", "report"): "raw PDF HttpResponse (RV-03), not a JSON read",
+    ("rounds", "player-report"): "raw PDF HttpResponse (HX-03), not a JSON read",
     ("maps", "processed-image"): "raw image/png FileResponse from disk",
     ("maps", "image"): "raw original-image FileResponse from disk",
     # Capability-token job status: read from the Celery result backend, no DB

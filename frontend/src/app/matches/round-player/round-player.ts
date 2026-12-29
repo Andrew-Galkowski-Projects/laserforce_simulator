@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { MatAnchor } from '@angular/material/button';
+import { MatAnchor, MatButton } from '@angular/material/button';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, forkJoin, map, switchMap } from 'rxjs';
@@ -10,6 +10,7 @@ import { RoundsService } from '../../api/rounds.service';
 import { apiMessage } from '../../shared/api-message';
 import { ChartTheme, DrawnOverlay, LineChart, LineSeries } from '../../shared/line-chart';
 import { readToken, resolveColor } from '../../shared/read-token';
+import { saveBlob } from '../../shared/save-blob';
 import { ChartKey, OVERLAY_KINDS, buildEventCharts } from '../round-charts/event-charts';
 import { filteredOccupancy } from '../round-heatmap/heatmap-filter';
 import { ArenaHeat } from '../shared/arena-heat/arena-heat';
@@ -114,6 +115,7 @@ function statGroups(row: ScoreboardRow, keys: readonly ChartKey[]): StatGroup[] 
     DecimalPipe,
     LineChart,
     MatAnchor,
+    MatButton,
     MatCheckbox,
     RecordNotFound,
     RoleIcon,
@@ -247,12 +249,36 @@ export class RoundPlayer {
       }));
   });
 
+  // ---- Export -------------------------------------------------------------------------------
+
+  /** True while the player's PDF is being generated. */
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal<string | null>(null);
+
+  /** Fetches the player's PDF (behind the JWT, so not a plain link) and saves it (HX-03). */
+  protected exportPdf(roundId: number, playerId: number): void {
+    if (this.exporting()) return;
+    this.exporting.set(true);
+    this.exportError.set(null);
+    this.rounds.playerReport(roundId, playerId).subscribe({
+      next: (file) => {
+        this.exporting.set(false);
+        saveBlob(file.blob, file.filename ?? `round-${roundId}-player-${playerId}.pdf`);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set('Could not generate the PDF. Try again.');
+      },
+    });
+  }
+
   constructor() {
     toObservable(this.row)
       .pipe(
         switchMap((row) => {
           this.heatmap.set(null);
           this.heatmapError.set(null);
+          this.exportError.set(null);
           const round = this.load.record()?.round;
           if (!row || !round) return EMPTY;
           return this.rounds.heatmap(round.id).pipe(

@@ -99,6 +99,10 @@ class TestRouteNames(TestCase):
             reverse("gameround-heatmap", args=[7]), "/api/rounds/7/heatmap/"
         )
         self.assertEqual(reverse("gameround-report", args=[7]), "/api/rounds/7/report/")
+        self.assertEqual(
+            reverse("gameround-player-report", args=[7, 3]),
+            "/api/rounds/7/players/3/report/",
+        )
         self.assertEqual(reverse("gameround-events", args=[7]), "/api/rounds/7/events/")
 
 
@@ -352,4 +356,83 @@ class TestRoundReport(_AnalyticsTestCase):
             round_number=1, team_red=self.red, team_blue=self.blue
         )
         response = APIClient().get(f"/api/rounds/{game_round.pk}/report/")
+        self.assertEqual(response.status_code, 401)
+
+
+# ---------------------------------------------------------------------------
+# player report (raw PDF, HX-03)
+# ---------------------------------------------------------------------------
+
+
+class TestRoundPlayerReport(_AnalyticsTestCase):
+    def url(self, game_round: GameRound, player_id: int) -> str:
+        return f"/api/rounds/{game_round.pk}/players/{player_id}/report/"
+
+    def test_is_a_raw_pdf_attachment_named_for_the_player(self) -> None:
+        game_round = _saved_round(self.red, self.blue)
+        player = self.red.players.order_by("id").first()
+        response = self.get(self.url(game_round, player.pk))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertEqual(
+            response["Content-Disposition"],
+            f'attachment; filename="round-{game_round.pk}-{slugify(player.name)}.pdf"',
+        )
+        self.assertTrue(response.content.startswith(b"%PDF"))
+        self.assertEqual(pdf_image_count(response.content), 4)
+
+    def test_upgrades_scores_round_to_full(self) -> None:
+        game_round = _saved_round(self.red, self.blue)
+        player = self.red.players.order_by("id").first()
+        self.assertEqual(self.get(self.url(game_round, player.pk)).status_code, 200)
+        game_round.refresh_from_db()
+        self.assertEqual(game_round.fidelity, "full")
+
+    def test_watermark_follows_is_simulated(self) -> None:
+        from matches.sim_helpers.pdf_report import build_round_player_report
+
+        game_round = _saved_round(self.red, self.blue)
+        player = self.red.players.order_by("id").first()
+        seen = []
+        for flag in (True, False):
+            GameRound.objects.filter(pk=game_round.pk).update(is_simulated=flag)
+            with patch(
+                "matches.api_views.build_round_player_report",
+                wraps=build_round_player_report,
+            ) as spy:
+                self.assertEqual(
+                    self.get(self.url(game_round, player.pk)).status_code, 200
+                )
+            seen.append(spy.call_args.kwargs["watermark"])
+        self.assertEqual(seen, [True, False])
+
+    def test_unsluggable_player_name_falls_back(self) -> None:
+        game_round = _saved_round(self.red, self.blue)
+        player = self.red.players.order_by("id").first()
+        player.name = "!!!"
+        player.save()
+        self.assertEqual(
+            self.get(self.url(game_round, player.pk))["Content-Disposition"],
+            f'attachment; filename="round-{game_round.pk}-player-{player.pk}.pdf"',
+        )
+
+    def test_player_not_in_the_round_is_404(self) -> None:
+        game_round = _saved_round(self.red, self.blue)
+        other, _ = make_team_with_slots("AnaOther")
+        absent = other.players.order_by("id").first()
+        self.assert_404(self.get(self.url(game_round, absent.pk)))
+        # Refused before the costly upgrade.
+        game_round.refresh_from_db()
+        self.assertEqual(game_round.fidelity, "scores")
+
+    def test_foreign_round_is_404(self) -> None:
+        foreign = _saved_round(self.red, self.blue)
+        GameRound.objects.filter(pk=foreign.pk).update(manager=self.user_b)
+        player = self.red.players.order_by("id").first()
+        self.assert_404(self.get(self.url(foreign, player.pk)))
+
+    def test_anonymous_is_401(self) -> None:
+        game_round = _saved_round(self.red, self.blue)
+        player = self.red.players.order_by("id").first()
+        response = APIClient().get(self.url(game_round, player.pk))
         self.assertEqual(response.status_code, 401)

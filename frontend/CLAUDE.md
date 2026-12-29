@@ -249,7 +249,7 @@ src/
                           (missile-log/: ANG-06-10), /rounds/:id/heatmap (round-heatmap/:
                           ANG-06-10, heatmap-filter.ts filteredOccupancy),
                           /rounds/:id/players/:playerId (round-player/: HX-02, one player in
-                          one Round; player-timeline.ts, pure: their part of the Event log),
+                          one Round; player-timeline.ts, pure: their part of the Event log; Export PDF, HX-03),
                           HX-05, opened from a Round scoreboard row: breakdowns/ (the MVP and
                           Hit dialogs; hit-breakdown.ts, pure) and player-track/
                           (app-player-track, one stacked chart; track-data.ts, pure),

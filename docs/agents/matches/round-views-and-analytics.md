@@ -89,7 +89,7 @@ migration.
   hues via `player_colour(team, index, team_size)`: red `hsl(350 + 40*i/n, 70%, 45%)`, blue base 210,
   a legend, x in seconds; empty series gives titled empty axes) and `chart_flowable(png, width) ->
   Image` (aspect kept). matplotlib's object-oriented API only (`Figure` + Agg canvas), never `pyplot`,
-  never `matplotlib.use`. Reusable by HX-03.
+  never `matplotlib.use`. HX-03's player PDF draws through it too (`one_player=True`).
 - **Report.** `build_round_report_data` gains `chart_series` (the series over the round's rows,
   movement rows excluded since they carry no snapshots); `build_round_report` keeps its signature
   and, only when `chart_series` is not `None`, adds a page break after the resource tables and the
@@ -521,6 +521,24 @@ change: it reads `rounds/<id>/`, `timeline/` and `playback/` together, then `hea
   of the page up.
 - **Not found:** a player id not on the Round's scoreboard shows "Player not found"; a missing or
   another Account's Round shows "Round not found".
+
+## HX-03 Round player PDF
+
+`GET /api/rounds/<id>/players/<player_id>/report/` (the `player_report` action, `gameround-player-report`):
+the player page as a stat sheet, from its Export PDF button. Raw PDF, saved as
+`round-<id>-<player>.pdf`. (The Team head-to-head above is an older task with the same ID.)
+
+- **Order:** the owned Round, then the player's `PlayerRoundState` (404 when absent), then the `full`
+  upgrade, so a wrong player id costs no re-simulation.
+- **Data:** `services.build_round_player_report_data(state)`. Events follow the page's rule (actor,
+  target, or listed in `metadata.targets`; `_involves` mirrors `player-timeline.ts`), movement and the game start left
+  out. Each chart line is held to the end of the Round so that the four charts share a time axis.
+- **Builder:** `pdf_report.build_round_player_report(report_data, *, watermark)`, pure.
+  `player_stat_groups` mirrors `statGroups` in `round-player.ts`: change them together. Lives and shots
+  are "—", with no chart, when an Imported round's log did not record them.
+- **Page only:** the heatmap and the Chart overlays.
+- **Tests:** `test_round_player_report.py` (pure), `test_services.py::TestRoundPlayerReportData`,
+  `test_api_round_analytics.py::TestRoundPlayerReport`.
 
 ## HX-05 Match details on the Round page
 

@@ -86,6 +86,7 @@ DRF endpoints registered under `/api/`, enveloped per **API conventions** above.
 | `GET /api/rounds/<id>/missile-log/` | — (builder dict) | **ANG-01b.** RES-03 `{round_id, locks, missiles, conversion, rows}` (MECH-21: `locks` counts the `locking` rows, `conversion` = `missiles / locks * 100`, 0 with no locks); upgrades to `combat` |
 | `GET /api/rounds/<id>/heatmap/` | — (builder dict) | **ANG-01b.** RES-04 `{round_id, has_map, arena_map: {id, name} \| null, zone_size, cell_occupancy_json, player_roster, map_notice}`; upgrades to `full`. An Imported round's map keys come from its recorded tracks, and `map_notice` is Playback's reason when it has no map; `null` on every other Round (IMPORT-05) |
 | `GET /api/rounds/<id>/report/` | — (raw PDF) | **ANG-01b.** RV-03 PDF attachment, **not enveloped**. **RV-05:** upgrades the round to `full` fidelity first (`ensure_fidelity(..., "full")`, as `/events/` does) so the chart section plots the same events |
+| `GET /api/rounds/<id>/players/<player_id>/report/` | — (raw PDF) | **HX-03.** One player's stat sheet, **not enveloped**; upgrades to `full` like `/report/`. A player not in the round is 404 |
 | `GET /api/rounds/compare/?round_a=&round_b=` | — (builder dict) | **ANG-01b.** RV-01 `{round_a, round_b, stat_keys, team_ids, points_series, deltas}` |
 | `POST /api/simulate-batch/<job_id>/save/` | — | **ANG-01b.** Enqueue `save_games_task` ⇒ 200 `{job_id}` |
 | `GET /api/simulate-batch/save/<save_job_id>/` | — | **ANG-01b.** Save Job status `{status, error, round_ids}` |

@@ -25,8 +25,20 @@
       <div class="rp-actions">
         <a mat-stroked-button [routerLink]="['/rounds', r.id]">&larr; Back to Round</a>
         <a mat-stroked-button [routerLink]="['/players', p.player_id, 'stats']">Career stats</a>
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="exporting()"
+          (click)="exportPdf(r.id, p.player_id)"
+        >
+          {{ exporting() ? 'Generating...' : 'Export PDF' }}
+        </button>
       </div>
     </div>
+
+    @if (exportError(); as message) {
+      <p class="rp-error" role="alert">{{ message }}</p>
+    }
 
     <section class="rp-stats" aria-label="Stat line">
       @for (group of stats(); track group.title) {

@@ -19,7 +19,7 @@ from django.http import Http404
 from django.utils.text import slugify
 
 from accounts.permissions import owned_queryset, stamp_manager
-from teams.models import Player, Team
+from teams.models import ROLE_CHOICES, Player, Team
 
 from . import (
     h2h_stats,
@@ -33,6 +33,7 @@ from .playback import log_facts
 from .playback_tracks import track_map, track_occupancy
 from .sim_helpers.round_series import build_round_series
 from .sim_helpers.score_calculator import mvp_components
+from .sim_helpers.time_constants import TICK_SECONDS
 from .simulation import BatchSimulator
 
 if TYPE_CHECKING:
@@ -1139,6 +1140,24 @@ def round_timeline(game_round: GameRound) -> dict:
     }
 
 
+def _report_heading(game_round: GameRound) -> dict:
+    """What both PDFs (RV-03, HX-03) print about the Round itself."""
+    return {
+        "round_id": game_round.pk,
+        "round_label": (
+            f"Round {game_round.round_number} of 2"
+            if game_round.match
+            else "Single Round"
+        ),
+        "date_played": game_round.date_played.strftime("%b %d, %Y %H:%M"),
+        "map_name": game_round.arena_map.name if game_round.arena_map_id else None,
+        "red_team_name": game_round.team_red.name,
+        "blue_team_name": game_round.team_blue.name,
+        "red_points": game_round.red_points,
+        "blue_points": game_round.blue_points,
+    }
+
+
 def build_round_report_data(game_round: GameRound) -> dict:
     """RV-03: the ``report_data`` dict ``build_round_report`` consumes (the 15
     RV-03 keys plus RV-05's ``chart_series``).
@@ -1167,10 +1186,6 @@ def build_round_report_data(game_round: GameRound) -> dict:
     red_players = [_player_row(s) for s in red_states]
     blue_players = [_player_row(s) for s in blue_states]
 
-    round_label = (
-        f"Round {game_round.round_number} of 2" if game_round.match else "Single Round"
-    )
-    map_name = game_round.arena_map.name if game_round.arena_map_id else None
     winner_name = game_round.winner.name if game_round.winner_id else None
     # Movement rows carry only movement metadata (no actor / target snapshots),
     # so the series port never reads them; leave them out of the query.
@@ -1183,14 +1198,7 @@ def build_round_report_data(game_round: GameRound) -> dict:
         del chart_series["shots"], chart_series["lives"]
 
     return {
-        "round_id": game_round.pk,
-        "round_label": round_label,
-        "date_played": game_round.date_played.strftime("%b %d, %Y %H:%M"),
-        "map_name": map_name,
-        "red_team_name": game_round.team_red.name,
-        "blue_team_name": game_round.team_blue.name,
-        "red_points": game_round.red_points,
-        "blue_points": game_round.blue_points,
+        **_report_heading(game_round),
         "red_eliminated": game_round.red_team_eliminated,
         "blue_eliminated": game_round.blue_team_eliminated,
         "winner_name": winner_name,
@@ -1207,3 +1215,85 @@ def round_report_filename(game_round: GameRound) -> str:
     red_slug = slugify(game_round.team_red.name) or "red"
     blue_slug = slugify(game_round.team_blue.name) or "blue"
     return f"round-{game_round.pk}-{red_slug}-vs-{blue_slug}.pdf"
+
+
+# ---------------------------------------------------------------------------
+# HX-03 round player report
+# ---------------------------------------------------------------------------
+
+_EVENT_TYPE_LABELS: dict[str, str] = dict(GameEvent.EVENT_TYPES)
+
+
+def _involves(row: dict, player_id: int) -> bool:
+    """Whether a ``round_playback_payload`` event names the player: as actor,
+    as target, or among the players a Nuke or team special changed (the same
+    rule as ``playerTimeline`` on the player page)."""
+    if player_id in (row["aid"], row["tid"]):
+        return True
+    targets = row["meta"].get("targets")
+    return isinstance(targets, list) and any(
+        isinstance(t, dict) and t.get("pid") == player_id for t in targets
+    )
+
+
+def _report_event(row: dict, player_id: int) -> dict:
+    """One timeline row; points only for what this player scored."""
+    kind = row["type"]
+    return {
+        "time": row["tf"],
+        "type": _EVENT_TYPE_LABELS.get(kind, kind.replace("_", " ").title()),
+        "text": row["desc"],
+        "points": row["pts"] if row["aid"] == player_id else 0,
+    }
+
+
+def _player_chart_series(
+    game_round: GameRound, player: dict, events: list[dict]
+) -> dict:
+    """``build_round_series`` for one player, each line held to the end of the
+    Round so that the charts share one time axis."""
+    facts = log_facts(game_round)
+    series = build_round_series([player], events)
+    if not facts.has_counters:
+        del series["shots"], series["lives"]
+    end = facts.duration_ticks * TICK_SECONDS
+    for key, lines in series.items():
+        if key == "players":
+            continue
+        for line in lines.values():
+            last_sec, value = line[-1]
+            if last_sec < end:
+                line.append((end, value))
+    return series
+
+
+def build_round_player_report_data(state: PlayerRoundState) -> dict:
+    """HX-03: the ``report_data`` dict ``build_round_player_report`` consumes,
+    for the player and the Round of ``state``.
+
+    No fidelity upgrade here: the caller upgrades the round to ``full`` first.
+    Movement and the game start stay out of the timeline, as they start hidden
+    on the page.
+    """
+    game_round = state.game_round
+    events, players = round_playback_payload(game_round, include_movement=False)
+    player = next(p for p in players if p["id"] == state.player_id)
+    team = game_round.team_red if state.team_color == "red" else game_round.team_blue
+    return {
+        **_report_heading(game_round),
+        "team_name": team.name,
+        "role_label": dict(ROLE_CHOICES).get(state.role.lower(), state.role),
+        "player": _player_row(state),
+        "events": [
+            _report_event(row, state.player_id)
+            for row in events
+            if row["type"] != "game_start" and _involves(row, state.player_id)
+        ],
+        "chart_series": _player_chart_series(game_round, player, events),
+    }
+
+
+def round_player_report_filename(state: PlayerRoundState) -> str:
+    """HX-03: the ``Content-Disposition`` filename for a player's PDF."""
+    slug = slugify(state.player.name) or f"player-{state.player_id}"
+    return f"round-{state.game_round_id}-{slug}.pdf"

@@ -139,7 +139,7 @@ export const GUIDES: readonly Guide[] = [
       'Charts and Momentum: how lives, shots, points and control moved over time.',
       'Missile log: every missile that landed.',
       'Heatmap: where players spent their time.',
-      'Click a callsign for that player alone, or Export PDF for a report.',
+      'Click a callsign for that player alone. Export PDF, there or on the Round, saves a report.',
     ],
     links: [
       { label: 'Match History', path: '/matches' },

@@ -1,7 +1,7 @@
 """RV-05: pure, in-memory chart renderer for the Round-report PDF (#283, #285).
 
 Renders the four per-player charts the events page shows (shots, lives,
-points, SP over time) as PNG bytes the PDF builder (and later HX-03) can embed.
+points, SP over time) as PNG bytes the PDF builders (RV-05, HX-03) embed.
 Deliberately PURE: no Django / ORM imports, no settings access, no file I/O
 beyond an internal ``io.BytesIO`` buffer, and no global matplotlib state --
 only the object-oriented API (a ``Figure`` driven by the Agg canvas), never
@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
+from matplotlib.ticker import MultipleLocator
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image
 
@@ -25,6 +26,12 @@ SP_CAP = 99
 #: Figure size in inches: the letter content width (8.5in minus two 0.5in
 #: margins) by a height that fits two charts per page with room to spare.
 FIGURE_SIZE: tuple[float, float] = (7.5, 3.6)
+
+#: HX-03: one player's chart, drawn two to a row of the letter content width.
+PLAYER_FIGURE_SIZE: tuple[float, float] = (3.7, 2.2)
+
+#: What a one-player chart leaves off its title.
+_PER_PLAYER = " (per player)"
 
 #: Events-page hue bases: red team ``hsl(350 + 40*i/n, 70%, 45%)``, blue team
 #: ``hsl(210 + 40*i/n, 70%, 45%)`` where ``i`` is the player's index within
@@ -90,7 +97,14 @@ def _player_colours(players: list[dict]) -> dict[str, tuple[float, float, float]
     return colours
 
 
-def render_chart_png(chart_key: str, series: dict, *, dpi: int = 150) -> bytes:
+def _clock(seconds: float, _position: float) -> str:
+    """A time-axis label as mm:ss, as the player page writes it."""
+    return f"{int(seconds) // 60:02d}:{int(seconds) % 60:02d}"
+
+
+def render_chart_png(
+    chart_key: str, series: dict, *, dpi: int = 150, one_player: bool = False
+) -> bytes:
     """Draw the ``chart_key`` chart of ``series`` and return it as PNG bytes.
 
     ``series`` is the #283 series-port shape: ``players`` (``{id, name, team}``
@@ -103,6 +117,10 @@ def render_chart_png(chart_key: str, series: dict, *, dpi: int = 150) -> bytes:
     ``(p1.x, p0.y)`` before rising to ``p1``). A legend of player names and the
     chart title are drawn; the x axis is seconds. An empty series (no players)
     renders titled empty axes.
+
+    ``one_player`` (HX-03) draws the small chart of a one-player series: the
+    size is ``PLAYER_FIGURE_SIZE``, the background is transparent, the x axis reads
+    mm:ss, and there is no legend or "(per player)".
     """
     chart = _CHARTS_BY_KEY.get(chart_key)
     if chart is None:
@@ -112,7 +130,8 @@ def render_chart_png(chart_key: str, series: dict, *, dpi: int = 150) -> bytes:
     points_by_player: dict = series.get(chart_key, {})
     colours = _player_colours(players)
 
-    figure = Figure(figsize=FIGURE_SIZE, dpi=dpi, layout="constrained")
+    size = PLAYER_FIGURE_SIZE if one_player else FIGURE_SIZE
+    figure = Figure(figsize=size, dpi=dpi, layout="constrained")
     FigureCanvasAgg(figure)
     axes = figure.add_subplot(1, 1, 1)
 
@@ -132,8 +151,14 @@ def render_chart_png(chart_key: str, series: dict, *, dpi: int = 150) -> bytes:
             label=player["name"],
         )
 
-    axes.set_title(chart.title)
-    axes.set_xlabel("Seconds")
+    if one_player:
+        axes.set_title(chart.title.removesuffix(_PER_PLAYER), fontsize="medium")
+        axes.tick_params(labelsize="small")
+        axes.xaxis.set_major_locator(MultipleLocator(180))
+        axes.xaxis.set_major_formatter(_clock)
+    else:
+        axes.set_title(chart.title)
+        axes.set_xlabel("Seconds")
     axes.set_xlim(left=0)
     # Chart.js ``beginAtZero``: the floor is ``y_min`` unless the data dips
     # below it (negative points), in which case autoscale keeps both in view.
@@ -146,11 +171,12 @@ def render_chart_png(chart_key: str, series: dict, *, dpi: int = 150) -> bytes:
     # No top / right frame, so a cap line on the ceiling stays visible.
     axes.spines["top"].set_visible(False)
     axes.spines["right"].set_visible(False)
-    if players:
+    if players and not one_player:
         figure.legend(loc="outside right center", fontsize="small")
 
     buffer = io.BytesIO()
-    figure.savefig(buffer, format="png", dpi=dpi)
+    # A see-through one-player chart keeps the page's watermark readable.
+    figure.savefig(buffer, format="png", dpi=dpi, transparent=one_player)
     return buffer.getvalue()
 
 

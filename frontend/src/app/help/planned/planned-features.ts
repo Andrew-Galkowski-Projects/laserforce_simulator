@@ -65,11 +65,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'Mark each hit on a Medic on the Round charts.',
       },
       {
-        plan: 'HX-03',
-        title: 'PDF for one player in one Round',
-        text: 'Export the single-Round player page as a stat sheet.',
-      },
-      {
         plan: 'PR-01, PR-02, PR-03',
         title: 'Forecasts and what-ifs',
         text: 'See win chances before a Match, compare two rosters, or change one thing about a Round and play it again.',

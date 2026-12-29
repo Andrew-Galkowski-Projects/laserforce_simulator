@@ -390,7 +390,7 @@ Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
   CAL-01.
-- **Phase 4 — Analytics:** RES-05, HX-03.
+- **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -810,18 +810,7 @@ HX-02 (Individual performance per round page) is **[DONE]**; see `PLAN-completed
 
 HX-05 (Match details on the Round page) is **[DONE]**; see `PLAN-completed.md`.
 
-### HX-03 · Export individual performance as PDF (extends HX-02)
-
-`GET /matches/game-round/<id>/player/<pid>/export/` — a per-player, single-round PDF stat sheet:
-header (player name, role, team, round), the stat line, the personal event timeline, and the player's
-SP / shots / lives / points graphs rendered server-side via the **same** `pdf_charts.py` helper used by
-RV-05 (one rendering path, reused). "[Simulated]" watermark on simulator-generated rounds, matching
-RV-03 / RV-05.
-
-**Depends on:** HX-02 (the page + its data assembly) and the RV-05 shared chart helper. **Scope:**
-read-only/derived — no model change, no migration, no simulator change. **Acceptance:** the exported
-PDF contains the player's stat line, timeline, and graphs for the one round; an absent
-(round, player) pairing 404s; the watermark appears for simulated rounds.
+HX-03 (Export individual performance as PDF) is **[DONE]**; see `PLAN-completed.md`.
 
 IMPORT-01 (Real-game `.tdf` log parser + import tool) is **[DONE]**; see `PLAN-completed.md`.
 

@@ -25,6 +25,14 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-29',
+    title: 'A PDF for one player in one Round',
+    text:
+      "Export PDF on a player's page for a Round saves a stat sheet: their stats, their charts " +
+      'and everything they were part of. Open a Round and click a callsign to get there.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'MVP and Elo over a career',
     text:
       "A player's career stats now chart their MVP score and their Elo, Round by Round. Elo starts " +
