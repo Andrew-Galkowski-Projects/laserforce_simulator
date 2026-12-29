@@ -122,6 +122,23 @@ def _priority_targets(targets: list, second: float) -> list:
     return targets
 
 
+def medic_passed_over(player: Any, enemies: list, target: Any, second: float) -> bool:
+    """CAL-09: whether *target*, a Medic, is left alone because *player* has another
+    Active enemy in sight (*enemies*, everyone it can see): the same priority as
+    ``_priority_targets``, for a shot aimed at one known enemy."""
+    return (
+        support_survival.TARGET_PRIORITY
+        and target.role == "medic"
+        and any(
+            e.role != "medic"
+            and e.team_color != player.team_color
+            and e.final_lives > 0
+            and e.is_active_at(second)
+            for e in enemies
+        )
+    )
+
+
 def choose_resupply_target(
     player: Any,
     all_alive: list,

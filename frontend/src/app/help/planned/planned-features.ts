@@ -110,9 +110,14 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
       },
       {
-        plan: 'MECH-28, MECH-29, MECH-30',
-        title: 'Missiles, nukes and tags closer to real play',
-        text: 'Lock on more like real players do, flee a nuke only while downed, and need sight of the target when a tag lands.',
+        plan: 'MECH-28, MECH-29',
+        title: 'Missiles and nukes closer to real play',
+        text: 'Lock on more like real players do, and flee a nuke only while downed.',
+      },
+      {
+        plan: 'CAL-10',
+        title: 'Finish off the last player',
+        text: 'A team hunts down a lone Commander as fast as real teams do, so more games end in a wipe.',
       },
       {
         plan: 'MECH-11, MECH-12',

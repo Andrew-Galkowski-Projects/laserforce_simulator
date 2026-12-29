@@ -179,6 +179,15 @@ CRITICAL_COOLDOWN_TICKS: int = 80
 #: this share of the cap, or once the visitor has received this many doubles on it.
 SATISFIED_SHARE: float = 2 / 3
 SATISFIED_DOUBLES: int = 2
+#: CAL-09, the opening: these roles start the round on a Resupply visit at their own
+#: supports and leave after this many doubles ...
+OPENING_DOUBLES: dict[str, int] = {"commander": 1, "heavy": 2, "scout": 1}
+#: ... or this many ticks into the round, whichever comes first.
+OPENING_MAX_TICKS: int = 60
+#: CAL-09: an Active Medic that a remembered enemy can see hides instead of standing
+#: there to Resupply or shoot (``combat._medic_takes_cover``). A teammate on a visit
+#: that sees it is still resupplied.
+MEDIC_TAKES_COVER: bool = True
 #: CAL-04 (#598): the Ammo leash's reach, Chebyshev squares from the Medic's
 #: remembered cell (``combat._support_link``, ``pathfinding._leash_goal``, and
 #: ``round_probe``'s measures) ...
@@ -223,6 +232,7 @@ class Visit:
     goal: Optional[tuple[int, int]] = None
     backline_done: bool = False
     doubles: int = 0
+    opening: bool = False
 
 
 @dataclass(frozen=True)

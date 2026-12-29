@@ -145,7 +145,7 @@ _Avoid_: "swap"; calling it a **Combo resupply** or a double (both supports Resu
 An action by any player signalling they need a **Resupply**, resolved at end of tick against eligible nearby support players. On a map round a Commander, Heavy or Scout makes one only on a **Resupply visit**.
 
 **Resupply visit**:
-A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Map rounds only.
+A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Each of them also makes an **opening visit** as the **Round** starts, before going out (CAL-09). Map rounds only.
 _Avoid_: calling one Resupply a visit; in `round_probe` a visit is measured from the Resupply events (a gap of 15 s or less), which is not the engine's visit.
 
 **Critical visit**:

@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-29',
+    title: 'Medics and Heavies last longer',
+    text:
+      'Teams now resupply together at the start before they go out. Medics take cover when an enemy ' +
+      'can see them, and nobody is tagged by a player who can no longer see them. Fewer Medics ' +
+      'and Heavies are out in the first ten minutes, closer to real games.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'MVP and Elo over a career',
     text:
       "A player's career stats now chart their MVP score and their Elo, Round by Round. Elo starts " +

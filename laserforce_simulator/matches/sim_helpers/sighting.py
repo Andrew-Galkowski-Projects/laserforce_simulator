@@ -21,7 +21,7 @@ from typing import Any, Collection
 
 from . import pace, support_survival
 from .combat import _get_los_targets
-from .mechanics import choose_tag_target, cooldown_ticks
+from .mechanics import choose_tag_target, cooldown_ticks, medic_passed_over
 
 #: Off, nobody fires on a Re-sighting and no RNG is drawn.
 REENGAGE: bool = True
@@ -71,7 +71,9 @@ def sighting_attempts(
         back = [
             enemy
             for enemy in in_sight
-            if enemy.tag_id_key not in before and _remembers(player, enemy, tick)
+            if enemy.tag_id_key not in before
+            and _remembers(player, enemy, tick)
+            and not medic_passed_over(player, in_sight, enemy, tick)
         ]
         if not back or not _can_fire(player, tick, busy):
             continue

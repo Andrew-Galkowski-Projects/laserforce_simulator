@@ -1065,6 +1065,39 @@ Ammo and Medic gain is the fairer comparison.
 - Scouts fire less than real ones: about 45 Shots at players a round against 53.
 - Teams score about 28,000 a round against a real 29,900.
 
+### Medics and Heavies out too early (CAL-09, 2026-12-29)
+
+Compared with the event logs of 164 Internationals 2026 games. Three causes:
+
+- **No Resupply at the start.** A real Heavy gets about 2.1 Resupplies of Lives in the first minute; a simulated one got
+  0.7. Now Commanders, Heavies and Scouts begin with an opening visit.
+- **Tags without sight.** About 24% of the Tags on Medics and 20% of those on Heavies landed after the target had
+  left sight. Now the target must be in sight when the Tag lands (MECH-30).
+- **The Medic stood in view.** It was tagged 1.9 times a minute in the first six minutes, against a
+  real 1.1; now about 1.5. It takes cover, keeps back when its Heavy is Downed, and is not
+  picked over another Active enemy in sight.
+
+The same 128 games, one Round each way, on top of MECH-09. Percent of players out:
+
+| Position | By minute 8: before / now / real | By minute 10: before / now / real | By the end: before / now / real |
+|---|---|---|---|
+| Medic | 48 / 35 / 30 | 67 / 55 / 47 | 74 / 75 / 65 |
+| Heavy | 18 / 14 / 13 | 32 / 25 / 24 | 53 / 49 / 43 |
+| Scout | 22 / 16 / 13 | 35 / 29 / 23 | 55 / 50 / 44 |
+| Ammo | 18 / 11 / 15 | 32 / 25 / 24 | 58 / 52 / 44 |
+| Commander | 7 / 3 / 11 | 13 / 9 / 19 | 26 / 21 / 38 |
+
+The average win is unchanged within luck: 8,888 before and 8,781 now, each give or take about 525 (real 7,902).
+
+On Syracuse Trios 2026 (4 replays a game, not used for tuning) the simulator picks 48 of 54 winners, from 45
+with CAL-08 alone; the margin correlation is 0.87 (0.84) and the margin error 4,368 (4,820). Those gains, which
+include MECH-09, are within luck. The average one-round margin is 10,900 (10,826 before, real 9,277).
+
+**What it does not fix.** Eliminations by the end have barely moved for the Medic, because the deaths
+now come in minutes 10 to 15. Commanders are tagged too little (44 times a Round against a real 57),
+and one left alone survives about two minutes against a real 41 seconds. So fewer Rounds end in a
+team wipe: 40%, down from 49%, against a real 67%.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

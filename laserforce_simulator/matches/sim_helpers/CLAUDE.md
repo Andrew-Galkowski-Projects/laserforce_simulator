@@ -19,6 +19,7 @@ Paths are relative to the repo root.
 - the Base run by the supports: the nuke and Tag-streak triggers (`start_on_nuke_fire`, `streak_roll`), `run_order`, staging, legs, the stay or return, the pair and its Resupply draws (`tick_draws`), the endings (`end_base_run`) (MECH-26) — `docs/agents/matches/sim-helpers.md#base_runpy`
 - scored positioning-goal draw, held goals, the tunable formula (MOVE-06+07) — `docs/agents/matches/sim-helpers.md#goal_scoringpy`
 - Player Modes: Mode state, switching triggers, goal rules, the teamwork closeness term, the weight nudge (MECH-07) — `docs/agents/matches/sim-helpers.md#modespy`
+- Life loss in the opening (CAL-09): the opening Resupply visit (`support_survival.OPENING_DOUBLES`), the Medic taking cover (`combat._medic_takes_cover`) and being passed over (`mechanics.medic_passed_over`), sight when a Shot lands (`shot.SIGHT_WHEN_IT_LANDS`, MECH-30) — `docs/agents/matches/sim-helpers.md#resupply_visitpy`
 - Pace: sprint or jog to the goal, the sprinter's missed sightings (SM5-08) — `docs/agents/matches/sim-helpers.md#pacepy`
 - shot resolver, Early shot (MECH-08), hit roll, follow-ups, reactions, Overwatch shot — `docs/agents/matches/sim-helpers.md#shotpy`
 - `PlayerState` fields, transient caches, uptime counters, baked stats — `docs/agents/matches/sim-helpers.md#player_statepy`

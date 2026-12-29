@@ -10231,6 +10231,17 @@ and Commanders, Heavies and Scouts hit too rarely.
 - **MVP:** Resupplies count in the accuracy part (`score_calculator.pack_accuracy`).
 - **Results and what is left:** `docs/lfstats-import.md`, **Better players do more**.
 
+### CAL-09 · [DONE] Medics and Heavies die out too early (owner, 2026-12-29)
+
+**[DONE] Shipped (2026-12-29).** The owner asked for it after CAL-08. Compared the event logs of 164
+Internationals 2026 games with the simulator: every Commander, Heavy and Scout now begins with an opening
+Resupply visit; a Tag needs sight when it lands (MECH-30); the Medic takes cover when an enemy can
+see it, stays in Defense when its Heavy is Downed, and is passed over while another Active enemy is in
+sight. Out by minute 10, on the same 128 games: Medic 67 -> 55% (real 47), Heavy 32 -> 25% (real 24).
+Tried and dropped, no clear effect: Heavies going back for Lives at half the cap, a Medic fleeing to a
+hidden cell, heavier Medic-back weights, other target priorities. Full tables:
+`docs/lfstats-import.md`. What is left: CAL-10.
+
 ### CAL-06 · [DONE] Support base captures toward the real rate (MECH-26 grill, 2026-11-15)
 
 **[DONE] Shipped (2026-12-29).** Shipped with CAL-08: every role but the Commander now sets out for
@@ -10243,6 +10254,36 @@ a game and Ammos 1.78, a third of them more than 60 s after any allied nuke and 
 the first. **Open for the grill:** what sends a support to a Base the rest of the time; the Ammo's
 within-10 s-of-a-nuke share (sim 33-43%, real 15%); the other roles' gap (Scout 0.7 against 1.81,
 Heavy 0.7 against 1.62). Depends on MECH-26.
+
+### MECH-30 · [DONE] A Tag needs sight when it lands (MECH-26 grill, 2026-11-15)
+
+**[DONE] Shipped (2026-12-29).** Shipped with CAL-09: on a map round a Tag whose target has left
+sight by the time it lands is dropped, and no Shot is spent. Every kind but Overwatch, which checks
+its own sight, and every role. It covered about 24% of Tags on the Medic and 20% on the Heavy.
+
+About 30% of Tags on the Medic land when the attacker no longer sees it, and in 21-25% of them no
+enemy sees the Medic at all at that moment (32 Test games, MECH-26's streak probe, in its `PLAN-completed.md` section).
+A Tag attempt is planned before the Advance and resolved after it with no fresh sight check
+(`_resolve_tag_attempts` calls `resolve_shot` directly). **Open for the grill:** whether the Tag is
+dropped, re-targeted or still fired as a miss when sight is lost; which other roles it hits; the
+effect on the Medic's Tag rate (13.2 a round, real 9.9) and on CAL-05.
+
+### CAL-05 · [DONE] The Medic is tagged at twice the real rate in the opening (owner, 2026-11-11)
+
+**[DONE] Shipped (2026-12-29).** Shipped as part of CAL-09: the Medic's Tag rate in the first six
+minutes fell from 1.9 to about 1.5 per alive minute (real 1.1), and Medics out by minute 10 from 67%
+to 55% (real 47%). The rest is with CAL-10.
+
+From CAL-04 (its section in `PLAN-completed.md` holds the numbers). The Medic loses ~12 of its 20 lives by minute 5
+(Tag rate 1.9-2.07 per alive minute, real 1.05), and no CAL-04 lever moved it; M s9 ~41 against
+real 62. 42% of Medic Downs land in the Reset window. Re-measure after MECH-23 first; then
+**open for the grill:** the Downed option for supports (leave the attacker's sight), whether the
+Medic's Defense cells are in enemy sight lines at the opening, and nukes (20% of sim Medic losses
+against 38% real). MECH-26's grill (2026-11-15): sim Tag streaks run 2.4x real (1.42 per Medic-round
+against 0.59), driven by the Medic's Tag rate; at a Tag the Medic is mostly mid-Resupply in the open
+(seen at 79% of its Tags against 7% of random ticks). Do MECH-30 first. MECH-26's prototype 4b:
+Medics that did not start a base run before minute 9 have s9 42.9% (those that did 52.8%; the
+null 53.9%); one suspect is a lone Ammo run leaving the Medic.
 
 ---
 

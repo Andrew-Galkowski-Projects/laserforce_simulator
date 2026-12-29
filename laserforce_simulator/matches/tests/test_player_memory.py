@@ -1129,7 +1129,8 @@ def _hit(attacker: PlayerState, defender: PlayerState, ctx: RoundContext) -> Non
 
 
 class TestDefenderLearnsAttacker(unittest.TestCase):
-    """A Hit writes the attacker into the defender's memory (D4)."""
+    """A Hit writes the attacker into the defender's memory (D4). The shooter sees
+    its target: a Shot needs sight when it lands (MECH-30)."""
 
     def _scene(
         self, movement_ctx: MapContext | None
@@ -1149,7 +1150,9 @@ class TestDefenderLearnsAttacker(unittest.TestCase):
         return attacker, defender, teammate, ctx
 
     def test_on_a_map_the_defender_remembers_the_attacker(self):
-        attacker, defender, _, ctx = self._scene(_minimal_ctx())
+        attacker, defender, _, ctx = self._scene(
+            _minimal_ctx(sight_data={"2,2": frozenset({"5,5"})})
+        )
         _hit(attacker, defender, ctx)
         entry = defender.player_memory.get("red_scout")
         self.assertIsNotNone(entry, "the defender learns where the shot came from")
@@ -1161,7 +1164,9 @@ class TestDefenderLearnsAttacker(unittest.TestCase):
     def test_the_defender_calls_the_attacker_out(self):
         """The defender's own call-out reaches its teammate (communication 100,
         the roll patched to succeed)."""
-        attacker, defender, teammate, ctx = self._scene(_minimal_ctx())
+        attacker, defender, teammate, ctx = self._scene(
+            _minimal_ctx(sight_data={"2,2": frozenset({"5,5"})})
+        )
         _hit(attacker, defender, ctx)
         self.assertEqual(
             teammate.player_memory.get("red_scout", {}).get("cell"), (2, 2)
@@ -1177,7 +1182,9 @@ class TestDefenderLearnsAttacker(unittest.TestCase):
     def test_with_the_switch_off_nothing_is_written(self):
         from matches.sim_helpers import engagement
 
-        attacker, defender, teammate, ctx = self._scene(_minimal_ctx())
+        attacker, defender, teammate, ctx = self._scene(
+            _minimal_ctx(sight_data={"2,2": frozenset({"5,5"})})
+        )
         with patch.object(engagement, "DEFENDER_LEARNS_ATTACKER", False):
             _hit(attacker, defender, ctx)
         self.assertEqual(defender.player_memory, {})

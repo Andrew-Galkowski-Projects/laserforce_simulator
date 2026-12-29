@@ -235,27 +235,17 @@ whether the flag (or only its weight shift) needs not Active; what the goal over
 
 CAL-06 (Support base captures toward the real rate) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-30 · A Tag needs sight when it lands (MECH-26 grill, 2026-11-15)
+MECH-30 (A Tag needs sight when it lands) is **[DONE]**; see `PLAN-completed.md`.
 
-About 30% of Tags on the Medic land when the attacker no longer sees it, and in 21-25% of them no
-enemy sees the Medic at all at that moment (32 Test games, MECH-26's streak probe, in its `PLAN-completed.md` section).
-A Tag attempt is planned before the Advance and resolved after it with no fresh sight check
-(`_resolve_tag_attempts` calls `resolve_shot` directly). **Open for the grill:** whether the Tag is
-dropped, re-targeted or still fired as a miss when sight is lost; which other roles it hits; the
-effect on the Medic's Tag rate (13.2 a round, real 9.9) and on CAL-05.
+CAL-05 (The Medic is tagged at twice the real rate in the opening) is **[DONE]**; see `PLAN-completed.md`.
 
-### CAL-05 · The Medic is tagged at twice the real rate in the opening (owner, 2026-11-11)
+### CAL-10 · A lone Commander survives too long (CAL-09, 2026-12-29)
 
-From CAL-04 (its section in `PLAN-completed.md` holds the numbers). The Medic loses ~12 of its 20 lives by minute 5
-(Tag rate 1.9-2.07 per alive minute, real 1.05), and no CAL-04 lever moved it; M s9 ~41 against
-real 62. 42% of Medic Downs land in the Reset window. Re-measure after MECH-23 first; then
-**open for the grill:** the Downed option for supports (leave the attacker's sight), whether the
-Medic's Defense cells are in enemy sight lines at the opening, and nukes (20% of sim Medic losses
-against 38% real). MECH-26's grill (2026-11-15): sim Tag streaks run 2.4x real (1.42 per Medic-round
-against 0.59), driven by the Medic's Tag rate; at a Tag the Medic is mostly mid-Resupply in the open
-(seen at 79% of its Tags against 7% of random ticks). Do MECH-30 first. MECH-26's prototype 4b:
-Medics that did not start a base run before minute 9 have s9 42.9% (those that did 52.8%; the
-null 53.9%); one suspect is a lone Ammo run leaving the Medic.
+After CAL-09 the early eliminations are near the real rate, but 75% of Medics are still out by the end
+(real 65%) and only 40% of Rounds end in a team wipe (real 67%). A Commander left alone lives about two
+minutes against a real 41 seconds, and is tagged 44 times a Round against 57. The Medic is still tagged about 1.5
+times a minute in the first six minutes against 1.1. **Open for the grill:** how a
+team hunts the last player, and why Commanders are tagged so little.
 
 LFS-01 (Tune the numbers so imported players reproduce their LFstats results) is **[DONE]**; see `PLAN-completed.md`.
 

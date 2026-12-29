@@ -33,7 +33,7 @@ import random
 from dataclasses import dataclass
 
 from .board_flip import note_tag
-from .combat import _elevation_hit_modifier, cancel_missile_lock
+from .combat import _elevation_hit_modifier, _get_los_targets, cancel_missile_lock
 from .down import record_down
 from .follow_rule import may_tag
 from .mechanics import cooldown_ticks, same_target_barred
@@ -59,6 +59,9 @@ _VALID_KINDS = frozenset(
         SHOT_KIND_OVERWATCH,
     }
 )
+
+#: MECH-30: off, a planned Shot, a Follow-up or a Reaction lands without a new sight check.
+SIGHT_WHEN_IT_LANDS: bool = True
 
 #: The hit roll's base: ``(HIT_BASE + accuracy - survival + skill edge) *
 #: elevation * stamina``, clamped to 10-95 (CAL-07 added ``skill.skill_edge``). MECH-23
@@ -254,6 +257,17 @@ def resolve_shot(
     # Shot at an enemy it cannot Tag; an unaware player's own Shot is spent and misses.
     barred = same_target_barred(attacker, defender, tick)
     if barred and kind != SHOT_KIND_INITIAL:
+        return ShotOutcome(False, False, False)
+
+    # MECH-30: a Shot needs sight when it lands. A target who stepped out of view
+    # since it was planned (the Advance runs in between) is not shot at. Overwatch
+    # may fire at a mover who only crossed its view, so it keeps its own check.
+    if (
+        SIGHT_WHEN_IT_LANDS
+        and kind != SHOT_KIND_OVERWATCH
+        and ctx.movement_ctx is not None
+        and not _get_los_targets(attacker, [defender], ctx.movement_ctx)
+    ):
         return ShotOutcome(False, False, False)
 
     # MECH-21: a trigger pull ends the shooter's own Lock, every kind.

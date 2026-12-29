@@ -23,7 +23,7 @@ import random
 from typing import Any, Collection
 
 from .follow_rule import may_tag
-from .mechanics import cooldown_ticks, same_target_barred
+from .mechanics import cooldown_ticks, medic_passed_over, same_target_barred
 from .time_constants import RESPAWN_TICKS, TICK_SECONDS
 
 #: Off, nobody goes for a Re-tag and no RNG is drawn.
@@ -56,6 +56,18 @@ def _open_to(player: Any, enemy: Any, tick: int) -> bool:
         and not same_target_barred(player, enemy, tick)
         and may_tag(player, enemy, tick)
     )
+
+
+def _busy_with_others(
+    player: Any, all_alive: list, target: Any, tick: int, here: Any, movement_ctx: Any
+) -> bool:
+    """CAL-09: whether *target* is a Medic *player* leaves for an Active enemy."""
+    if target.role != "medic":
+        return False
+    in_sight = [
+        p for p in all_alive if movement_ctx.can_see(here, (p.cell_row, p.cell_col))
+    ]
+    return medic_passed_over(player, in_sight, target, tick)
 
 
 def retag_attempts(
@@ -93,7 +105,9 @@ def retag_attempts(
             ),
             None,
         )
-        if target is None:
+        if target is None or _busy_with_others(
+            player, all_alive, target, tick, here, movement_ctx
+        ):
             continue
         player.retag_rolls[target.tag_id_key] = target.last_downed_time
         if random.random() * 100 < player.player_awareness:
