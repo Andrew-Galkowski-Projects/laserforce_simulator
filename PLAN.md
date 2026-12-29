@@ -77,9 +77,9 @@ Every component uses the theme chosen in ANG-04b.
 5. **[DONE] Event timeline** — filtered event log, color-coded by type (ANG-06e, in
    `PLAN-completed.md`)
 5b. **[DONE] Playback** — scrubber, play/step/speed, live Side scoreboards, current row, beta map
-   (ANG-06f, in `PLAN-completed.md`). RV-04's timeline pips and MECH-15's tick-0 frame attach here.
+   (ANG-06f, in `PLAN-completed.md`). RV-04's timeline pips and MECH-15's tick-0 frame attached here.
 5c. **[DONE] Event charts** — four Shots / Lives / Points / SP charts with filters and Chart
-   overlays (ANG-06g, in `PLAN-completed.md`). RES-05 and RV-04's chart toggle attach here.
+   overlays (ANG-06g, in `PLAN-completed.md`). RES-05 attaches here; RV-04's toggle has shipped.
 6. **[DONE] Map editor** (ANG-06h, in `PLAN-completed.md`).
 
 Items 7-20 (planned 2026-10-25, owner-approved). Each is frontend parity work like 1-6, with its own
@@ -395,12 +395,12 @@ IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
 Mechanics items can run in parallel with Phase 8, because they don't touch the frontend. Analytics
-items that add pages (RV-04, RES-05) should wait for ANG-06, so they are built once, in
+items that add pages (RES-05) should wait for ANG-06, so they are built once, in
 Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
   CAL-01.
-- **Phase 4 — Analytics:** RV-04, RES-05, HX-03.
+- **Phase 4 — Analytics:** RES-05, HX-03.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -537,27 +537,7 @@ simulation, no migration. Both build on the existing `game_round_events.html` in
 (M-1 JSON windowing, the SIM-05 playback engine, and the RES-02 `_overlay_plugin` Chart.js v4
 vertical-overlay pattern).
 
-### RV-04 · Highlight overlay on the playback timeline + chart toggle
-
-Surface the RV-02 **Highlight** list (`GameRound.highlights_json`) in two more places beyond the
-Highlights tab:
-
-- **Playback timeline (SIM-05):** mark each Highlight at its tick on the playback scrubber / event
-  timeline (a coloured pip per `kind`, reusing the `OVERLAY_KIND_STYLE` palette extended for the
-  RV-02 kinds — `nuke_detonation`, `nuke_cancelled`, `medic_reset`, `first_elimination`,
-  `team_elimination`, `scoring_burst`). Clicking a pip jumps playback to that tick;
-  the currently-playing Highlight is indicated. No new backend — `highlights_json` is passed to the
-  page via `json_script` alongside `events_data`.
-- **Chart toggle:** an optional overlay on the four event-page charts (`chart-shots`, `chart-lives`,
-  `chart-points`, `chart-sp`) drawing one vertical line per Highlight, coloured by `kind`, label =
-  kind + player/team — using the **existing** RES-02 `_overlay_plugin` registration path (inline
-  `plugins:` array, `drawOverlays` mutating the closure-captured overlay list). A "Highlights" toggle
-  in the chart filter UI mirrors the existing elimination/special/nuke overlay toggles exactly.
-
-**Scope:** read-only/derived; no model change, no migration, no simulator change. Depends on RV-02
-(`highlights_json`). **Acceptance:** every Highlight in `highlights_json` appears as a timeline pip
-and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
-prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
+RV-04 (Highlight overlay on the playback timeline + chart toggle) is **[DONE]**; see `PLAN-completed.md`.
 
 ### RES-05 · Medic-hits overlay on the event-page charts
 

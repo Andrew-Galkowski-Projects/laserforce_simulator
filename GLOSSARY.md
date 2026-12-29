@@ -567,8 +567,8 @@ One of the nine named sets of event types that the **Event log** filters and col
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:
-A vertical marker on a **Round**'s event charts (shots, lives, points, **SP** over time), drawn at the **Tick** of one notable event and toggled on or off by kind. Three kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special.
-_Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list that may later become one more overlay kind); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
+A vertical marker on a **Round**'s event charts (shots, lives, points, **SP** over time), drawn at the **Tick** of one notable event and toggled on or off by kind. Four kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special. The fourth kind, off until ticked, marks every **Highlight**, so a Nuke or the first Elimination can then have two markers.
+_Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list; only the Highlights overlay kind draws them); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
 
 **Player track**:
 One player's **Round** as a single stacked chart: events, score, **Shots**, **Lives** and activity on one shared clock, with the time they were **Down** shaded. Opened from their **Round scoreboard** row.

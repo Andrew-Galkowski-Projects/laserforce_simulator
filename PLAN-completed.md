@@ -11417,3 +11417,38 @@ a new lock.
     still guarantees a hit, a dodge and another cancel.
 
 ---
+
+---
+
+## Phase 4 — Highlight Surfacing & Chart Overlays (added 2026-05-21, post-RV-02)
+
+### RV-04 · [DONE] Highlight overlay on the playback timeline + chart toggle
+
+**[DONE] Shipped (2026-12-29).** Every Highlight with a tick is a coloured pip above the Playback
+scrubber (`matches/playback/playback-highlights/`), with a colour key and the name of the Highlight
+being played (10 s, or 30 s for a scoring burst). Close pips stack in rows; clicking one moves the
+cursor there. The charts gain a Highlights Chart overlay, coloured per kind. Unlike the other
+overlays it starts unticked, because it marks Nukes and the first Elimination a second time.
+Frontend only: the timeline endpoint already sent the Highlights.
+
+Surface the RV-02 **Highlight** list (`GameRound.highlights_json`) in two more places beyond the
+Highlights tab:
+
+- **Playback timeline (SIM-05):** mark each Highlight at its tick on the playback scrubber / event
+  timeline (a coloured pip per `kind`, reusing the `OVERLAY_KIND_STYLE` palette extended for the
+  RV-02 kinds — `nuke_detonation`, `nuke_cancelled`, `medic_reset`, `first_elimination`,
+  `team_elimination`, `scoring_burst`). Clicking a pip jumps playback to that tick;
+  the currently-playing Highlight is indicated. No new backend — `highlights_json` is passed to the
+  page via `json_script` alongside `events_data`.
+- **Chart toggle:** an optional overlay on the four event-page charts (`chart-shots`, `chart-lives`,
+  `chart-points`, `chart-sp`) drawing one vertical line per Highlight, coloured by `kind`, label =
+  kind + player/team — using the **existing** RES-02 `_overlay_plugin` registration path (inline
+  `plugins:` array, `drawOverlays` mutating the closure-captured overlay list). A "Highlights" toggle
+  in the chart filter UI mirrors the existing elimination/special/nuke overlay toggles exactly.
+
+**Scope:** read-only/derived; no model change, no migration, no simulator change. Depends on RV-02
+(`highlights_json`). **Acceptance:** every Highlight in `highlights_json` appears as a timeline pip
+and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
+prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
+
+---

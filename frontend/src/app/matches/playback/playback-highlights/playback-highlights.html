@@ -1,0 +1,25 @@
+@if (pips().length > 0) {
+  <div class="ph-info">
+    <ul class="ph-key" aria-label="Highlight colours">
+      @for (k of key(); track k.label) {
+        <li [style.--ph-kind]="k.color">{{ k.label }}</li>
+      }
+    </ul>
+    <p class="ph-now">{{ now() }}</p>
+  </div>
+  <div class="ph-track" role="group" aria-label="Highlights" [style.--ph-rows]="rows()">
+    @for (pip of pips(); track $index) {
+      <button
+        type="button"
+        class="ph-pip"
+        [style.left.%]="pip.percent"
+        [style.--ph-lane]="pip.lane"
+        [style.--ph-kind]="color(pip.highlight)"
+        [attr.aria-label]="title(pip)"
+        [attr.aria-current]="current().includes(pip) ? 'true' : null"
+        [title]="title(pip)"
+        (click)="picked.emit(pip.tick)"
+      ></button>
+    }
+  </div>
+}

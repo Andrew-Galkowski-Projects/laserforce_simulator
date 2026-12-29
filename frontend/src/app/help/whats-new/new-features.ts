@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-29',
+    title: 'Highlights on the Playback timeline',
+    text:
+      'Coloured dots above the Playback slider mark the nukes, Medic resets, first elimination and ' +
+      'other big moments. Click one to jump to it. The Charts tab can mark them too: tick ' +
+      'Highlights under Overlays.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'Players go after resets',
     text:
       'Players watch the spot where an enemy went down and tag them again the moment they can be ' +

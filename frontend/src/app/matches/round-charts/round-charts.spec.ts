@@ -14,7 +14,7 @@ import { RoundDetail } from '../round-detail/round-detail';
 import { stubCanvasContext } from '../testing/fake-canvas';
 import { roundDetail } from '../testing/match-fixtures';
 import { playbackPlayer, playbackSnapshot, roundPlayback } from '../testing/playback-fixtures';
-import { timeline, timelineEvent } from '../testing/timeline-fixtures';
+import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
 import { LineChart } from '../../shared/line-chart';
 import { RoundCharts } from './round-charts';
 
@@ -233,7 +233,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
         ],
       });
 
-    it('lists the Sides, roles, players, overlay kinds and Side totals, all ticked but totals', async () => {
+    it('lists the Sides, roles, players, overlay kinds and Side totals, all ticked but Highlights and totals', async () => {
       await open();
       const fieldsets = [...page().querySelectorAll('.rc-filters fieldset')].map((f) => [
         text(f.querySelector('legend')),
@@ -244,13 +244,13 @@ describe('Round charts (/rounds/:id/charts)', () => {
         ['Roles', ['CMD', 'HVY', 'SCT', 'AMO', 'MED']],
         ['Red players', ['Ace', 'Cleo']],
         ['Blue players', ['Bolt', 'Dax']],
-        ['Overlays', ['Eliminations', 'Specials', 'Nukes']],
+        ['Overlays', ['Eliminations', 'Specials', 'Nukes', 'Highlights']],
         ['Lines', ['Side totals']],
       ]);
       const unticked = boxes()
         .filter((c) => !c.querySelector<HTMLInputElement>('input')?.checked)
         .map((c) => text(c));
-      expect(unticked).toEqual(['Side totals']);
+      expect(unticked).toEqual(['Highlights', 'Side totals']);
     });
 
     it('drops a Side’s players from all four charts when the Side is unticked', async () => {
@@ -342,6 +342,21 @@ describe('Round charts (/rounds/:id/charts)', () => {
       for (const chart of charts()) {
         expect(chart.overlays().map((o) => o.label)).toEqual(['Bolt']);
       }
+    });
+
+    it('draws the Highlights on every chart only while ticked, in their kind’s colour (RV-04)', async () => {
+      document.documentElement.style.setProperty('--lf-ev-elimination', 'rgb(9, 9, 9)');
+      await open(timeline({ events: [], highlights: [highlight({ tick: 240 })] }));
+      for (const chart of charts()) expect(chart.overlays()).toEqual([]);
+      await toggleOverlay('Highlights');
+      for (const chart of charts()) {
+        expect(chart.overlays()).toEqual([
+          { sec: 120, label: 'First Elim: Bolt', color: 'rgb(9, 9, 9)' },
+        ]);
+      }
+      await toggleOverlay('Highlights');
+      for (const chart of charts()) expect(chart.overlays()).toEqual([]);
+      document.documentElement.style.removeProperty('--lf-ev-elimination');
     });
   });
 

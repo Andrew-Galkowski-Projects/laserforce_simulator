@@ -1,0 +1,84 @@
+// The Playback Highlights (RV-04): contract tokens only, never a colour literal.
+:host {
+  display: block;
+}
+
+.ph-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.ph-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.85rem;
+  margin: 0;
+  padding: 0;
+  color: var(--lf-text-muted);
+  list-style: none;
+
+  li::before {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+    background: var(--ph-kind);
+    content: '';
+  }
+}
+
+// Keeps its line while empty, so the scrubber never moves during play.
+.ph-now {
+  min-height: 1.2em;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ph-track {
+  position: relative;
+  height: calc(var(--ph-rows) * 1rem);
+  // The slider's own track is 3px in from each end.
+  margin: 0.35rem 3px 0;
+}
+
+// A 16px target around a 10px dot.
+.ph-pip {
+  position: absolute;
+  bottom: calc(var(--ph-lane) * 1rem);
+  width: 1rem;
+  height: 1rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translateX(-50%);
+
+  &::before {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--ph-kind);
+    content: '';
+  }
+
+  &:hover::before,
+  &[aria-current]::before {
+    inset: 1px;
+  }
+
+  &[aria-current]::before {
+    outline: 2px solid var(--lf-text);
+    outline-offset: 1px;
+  }
+
+  &:focus-visible {
+    border-radius: 50%;
+    outline: 2px solid var(--lf-accent);
+  }
+}

@@ -9,9 +9,10 @@ import {
 } from '@angular/core';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { forkJoin } from 'rxjs';
-import { Side } from '../../api/rounds.models';
+import { HighlightKind, Side } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
 import { TICKS_PER_SECOND } from '../shared/clock';
+import { HIGHLIGHT_KINDS, highlightToken } from '../shared/highlight-label';
 import { RecordNotFound } from '../shared/record-not-found';
 import { roleLabel } from '../shared/role-label';
 import { loadRouteRecord } from '../shared/route-record';
@@ -94,7 +95,7 @@ export class RoundCharts {
     return rec ? buildEventCharts(rec.timeline, rec.playback) : null;
   });
 
-  /** The filter bar's state: everything but Side totals ticked whenever a Round loads. */
+  /** The filter bar's state: the defaults (`defaultFilters`) whenever a Round loads. */
   protected readonly filters = linkedSignal<ChartFilters>(() =>
     defaultFilters(this.charts()?.players ?? []),
   );
@@ -126,6 +127,10 @@ export class RoundCharts {
       overlays: new Map<OverlayKind, string>(
         OVERLAY_KINDS.map((k) => [k.kind, this.color(readToken(k.token))]),
       ),
+      /** Each Highlight kind's colour. */
+      highlights: new Map<HighlightKind, string>(
+        HIGHLIGHT_KINDS.map((kind) => [kind, this.color(readToken(highlightToken(kind)))]),
+      ),
     };
   });
 
@@ -141,10 +146,14 @@ export class RoundCharts {
   /** The ticked kinds' Chart overlays, drawn on every chart. */
   protected readonly overlays = computed<DrawnOverlay[]>(() => {
     const ticked = this.filters().overlays;
-    const colors = this.palette().overlays;
+    const { overlays, highlights } = this.palette();
     return (this.charts()?.overlays ?? [])
       .filter((o) => ticked.has(o.kind))
-      .map((o) => ({ sec: o.sec, label: o.label, color: colors.get(o.kind) ?? '' }));
+      .map((o) => ({
+        sec: o.sec,
+        label: o.label,
+        color: (o.highlight && highlights.get(o.highlight)) ?? overlays.get(o.kind) ?? '',
+      }));
   });
 
   protected readonly cards = computed<ChartCard[]>(() => {

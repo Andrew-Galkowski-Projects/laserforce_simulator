@@ -239,8 +239,15 @@ after LFstats's Replay tab, within ADR-0043.
   - Controls: 1x / 2x / 4x / 8x, start / end, and step to the previous / next event tick, skipping
     Movement. Previous floors a fractional cursor first.
   - A tick slider pauses playback while it is dragged, and `seek(tick)` moves the cursor.
-  - A `.pb-markers` anchor above the slider is reserved for RV-04's pips. They must render inside
-    the shell, because a routed component gets no projected content.
+- **`PlaybackHighlights`** (RV-04, `playback-highlights/`) sits above the slider: one pip button per
+  Highlight with a tick, a key of the kinds present, and the name of the Highlight being played.
+  - `highlight-pips.ts` is pure: `highlightPips(highlights, duration)` gives each its `percent` and
+    `lane` (pips under 4% apart stack in rows); `currentPips(pips, cursor)` is the ones being played
+    (20 ticks, or 60 for a scoring burst).
+  - `picked` emits the tick, which the shell passes to `seek`; playing goes on from there.
+  - The track is inset 3px like the MDC slider's own, or pips drift off the thumb near the ends.
+  - Colours per kind come from `highlightToken` (`matches/shared/highlight-label.ts`), shared with
+    the charts. A Round with no Highlights draws nothing.
 - **The live state** comes from the pure `snapshotAt` binary search.
 - **`PlaybackScoreboard`** shows one Side each, using LFstats's columns and live rank. It adds:
   - a conic respawn dot;
@@ -411,7 +418,9 @@ before `:id`. It needs no endpoint of its own: it `forkJoin`s the Round, `/timel
   - `OVERLAY_KINDS` is the Chart overlay registry: `elimination` (labelled with the eliminated
     player), `special` (the actor) and `nuke` (from each `nuke_detonation` Highlight, labelled with
     the Commander). A `special` at the same tick and actor as a detonation is not also a Special.
-    **RV-04 and RES-05 each add one entry here**, plus the events it marks.
+    `highlight` (RV-04) marks every Highlight with a tick (`Nuke: Ace`, `Scoring Burst: Red`) in its
+    kind's `highlightToken` colour. It has `startsOff`, because it repeats the Nukes and the first
+    Elimination. **RES-05 adds one entry here**, plus the events it marks.
   - `defaultFilters`, `visiblePlayers` (Side AND role AND own box) and
     `sideTotals(players, series, visible, 'sum' | 'avg')`: over the visible players only, each
     counting from their first point.

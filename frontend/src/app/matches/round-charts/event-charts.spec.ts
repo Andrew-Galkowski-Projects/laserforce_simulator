@@ -112,11 +112,20 @@ describe('buildEventCharts', () => {
   });
 
   describe('overlays', () => {
-    it('lists the three kinds in the registry, labelled and coloured by event token', () => {
+    /** The nuke Highlight's own line, next to its Nuke overlay. */
+    const nukeLine = {
+      sec: 150,
+      kind: 'highlight',
+      label: 'Nuke: Ace',
+      highlight: 'nuke_detonation',
+    };
+
+    it('lists the four kinds in the registry, labelled and coloured by event token', () => {
       expect(OVERLAY_KINDS).toEqual([
         { kind: 'elimination', label: 'Eliminations', token: '--lf-ev-elimination' },
         { kind: 'special', label: 'Specials', token: '--lf-ev-special' },
         { kind: 'nuke', label: 'Nukes', token: '--lf-ev-nuke' },
+        { kind: 'highlight', label: 'Highlights', token: '--lf-accent', startsOff: true },
       ]);
     });
 
@@ -153,6 +162,7 @@ describe('buildEventCharts', () => {
       const t = timeline({ events: [detonation], highlights: [nukeHighlight] });
       expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([
         { sec: 150, kind: 'nuke', label: 'Ace' },
+        nukeLine,
       ]);
     });
 
@@ -162,15 +172,23 @@ describe('buildEventCharts', () => {
       expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([
         { sec: 150, kind: 'special', label: 'Cleo' },
         { sec: 150, kind: 'nuke', label: 'Ace' },
+        nukeLine,
       ]);
     });
 
-    it('skips a Nuke Highlight with no tick, and ignores the other Highlight kinds', () => {
+    it('marks every Highlight that has a tick, named by its player or its Side (RV-04)', () => {
       const t = timeline({
         events: [],
-        highlights: [{ ...nukeHighlight, tick: null }, highlight()],
+        highlights: [
+          { ...nukeHighlight, tick: null },
+          highlight(),
+          highlight({ kind: 'scoring_burst', tick: 300, team: 'red', actor: null }),
+        ],
       });
-      expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([]);
+      expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([
+        { sec: 120, kind: 'highlight', label: 'First Elim: Bolt', highlight: 'first_elimination' },
+        { sec: 150, kind: 'highlight', label: 'Scoring Burst: Red', highlight: 'scoring_burst' },
+      ]);
     });
 
     it('leaves a detonation under Specials on a round with no stored Highlights (pre-RV-02)', () => {
@@ -189,7 +207,7 @@ describe('buildEventCharts', () => {
         highlights: [nukeHighlight],
       });
       expect(buildEventCharts(t, roundPlayback()).overlays.map((o) => o.sec)).toEqual([
-        45, 150, 200,
+        45, 150, 150, 200,
       ]);
     });
   });
@@ -203,7 +221,7 @@ const PLAYERS: ChartPlayer[] = [
 ];
 
 describe('defaultFilters', () => {
-  it('ticks every Side, role, player and overlay kind, with Side totals off', () => {
+  it('ticks everything but the Highlights overlay and Side totals', () => {
     const f = defaultFilters(PLAYERS);
     expect([...f.sides]).toEqual(['red', 'blue']);
     expect([...f.roles]).toEqual(['commander', 'heavy', 'scout', 'ammo', 'medic']);

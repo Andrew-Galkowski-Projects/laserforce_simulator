@@ -58,8 +58,13 @@
         }
       </div>
     </div>
-    <!-- RV-04: Highlight pips project in here, above the scrubber. -->
-    <div class="pb-markers"><ng-content select="[scrubberMarkers]" /></div>
+    <app-playback-highlights
+      class="pb-markers"
+      [highlights]="t.highlights"
+      [duration]="duration()"
+      [cursor]="cursor()"
+      (picked)="seek($event)"
+    />
     <mat-slider class="pb-scrubber" [min]="0" [max]="duration()" [step]="1" aria-label="Scrubber">
       <input
         matSliderThumb

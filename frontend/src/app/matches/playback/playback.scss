@@ -102,9 +102,8 @@ h2 {
   }
 }
 
-// RV-04's Highlight pips sit here; empty until then.
+// The Highlight pips, inset like the scrubber so each one sits over its tick.
 .pb-markers {
-  position: relative;
   margin: 0 0.5rem;
 }
 

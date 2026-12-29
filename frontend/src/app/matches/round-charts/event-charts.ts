@@ -1,7 +1,15 @@
 // The four event charts' data (ANG-06g, spec #350): pure, no Angular and no Chart.js.
 import { Role } from '../../api/players.models';
-import { PlaybackSnapshot, RoundPlayback, RoundTimeline, Side } from '../../api/rounds.models';
+import {
+  Highlight,
+  HighlightKind,
+  PlaybackSnapshot,
+  RoundPlayback,
+  RoundTimeline,
+  Side,
+} from '../../api/rounds.models';
 import { TICKS_PER_SECOND } from '../shared/clock';
+import { highlightLabel } from '../shared/highlight-label';
 
 /** One chart per key: Shots, Lives, Points and SP over time. */
 export type ChartKey = 'shots' | 'lives' | 'points' | 'sp';
@@ -24,23 +32,27 @@ export interface ChartPlayer {
 }
 
 /** A **Chart overlay** kind. */
-export type OverlayKind = 'elimination' | 'special' | 'nuke';
+export type OverlayKind = 'elimination' | 'special' | 'nuke' | 'highlight';
 
 /** A Chart overlay kind's filter label and the `--lf-*` token its lines are drawn in. */
 export interface OverlayKindDef {
   kind: OverlayKind;
   label: string;
   token: string;
+  /** Unticked until asked for. */
+  startsOff?: true;
 }
 
 /**
- * The Chart overlay kinds, in filter order. RV-04 (Highlights) and RES-05 (Medic hits) each add
- * one entry here, plus the events it marks in `buildEventCharts`.
+ * The Chart overlay kinds, in filter order. RES-05 (Medic hits) adds one entry here, plus the
+ * events it marks in `overlaysOf`. Highlights start off: they mark the Nukes and the first
+ * Elimination a second time. Their lines take each Highlight kind's own colour.
  */
 export const OVERLAY_KINDS: readonly OverlayKindDef[] = [
   { kind: 'elimination', label: 'Eliminations', token: '--lf-ev-elimination' },
   { kind: 'special', label: 'Specials', token: '--lf-ev-special' },
   { kind: 'nuke', label: 'Nukes', token: '--lf-ev-nuke' },
+  { kind: 'highlight', label: 'Highlights', token: '--lf-accent', startsOff: true },
 ];
 
 /** One **Chart overlay**: a labelled vertical line at `sec`. */
@@ -48,6 +60,8 @@ export interface ChartOverlay {
   sec: number;
   kind: OverlayKind;
   label: string;
+  /** On a `highlight` overlay: which kind, for its colour. */
+  highlight?: HighlightKind;
 }
 
 /** Everything the charts draw. */
@@ -101,14 +115,23 @@ export function buildEventCharts(timeline: RoundTimeline, playback: RoundPlaybac
  * - a Nuke, from each `nuke_detonation` Highlight with a tick, labelled with the Commander;
  * - a Special, from each `special` event that is not one of those detonations (same tick and
  *   actor), labelled with the actor. The detonation rule stays on the server (`highlights.py`):
- *   on a round with no stored Highlights, a detonation stays a Special.
+ *   on a round with no stored Highlights, a detonation stays a Special;
+ * - every Highlight with a tick, labelled with its kind and its player, or its Side if it has none.
  */
 function overlaysOf(timeline: RoundTimeline): ChartOverlay[] {
   const sec = (tick: number): number => tick / TICKS_PER_SECOND;
   const nukes: ChartOverlay[] = [];
+  const highlights: ChartOverlay[] = [];
   const detonations = new Set<string>();
   for (const h of timeline.highlights) {
-    if (h.kind !== 'nuke_detonation' || h.tick === null) continue;
+    if (h.tick === null) continue;
+    highlights.push({
+      sec: sec(h.tick),
+      kind: 'highlight',
+      label: highlightLine(h),
+      highlight: h.kind,
+    });
+    if (h.kind !== 'nuke_detonation') continue;
     nukes.push({ sec: sec(h.tick), kind: 'nuke', label: h.actor ?? '' });
     detonations.add(`${h.tick}|${h.actor}`);
   }
@@ -120,8 +143,15 @@ function overlaysOf(timeline: RoundTimeline): ChartOverlay[] {
       marked.push({ sec: sec(e.tick), kind: 'special', label: e.actor_name });
     }
   }
-  // A stable sort: at one tick, the events keep their log order and the Nukes come after.
-  return [...marked, ...nukes].sort((a, b) => a.sec - b.sec);
+  // A stable sort: at one tick, the events keep their log order and the Nukes, then the
+  // Highlights, come after.
+  return [...marked, ...nukes, ...highlights].sort((a, b) => a.sec - b.sec);
+}
+
+/** A Highlight's line label: `Nuke: Ace`, `Scoring Burst: Red`. */
+function highlightLine(h: Highlight): string {
+  const who = h.actor ?? (h.team && (h.team === 'red' ? 'Red' : 'Blue'));
+  return who ? `${highlightLabel(h)}: ${who}` : highlightLabel(h);
 }
 
 /** What the filter bar has ticked. */
@@ -140,13 +170,13 @@ export const SIDES: readonly Side[] = ['red', 'blue'];
 /** The roles in filter order (ADR-0043: CMD / HVY / SCT / AMO / MED). */
 export const CHART_ROLES: readonly Role[] = ['commander', 'heavy', 'scout', 'ammo', 'medic'];
 
-/** Everything ticked but Side totals (the Django page's defaults). */
+/** Everything ticked but the overlays that start off and Side totals. */
 export function defaultFilters(players: readonly ChartPlayer[]): ChartFilters {
   return {
     sides: new Set(SIDES),
     roles: new Set(CHART_ROLES),
     players: new Set(players.map((p) => p.id)),
-    overlays: new Set(OVERLAY_KINDS.map((k) => k.kind)),
+    overlays: new Set(OVERLAY_KINDS.filter((k) => !k.startsOff).map((k) => k.kind)),
     sideTotals: false,
   };
 }
