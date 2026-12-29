@@ -387,6 +387,8 @@ class PlayerViewSet(
                 "career": payload["career"],
                 "per_role": payload["per_role"],
                 "trend": payload["trend"],
+                "mvp_trend": payload["mvp_trend"],
+                "elo_trend": payload["elo_trend"],
                 "min_rounds": payload["min_rounds"],
                 "display": payload["display"],
                 "stat_keys": payload["stat_keys"],

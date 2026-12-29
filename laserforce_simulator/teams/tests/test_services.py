@@ -442,6 +442,8 @@ _CAREER_BUILDER_KEYS = {
     "career",
     "per_role",
     "trend",
+    "mvp_trend",
+    "elo_trend",
     "has_rounds",
     "min_rounds",
     "display",

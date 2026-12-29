@@ -8751,6 +8751,17 @@ Playback, and a Momentum page. The Simulator now saves whom each player tagged, 
 counts its Commander and Heavy Tags. No migration, and no change to how a Round plays out. Detail:
 `docs/agents/matches/round-views-and-analytics.md`.
 
+### STAT-03 · [DONE] Career stat additions
+
+**[DONE] Shipped (2026-12-29).** The career page (`/players/:id/stats`) has two more charts under
+the points trend: the MVP score as a rolling-10 mean, and Elo after each Round. Elo is worked out
+from Round results on every read, never stored: everyone starts at 1500, a Side is rated by the mean
+of its Players, and one Round moves a rating by at most 24. It replays every finished Round the
+Account may see, about 0.06 s for 5,000 Rounds. STAT-PROXY-01's MMR column can read the same
+`teams/elo.py`.
+
+add mvp and elo over time to career stats
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)

@@ -470,6 +470,10 @@ _Avoid_: reading the path cache as a behaviour-neutral optimisation — it delib
 **MVP score**:
 A role-weighted per-player round score emphasising that role's primary contribution; display/ranking only, distinct from points.
 
+**Elo**:
+A **Player**'s rating from **Round** results, on the career page: 1500 to start, up after a won Round, down after a lost one, by more the less expected the result was. A Side's strength is the mean Elo of its Players, and all of them move by the same amount. Worked out from the Rounds each time it is read, never stored.
+_Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo only comes out of its results); reading it as individual play (that is the **MVP score**).
+
 **Player memory**:
 A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS and **Broadcasts**; replaces perfect knowledge for goal selection (but not for resupply resolution).
 

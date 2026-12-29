@@ -77,6 +77,16 @@ function career(fields: Partial<CareerStats> = {}): CareerStats {
       [2, 3511.5],
       [3, 4522],
     ],
+    mvp_trend: [
+      [1, 8],
+      [2, 9.5],
+      [3, 9],
+    ],
+    elo_trend: [
+      [1, 1512],
+      [2, 1523.6],
+      [3, 1511.2],
+    ],
     min_rounds: 5,
     display: 'mean',
     stat_keys: ['points_scored'],
@@ -181,7 +191,14 @@ describe('Career stats (/players/:id/stats)', () => {
   describe('a Player with no rounds', () => {
     it('says "No rounds played yet." and shows no form, table or chart', async () => {
       await open(
-        career({ has_rounds: false, total_rounds: 0, per_role_with_benchmarks: [], trend: [] }),
+        career({
+          has_rounds: false,
+          total_rounds: 0,
+          per_role_with_benchmarks: [],
+          trend: [],
+          mvp_trend: [],
+          elo_trend: [],
+        }),
       );
       expect(text(page())).toContain('Total rounds: 0');
       expect(text(page())).toContain('No rounds played yet.');
@@ -381,6 +398,40 @@ describe('Career stats (/players/:id/stats)', () => {
           ],
         },
       ]);
+    });
+  });
+
+  describe('the MVP and Elo charts (STAT-03)', () => {
+    const charts = (): LineChart[] =>
+      harness.fixture.debugElement
+        .queryAll(By.directive(LineChart))
+        .map((d) => d.componentInstance as LineChart);
+
+    it('charts points, MVP score and Elo, in that order, over the same rounds', async () => {
+      await open();
+      expect(charts().map((c) => c.title())).toEqual([
+        'Avg points (rolling 10)',
+        'Avg MVP score (rolling 10)',
+        'Elo',
+      ]);
+      expect(charts().map((c) => c.maxSec())).toEqual([3, 3, 3]);
+      expect(charts()[1].datasets()[0].points[1]).toEqual({ sec: 2, value: 9.5 });
+      expect(charts()[2].datasets()[0].points[1]).toEqual({ sec: 2, value: 1523.6 });
+    });
+
+    it('fits only the Elo axis to its values', async () => {
+      await open();
+      expect(charts().map((c) => c.yFromZero())).toEqual([true, true, false]);
+    });
+
+    it('says the Elo now and at its highest, as whole numbers', async () => {
+      await open();
+      expect(text(page().querySelector('.career-elo'))).toContain('Elo now 1511, highest 1524.');
+    });
+
+    it('shows no Elo line for a Player with no rounds', async () => {
+      await open(career({ has_rounds: false, total_rounds: 0, elo_trend: [] }));
+      expect(page().querySelector('.career-elo')).toBeNull();
     });
   });
 

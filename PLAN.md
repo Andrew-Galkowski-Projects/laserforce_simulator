@@ -401,7 +401,7 @@ Angular.
 - **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
   CAL-01.
 - **Phase 4 — Analytics:** RES-05, HX-03.
-- **Other:** LG-06, LG-07b, SIM-04, STAT-03, STAT-PROXY-01.
+- **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
 **Parked, below everything:** GEN-02 (compute tiers) and the LG-02
@@ -1053,9 +1053,7 @@ when we import real data we want to have a confidence level and "elo" skill rati
 Per-player data source label ("40 games" vs "Role defaults — no history") on simulation summary. 
 Team-level confidence badge: Low (<5 games), Medium (5–20), High (>20). Link to edit stats from confidence panel.
 
-### STAT-03 career stat additions
-
-add mvp and elo over time to career stats
+STAT-03 (Career stat additions) is **[DONE]**; see `PLAN-completed.md`.
 
 ### STAT-PROXY-01 · Rating proxies — MMR, Rank tier, Potential
 

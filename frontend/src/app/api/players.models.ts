@@ -137,6 +137,10 @@ export interface CareerStats {
   per_role_with_benchmarks: CareerRole[];
   /** `[round number, rolling-10 average points]` pairs, oldest first. */
   trend: [number, number][];
+  /** `[round number, rolling-10 average MVP score]` pairs, oldest first (STAT-03). */
+  mvp_trend: [number, number][];
+  /** `[round number, Elo after that Round]` pairs, oldest first (STAT-03). */
+  elo_trend: [number, number][];
   min_rounds: number;
   display: BenchmarkDisplay;
   stat_keys: string[];

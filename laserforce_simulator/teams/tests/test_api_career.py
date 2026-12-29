@@ -32,6 +32,8 @@ _CAREER_KEYS = {
     "career",
     "per_role",
     "trend",
+    "mvp_trend",
+    "elo_trend",
     "min_rounds",
     "display",
     "stat_keys",

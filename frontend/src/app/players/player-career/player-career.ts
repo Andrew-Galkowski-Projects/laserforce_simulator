@@ -14,8 +14,10 @@ import { readToken } from '../../shared/read-token';
 import { BenchmarkFilter, benchmarkParams } from '../shared/benchmark-filter';
 import { DASH, capitalise, fixed } from '../shared/benchmark-format';
 
-/** The trend line's label and its y-axis title (Django's chart). */
-const TREND_LABEL = 'Avg points (rolling 10)';
+/** The trend lines' labels, each its chart's name and y-axis title too. */
+const POINTS_LABEL = 'Avg points (rolling 10)';
+const MVP_LABEL = 'Avg MVP score (rolling 10)';
+const ELO_LABEL = 'Elo';
 
 /** Ticks to whole seconds plus "s" (the Django `div:2|floatformat:0` filter, TIME-01). */
 const seconds = (ticks: number): string => `${fixed(ticks / 2, 0)}s`;
@@ -29,6 +31,14 @@ interface BenchmarkCells {
   n: string;
 }
 
+/** One chart of the career by round number. */
+interface TrendChart {
+  label: string;
+  datasets: LineSeries[];
+  /** Whether the y-axis starts at 0. */
+  fromZero: boolean;
+}
+
 /** A per-role table row as shown: the Player value and the benchmark cells. */
 interface StatCells {
   key: string;
@@ -39,7 +49,7 @@ interface StatCells {
 
 /**
  * `/players/:id/stats`: a Player's career (ANG-06-8, `player_career_stats.html`): the totals,
- * one table per role against the role benchmarks, and the points trend. The filters live in the
+ * one table per role against the role benchmarks, and the points, MVP score and Elo charts. The filters live in the
  * URL (`?threshold=&display=`) and reload the career when they change.
  */
 @Component({
@@ -68,7 +78,6 @@ export class PlayerCareer {
     return selfId !== undefined && this.career()?.player.id === selfId;
   });
   protected readonly capitalise = capitalise;
-  protected readonly trendLabel = TREND_LABEL;
 
   protected readonly totals = computed(() => {
     const c = this.career()?.career;
@@ -105,15 +114,41 @@ export class PlayerCareer {
     };
   });
 
-  protected readonly trend = computed<LineSeries[]>(() => [
-    {
-      label: TREND_LABEL,
-      color: readToken('--lf-accent'),
-      dashed: true,
-      pointRadius: 2,
-      points: (this.career()?.trend ?? []).map(([round, mean]) => ({ sec: round, value: mean })),
-    },
-  ]);
+  /** The charts, top to bottom: points, MVP score and Elo (STAT-03). */
+  protected readonly trends = computed<TrendChart[]>(() => {
+    const c = this.career();
+    if (!c) return [];
+    const color = readToken('--lf-accent');
+    const chart = (
+      label: string,
+      pairs: readonly [number, number][],
+      { dashed, fromZero }: { dashed: boolean; fromZero: boolean },
+    ): TrendChart => ({
+      label,
+      fromZero,
+      datasets: [
+        {
+          label,
+          color,
+          dashed,
+          pointRadius: 2,
+          points: pairs.map(([round, value]) => ({ sec: round, value })),
+        },
+      ],
+    });
+    return [
+      chart(POINTS_LABEL, c.trend, { dashed: true, fromZero: true }),
+      chart(MVP_LABEL, c.mvp_trend, { dashed: true, fromZero: true }),
+      chart(ELO_LABEL, c.elo_trend, { dashed: false, fromZero: false }),
+    ];
+  });
+
+  /** The Elo now and at its highest, as whole numbers; null before the first Round. */
+  protected readonly elo = computed(() => {
+    const values = (this.career()?.elo_trend ?? []).map(([, elo]) => elo);
+    const now = values.at(-1);
+    return now === undefined ? null : { now: fixed(now, 0), best: fixed(Math.max(...values), 0) };
+  });
 
   /** The last round number: the x-axis's end. */
   protected readonly lastRound = computed(() => this.career()?.trend.at(-1)?.[0] ?? 0);

@@ -111,6 +111,14 @@ describe('PlayersService', () => {
       [1, 2502],
       [2, 4522],
     ],
+    mvp_trend: [
+      [1, 8.5],
+      [2, 9.25],
+    ],
+    elo_trend: [
+      [1, 1512],
+      [2, 1500.4],
+    ],
     min_rounds: 3,
     display: 'median',
     stat_keys: ['points_scored'],

@@ -16,6 +16,14 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-29',
+    title: 'MVP and Elo over a career',
+    text:
+      "A player's career stats now chart their MVP score and their Elo, Round by Round. Elo starts " +
+      'at 1500, goes up with a win and down with a loss, and beating a stronger side counts for more.',
+    links: [{ label: 'Players', path: '/players' }],
+  },
+  {
+    date: '2026-12-29',
     title: 'Highlights on the Playback timeline',
     text:
       'Coloured dots above the Playback slider mark the nukes, Medic resets, first elimination and ' +

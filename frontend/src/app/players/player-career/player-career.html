@@ -92,16 +92,27 @@
       </section>
     }
 
-    <section class="career-trend" aria-label="Points trend">
-      <app-line-chart
-        [title]="trendLabel"
-        [datasets]="trend()"
-        [maxSec]="lastRound()"
-        [theme]="theme()"
-        xAxis="count"
-        xTitle="Round number"
-        [yTitle]="trendLabel"
-      />
-    </section>
+    @for (t of trends(); track t.label) {
+      <section class="career-trend" [attr.aria-label]="t.label">
+        <app-line-chart
+          [title]="t.label"
+          [datasets]="t.datasets"
+          [maxSec]="lastRound()"
+          [theme]="theme()"
+          [yFromZero]="t.fromZero"
+          xAxis="count"
+          xTitle="Round number"
+          [yTitle]="t.label"
+        />
+      </section>
+    }
+    @if (elo(); as e) {
+      <p class="career-elo muted">
+        Elo now <strong>{{ e.now }}</strong
+        >, highest <strong>{{ e.best }}</strong
+        >. Everyone starts at 1500. Winning a Round raises it, losing lowers it, and beating a
+        stronger side counts for more.
+      </p>
+    }
   }
 }

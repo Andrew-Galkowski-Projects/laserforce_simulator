@@ -118,6 +118,8 @@ export class LineChart {
   readonly theme = input.required<ChartTheme>();
   /** Fixes the y-axis at 0 to `yMax` (SP: 99) and draws a dashed cap line there. */
   readonly yMax = input<number | undefined>(undefined);
+  /** Without `yMax`: starts the y-axis at 0; `false` fits it to the values (an Elo near 1500). */
+  readonly yFromZero = input(true);
   /** The Chart overlays to draw (already filtered by kind). */
   readonly overlays = input<readonly DrawnOverlay[]>([]);
   /** A Round clock (the default) or a plain count. */
@@ -198,7 +200,10 @@ export class LineChart {
     const font = { family: theme.font };
     const axis = { ticks: { color: theme.text, font }, grid: { color: theme.grid } };
     const title = (text: string) => ({ display: true, text, color: theme.text, font });
-    const y = yMax === undefined ? { beginAtZero: true, ...axis } : { min: 0, max: yMax, ...axis };
+    const y =
+      yMax === undefined
+        ? { beginAtZero: this.yFromZero(), ...axis }
+        : { min: 0, max: yMax, ...axis };
     const countLabel = this.xLabel();
     const xLabel = (x: number): string =>
       isClock ? clock(x) : countLabel ? countLabel(x) : String(x);

@@ -190,7 +190,7 @@ src/
     players/              ANG-06-8, players.routes.ts (PLAYERS_ROUTES): /players (player-list:
                           server-sorted, -paged, URL state ?sort=&dir=&page=&per_page=),
                           /players/benchmarks (role-benchmarks), /players/:id/stats
-                          (player-career: totals, per-role benchmark tables, trend chart),
+                          (player-career: totals, per-role benchmark tables, points / MVP / Elo charts),
                           /players/head-to-head (player-head-to-head, ANG-06-9);
                           shared/: benchmark-filter.ts (the ?threshold=&display= form +
                           benchmarkParams), benchmark-format.ts, benchmark-page.scss;

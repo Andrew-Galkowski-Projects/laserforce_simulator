@@ -46,7 +46,7 @@ so the Free Agents Team is still reachable by id):
 
 | Name | What |
 |---|---|
-| `build_career_stats(player, *, min_rounds, display, user) -> dict` | the HX-01 payload minus `player`: `total_rounds`, `career`, `per_role`, `trend`, `has_rounds`, `min_rounds`, `display`, `stat_keys`, `per_role_with_benchmarks` (benchmark overlay only when `total_rounds > 0`, else `[]`) |
+| `build_career_stats(player, *, min_rounds, display, user) -> dict` | the HX-01 payload minus `player`: `total_rounds`, `career`, `per_role`, `trend`, `mvp_trend`, `elo_trend` (STAT-03), `has_rounds`, `min_rounds`, `display`, `stat_keys`, `per_role_with_benchmarks` (benchmark overlay only when `total_rounds > 0`, else `[]`) |
 | `build_role_benchmarks(*, min_rounds, display, user) -> dict` | the HX-02 payload (UXP-14: over `user`'s own + Unmanaged Rounds): `min_rounds`, `display`, `roles`, `benchmarks`, `stat_keys`, `benchmarks_by_role` (the API drops it), `any_data` |
 
 The HX-01 / HX-02 helpers `_round_dict_from_state`, `_build_per_role_overlay`,

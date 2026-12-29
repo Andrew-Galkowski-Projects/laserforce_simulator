@@ -75,9 +75,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'See win chances before a Match, compare two rosters, or change one thing about a Round and play it again.',
       },
       {
-        plan: 'STAT-03, STAT-PROXY-01',
-        title: 'Player ratings over time',
-        text: 'MVP and a skill rating across a career, with rank tiers.',
+        plan: 'STAT-PROXY-01',
+        title: 'Ranks for players',
+        text: 'A skill rating, a rank tier and a potential for every player in the League tables.',
       },
       {
         plan: 'SIM-04',

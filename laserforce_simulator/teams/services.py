@@ -22,8 +22,16 @@ from accounts.permissions import owned_queryset
 from matches.models import PlayerRoundState
 from matches.sim_helpers.score_calculator import calculate_mvp
 
-from .career_stats import points_trend, summarize, summarize_by_role
+from .career_stats import (
+    elo_trend,
+    mvp_trend,
+    points_trend,
+    summarize,
+    summarize_by_role,
+)
 from .constants import PLAYER_NAMES, TEAM_NAMES
+from .elo import ELO_START
+from .elo_orm import player_elo_by_round
 from .forms import PlayerForm
 from .models import (
     FREE_AGENTS_TEAM_NAME,
@@ -902,7 +910,8 @@ def build_career_stats(
     Aggregates every ``PlayerRoundState`` for the player into career totals,
     the per-role breakdown and the rolling-mean trend, then overlays the
     HX-02 per-role benchmarks (only when the player has rounds). UXP-14: the
-    benchmark population is the Rounds ``user`` may see (own + Unmanaged).
+    benchmark population is the Rounds ``user`` may see (own + Unmanaged),
+    and so are the Rounds the STAT-03 Elo trend is worked out from.
     """
     states = (
         PlayerRoundState.objects.filter(player=player)
@@ -920,7 +929,9 @@ def build_career_stats(
     # Build per-role benchmark overlays only when the player has rounds —
     # otherwise the per-role table doesn't render at all.
     per_role_with_benchmarks: list[dict] = []
+    elo: list[list] = []
     if total_rounds > 0:
+        elo = elo_trend(rounds, player_elo_by_round(player.id, user=user), ELO_START)
         samples_by_key, rounds_in_role_by_role = get_all_benchmark_data(user=user)
         per_role_with_benchmarks = _build_per_role_overlay(
             rounds,
@@ -936,6 +947,9 @@ def build_career_stats(
         "career": career,
         "per_role": per_role,
         "trend": trend,
+        # STAT-03
+        "mvp_trend": mvp_trend(rounds),
+        "elo_trend": elo,
         "has_rounds": total_rounds > 0,
         # HX-02 additive keys
         "min_rounds": min_rounds,
