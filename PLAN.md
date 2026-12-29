@@ -245,7 +245,8 @@ After CAL-09 the early eliminations are near the real rate, but 75% of Medics ar
 (real 65%) and only 40% of Rounds end in a team wipe (real 67%). A Commander left alone lives about two
 minutes against a real 41 seconds, and is tagged 44 times a Round against 57. The Medic is still tagged about 1.5
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
-team hunts the last player, and why Commanders are tagged so little.
+team hunts the last player, why Commanders are tagged so little, and why only 22% of Downs are answered
+by a Reset Tag (real 30%; MECH-09's note in `PLAN-completed.md`).
 
 LFS-01 (Tune the numbers so imported players reproduce their LFstats results) is **[DONE]**; see `PLAN-completed.md`.
 

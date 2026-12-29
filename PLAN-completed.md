@@ -11144,6 +11144,11 @@ answered by a Reset Tag 21% / 27% (30%); Downs with 0, 1, 2 and 3 resets in a ro
 Downs per player and the size of wins did not move beyond luck, so the missing Commander Downs are
 not here.
 
+Measured again with CAL-09 the same day (48 Test games): 22% of Downs are answered by a Reset Tag, and
+14% with `retag.RETAG` off. MECH-30 took the rest: with `shot.SIGHT_WHEN_IT_LANDS` off it is 29%, so
+about a quarter of the Reset Tags had landed on a player already out of sight. The gap to the real 30%
+is open again.
+
 For reset handling, lean on the existing LOS infrastructure (MAP-03) and the per-tick candidate
 filters rather than the abstract zone check. Add an action/goal so a player actively **looks for a
 reset opportunity to re-tag a downed enemy** once it reactivates, using `SightLineConfig` for
