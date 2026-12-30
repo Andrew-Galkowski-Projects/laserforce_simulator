@@ -1,4 +1,4 @@
-// The four event charts' data (ANG-06g, spec #350): pure, no Angular and no Chart.js.
+// The event charts' data (ANG-06g, spec #350): pure, no Angular and no Chart.js.
 import { Role } from '../../api/players.models';
 import {
   Highlight,
@@ -66,7 +66,7 @@ export interface ChartOverlay {
 
 /** Everything the charts draw. */
 export interface EventCharts {
-  /** The charts to show: all four, less Shots or Lives when the Round's log did not record it. */
+  /** The charts this Round has data for: all four, less Shots or Lives when the Round's log did not record it. */
   keys: ChartKey[];
   /** In `RoundTimeline.players` order. */
   players: ChartPlayer[];

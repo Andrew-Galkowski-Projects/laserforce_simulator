@@ -410,6 +410,11 @@ before `:id`. It needs no endpoint of its own: it `forkJoin`s the Round, `/timel
 `/playback/`. Glossary: **Chart overlay**.
 [ADR-0045](../../adr/0045-chart-js-for-angular-event-charts.md) records the library choice.
 
+The page draws **Points and SP** only (`CARDS` in `round-charts.ts`). Its Shots and Lives charts were
+removed on 2026-12-30: twelve lines each were hard to read, and the arrow on a scoreboard row
+(`app-player-track`, HX-05) shows both for one player. `event-charts.ts` still builds all four series,
+because the player page (`round-player/`, HX-02) draws them.
+
 - **`event-charts.ts`** is pure (no Angular, no Chart.js):
   - `buildEventCharts(timeline, playback) -> EventCharts {players, series, overlays}`. Series are
     keyed by `ChartKey` (`shots`, `lives`, `points` from the snapshot's `score`, `sp`); a point is

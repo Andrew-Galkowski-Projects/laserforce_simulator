@@ -78,8 +78,8 @@ Every component uses the theme chosen in ANG-04b.
    `PLAN-completed.md`)
 5b. **[DONE] Playback** — scrubber, play/step/speed, live Side scoreboards, current row, beta map
    (ANG-06f, in `PLAN-completed.md`). RV-04's timeline pips and MECH-15's tick-0 frame attached here.
-5c. **[DONE] Event charts** — four Shots / Lives / Points / SP charts with filters and Chart
-   overlays (ANG-06g, in `PLAN-completed.md`). RES-05 attaches here; RV-04's toggle has shipped.
+5c. **[DONE] Event charts** — Points and SP charts with filters and Chart overlays (ANG-06g, in
+   `PLAN-completed.md`); shots and lives moved to the scoreboard rows (HX-05). RES-05 attaches here; RV-04's toggle has shipped.
 6. **[DONE] Map editor** (ANG-06h, in `PLAN-completed.md`).
 
 Items 7-20 (planned 2026-10-25, owner-approved). Each is frontend parity work like 1-6, with its own
@@ -533,7 +533,7 @@ RV-04 (Highlight overlay on the playback timeline + chart toggle) is **[DONE]**;
 
 ### RES-05 · Medic-hits overlay on the event-page charts
 
-Add **medic hits** as a toggleable overlay on the four event-page charts, reusing the RES-02
+Add **medic hits** as a toggleable overlay on the event-page charts, reusing the RES-02
 `_overlay_plugin` pattern. The exact definition of "medic hit" is to be pinned during the grill
 (candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
 — a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is

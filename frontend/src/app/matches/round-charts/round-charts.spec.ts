@@ -142,17 +142,17 @@ describe('Round charts (/rounds/:id/charts)', () => {
     expect(link('Playback')?.getAttribute('href')).toBe('/rounds/9/playback');
   });
 
-  describe('the four charts', () => {
-    it('renders Shots, Lives, Points and SP cards in that order, each naming its chart', async () => {
+  describe('the two charts', () => {
+    it('renders only the Points and SP cards (a scoreboard row opens shots and lives), each naming its chart', async () => {
       await open();
-      const titles = ['Shots over time', 'Lives over time', 'Points over time', 'SP over time'];
+      const titles = ['Points over time', 'SP over time'];
       expect([...page().querySelectorAll('.rc-card h2')].map((h) => text(h))).toEqual(titles);
       expect(
         [...page().querySelectorAll('canvas')].map((c) => c.getAttribute('aria-label')),
       ).toEqual(titles);
     });
 
-    it('leaves out Shots and Lives when a real log did not record them', async () => {
+    it('runs the charts to the end of an imported log that ran short', async () => {
       const unknown = { lives: null, shots: null };
       await open(
         timeline(),
@@ -161,21 +161,17 @@ describe('Round charts (/rounds/:id/charts)', () => {
           players: [playbackPlayer(101, [playbackSnapshot(unknown)])],
         }),
       );
-      expect([...page().querySelectorAll('.rc-card h2')].map((h) => text(h))).toEqual([
-        'Points over time',
-        'SP over time',
-      ]);
       expect(charts().map((c) => c.maxSec())).toEqual([615.5, 615.5]);
     });
 
     it('fixes only the SP chart at 0 to 99 (its cap line)', async () => {
       await open();
-      expect(charts().map((c) => c.yMax())).toEqual([undefined, undefined, undefined, 99]);
+      expect(charts().map((c) => c.yMax())).toEqual([undefined, 99]);
     });
 
     it('runs every chart to the end of the Round, in seconds', async () => {
       await open();
-      expect(charts().map((c) => c.maxSec())).toEqual([900, 900, 900, 900]);
+      expect(charts().map((c) => c.maxSec())).toEqual([900, 900]);
     });
 
     it('draws one line per player, in timeline order, from their Playback snapshots', async () => {
@@ -188,8 +184,8 @@ describe('Round charts (/rounds/:id/charts)', () => {
         ],
       });
       await open(timeline(), p);
-      const [shots, , points] = charts();
-      expect(shots.datasets().map((d) => d.label)).toEqual(['Ace', 'Bolt', 'Cleo', 'Dax']);
+      const [points, sp] = charts();
+      expect(sp.datasets().map((d) => d.label)).toEqual(['Ace', 'Bolt', 'Cleo', 'Dax']);
       expect(points.datasets()[0].points).toEqual([
         { sec: 0, value: 0 },
         { sec: 60, value: 100 },
@@ -197,7 +193,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
       expect(points.datasets().every((d) => !d.dashed)).toBe(true);
     });
 
-    it('gives a player the same colour on all four charts, and each player a different one', async () => {
+    it('gives a player the same colour on both charts, and each player a different one', async () => {
       document.documentElement.style.setProperty('--lf-side-red', 'rgb(10, 0, 0)');
       document.documentElement.style.setProperty('--lf-side-blue', 'rgb(0, 0, 10)');
       await open();
@@ -253,7 +249,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
       expect(unticked).toEqual(['Highlights', 'Side totals']);
     });
 
-    it('drops a Side’s players from all four charts when the Side is unticked', async () => {
+    it('drops a Side’s players from both charts when the Side is unticked', async () => {
       await open();
       await toggle('B Blue');
       for (const chart of charts()) expect(labelsOn(chart)).toEqual(['Ace', 'Cleo']);
@@ -276,7 +272,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
     it('adds a dashed Red and Blue total (an average on SP) when Side totals is ticked', async () => {
       await open(timeline(), scoring());
       await toggle('Side totals');
-      const [, , points, sp] = charts();
+      const [points, sp] = charts();
       expect(labelsOn(points)).toEqual(['Ace', 'Bolt', 'Cleo', 'Dax', 'Red total', 'Blue total']);
       const redTotal = points.datasets()[4];
       expect(redTotal.dashed).toBe(true);
@@ -295,7 +291,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
       await open(timeline(), scoring());
       await toggle('Side totals');
       await toggle('Cleo');
-      const sp = charts()[3];
+      const sp = charts()[1];
       expect(sp.datasets().find((d) => d.label === 'Red avg')?.points).toEqual([
         { sec: 0, value: 0 },
       ]);
@@ -364,7 +360,7 @@ describe('Round charts (/rounds/:id/charts)', () => {
     it('draws the chart text in the body font token', async () => {
       document.documentElement.style.setProperty('--lf-font-body', 'Test Mono');
       await open();
-      expect(charts().map((c) => c.theme().font)).toEqual(Array(4).fill('Test Mono'));
+      expect(charts().map((c) => c.theme().font)).toEqual(Array(2).fill('Test Mono'));
     });
 
     it('shades each player from their Side token', async () => {

@@ -36,13 +36,14 @@ import {
 } from './event-charts';
 import { ChartTheme, DrawnOverlay, LineChart, LineSeries } from '../../shared/line-chart';
 
-/** Each card's heading and y-axis; SP's Side totals are averages, the others sums. */
-const CHART_META: Record<ChartKey, { title: string; total: TotalMode; yMax?: number }> = {
-  shots: { title: 'Shots over time', total: 'sum' },
-  lives: { title: 'Lives over time', total: 'sum' },
-  points: { title: 'Points over time', total: 'sum' },
-  sp: { title: 'SP over time', total: 'avg', yMax: 99 },
-};
+/**
+ * The page's cards, in order: heading, y-axis and how Side totals combine players. Shots and lives
+ * are left out: a scoreboard row's `app-player-track` shows them, one player at a time.
+ */
+const CARDS: readonly { key: ChartKey; title: string; total: TotalMode; yMax?: number }[] = [
+  { key: 'points', title: 'Points over time', total: 'sum' },
+  { key: 'sp', title: 'SP over time', total: 'avg', yMax: 99 },
+];
 
 const SIDE_NAMES: Record<Side, string> = { red: 'Red', blue: 'Blue' };
 
@@ -58,10 +59,9 @@ interface ChartCard {
 type SetFilter = 'sides' | 'roles' | 'players' | 'overlays';
 
 /**
- * `/rounds/:id/charts`: a Round's four event charts (ANG-06g): Shots, Lives, Points and SP
- * over time (Points and SP only when an Actual game log has no lives or shots), one stepped line
- * per player, built from the Round's Playback snapshots, with
- * Chart overlays from its timeline. One filter bar drives all four.
+ * `/rounds/:id/charts`: a Round's two event charts (ANG-06g): Points and SP over time, one stepped
+ * line per player, built from the Round's Playback snapshots, with Chart overlays from its
+ * timeline. One filter bar drives both.
  */
 @Component({
   selector: 'app-round-charts',
@@ -137,7 +137,7 @@ export class RoundCharts {
   /** The chart chrome's colours and font. */
   protected readonly theme = computed(() => this.palette().theme);
 
-  /** Every player's colour by id, the same on all four charts. */
+  /** Every player's colour by id, the same on both charts. */
   protected readonly colors = computed(() => {
     const shades = playerColors(this.charts()?.players ?? [], this.palette().shadeBase);
     return new Map([...shades].map(([id, css]) => [id, this.color(css)]));
@@ -163,8 +163,7 @@ export class RoundCharts {
     const visible = visiblePlayers(charts.players, filters);
     const colors = this.colors();
     const sideColors = this.palette().sides;
-    return charts.keys.map((key) => {
-      const meta = CHART_META[key];
+    return CARDS.map(({ key, title, total, yMax }) => {
       const datasets: LineSeries[] = charts.players
         .filter((p) => visible.has(p.id))
         .map((p) => ({
@@ -173,18 +172,18 @@ export class RoundCharts {
           points: charts.series[key].get(p.id) ?? [],
         }));
       if (filters.sideTotals) {
-        const totals = sideTotals(charts.players, charts.series[key], visible, meta.total);
+        const totals = sideTotals(charts.players, charts.series[key], visible, total);
         for (const side of SIDES) {
           if (totals[side].length === 0) continue;
           datasets.push({
-            label: `${SIDE_NAMES[side]} ${meta.total === 'avg' ? 'avg' : 'total'}`,
+            label: `${SIDE_NAMES[side]} ${total === 'avg' ? 'avg' : 'total'}`,
             color: sideColors[side],
             points: totals[side],
             dashed: true,
           });
         }
       }
-      return { key, title: meta.title, yMax: meta.yMax, datasets };
+      return { key, title, yMax, datasets };
     });
   });
 
