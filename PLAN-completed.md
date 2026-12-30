@@ -6777,6 +6777,9 @@ screen is **Playback** ("Replay" is the glossary's re-simulation term).
 
 Spec: #350 (tickets #351, #352)
 
+**Removed (2026-12-30)** at the owner's request: the page is gone, and a scoreboard row's arrow (HX-05)
+shows a player's score, shots, lives and SP instead.
+
 **[DONE] Shipped (2026-10-25).** Angular `/rounds/:id/charts` ("Charts"), linked from Round detail
 and the Event log: the four Shots / Lives / Points / SP charts, one stepped line per player, built
 client-side from the `/playback/` snapshots and `/timeline/`, with no backend change. One filter
@@ -11516,8 +11519,7 @@ a new lock.
 **[DONE] Shipped (2026-12-29).** Every Highlight with a tick is a coloured pip above the Playback
 scrubber (`matches/playback/playback-highlights/`), with a colour key and the name of the Highlight
 being played (10 s, or 30 s for a scoring burst). Close pips stack in rows; clicking one moves the
-cursor there. The charts gain a Highlights Chart overlay, coloured per kind. Unlike the other
-overlays it starts unticked, because it marks Nukes and the first Elimination a second time.
+cursor there. The chart toggle below went with the Charts tab, removed on 2026-12-30.
 Frontend only: the timeline endpoint already sent the Highlights.
 
 Surface the RV-02 **Highlight** list (`GameRound.highlights_json`) in two more places beyond the

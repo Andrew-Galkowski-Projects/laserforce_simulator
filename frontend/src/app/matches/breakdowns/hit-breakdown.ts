@@ -6,7 +6,9 @@ import {
   Side,
   TimelineEvent,
 } from '../../api/rounds.models';
-import { CHART_ROLES } from '../round-charts/event-charts';
+
+/** The order a team's players are listed in (ADR-0043: CMD / HVY / SCT / AMO / MED). */
+const ROLE_ORDER = ['commander', 'heavy', 'scout', 'ammo', 'medic'];
 
 /** A number of hits, and how many of them were **resets**: landed while the target was down. */
 export interface HitCount {
@@ -60,7 +62,7 @@ function noHits(): HitCounts {
 }
 
 function group(rows: HitRow[]): HitGroup {
-  const order = (role: string): number => CHART_ROLES.findIndex((r) => r === role.toLowerCase());
+  const order = (role: string): number => ROLE_ORDER.indexOf(role.toLowerCase());
   rows.sort((a, b) => order(a.role) - order(b.role) || a.name.localeCompare(b.name));
   const total = noHits();
   for (const row of rows) {

@@ -11,7 +11,7 @@ import { apiMessage } from '../../shared/api-message';
 import { ChartTheme, DrawnOverlay, LineChart, LineSeries } from '../../shared/line-chart';
 import { readToken, resolveColor } from '../../shared/read-token';
 import { saveBlob } from '../../shared/save-blob';
-import { ChartKey, OVERLAY_KINDS, buildEventCharts } from '../round-charts/event-charts';
+import { ChartKey, OVERLAY_KINDS, buildEventCharts } from './event-charts';
 import { filteredOccupancy } from '../round-heatmap/heatmap-filter';
 import { ArenaHeat } from '../shared/arena-heat/arena-heat';
 import { TICKS_PER_SECOND, tickClock } from '../shared/clock';

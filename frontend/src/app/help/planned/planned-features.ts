@@ -62,7 +62,7 @@ export const PLANNED: readonly PlannedGroup[] = [
       {
         plan: 'RES-05',
         title: 'Medic hits on the charts',
-        text: 'Mark each hit on a Medic on the Round charts.',
+        text: "Mark each hit on a Medic on a player's charts for a Round.",
       },
       {
         plan: 'PR-01, PR-02, PR-03',

@@ -11,7 +11,7 @@ const KIND_LABELS: Record<HighlightKind, string> = {
   scoring_burst: 'Scoring Burst',
 };
 
-/** The `--lf-*` token each kind is drawn in on the Playback timeline and the Round charts. */
+/** The `--lf-*` token each kind is drawn in on the Playback timeline. */
 const KIND_TOKENS: Record<HighlightKind, string> = {
   nuke_detonation: '--lf-ev-nuke',
   nuke_cancelled: '--lf-ev-miss',
@@ -20,9 +20,6 @@ const KIND_TOKENS: Record<HighlightKind, string> = {
   team_elimination: '--lf-text',
   scoring_burst: '--lf-ev-tag',
 };
-
-/** The kinds, for a caller that reads every colour up front. */
-export const HIGHLIGHT_KINDS = Object.keys(KIND_TOKENS) as HighlightKind[];
 
 export function highlightToken(kind: HighlightKind): string {
   return KIND_TOKENS[kind] ?? '--lf-text-muted';

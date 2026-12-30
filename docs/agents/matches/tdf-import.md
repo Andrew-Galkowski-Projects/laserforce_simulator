@@ -61,7 +61,7 @@ with lives) is not an Elimination.
 
 **Kept out:** the Role benchmarks (`role_benchmarks_orm.py` filters `is_simulated=True`).
 
-**Screens.** Playback's scoreboard shows "—" for unknown lives and shots. The Event charts
+**Screens.** Playback's scoreboard shows "—" for unknown lives and shots. The player page's charts
 (`EventCharts.keys`) and the PDF leave the Shots and Lives charts out when they are unknown. The four
 new types sit in the Tag, Base, Missile and Special **Event groups**. `lockSpans` ends a lock as lost
 when its shooter starts another one, so a dropped lock never claims a later missile.

@@ -183,7 +183,7 @@ query counts, ownership).
 The Angular screen is `/rounds/:id/events` (`frontend/src/app/matches/round-events/`). The browser
 filters the timeline by **Event group** (`matches/shared/event-groups.ts`, the nine groups and their
 `--lf-ev-*` tokens) and by player (actor or target). The kill feed was
-dropped. SIM-05 playback shipped as ANG-06f (below); the four charts shipped as ANG-06g (below).
+dropped. SIM-05 playback shipped as ANG-06f (below); the charts shipped as ANG-06g (below).
 
 Tests: `matches/tests/test_api_round_timeline.py` (shape, order, null targets, Sides, ownership,
 405, the drift guard against `round_playback_payload`, query count).
@@ -246,8 +246,8 @@ after LFstats's Replay tab, within ADR-0043.
     (20 ticks, or 60 for a scoring burst).
   - `picked` emits the tick, which the shell passes to `seek`; playing goes on from there.
   - The track is inset 3px like the MDC slider's own, or pips drift off the thumb near the ends.
-  - Colours per kind come from `highlightToken` (`matches/shared/highlight-label.ts`), shared with
-    the charts. A Round with no Highlights draws nothing.
+  - Colours per kind come from `highlightToken` (`matches/shared/highlight-label.ts`).
+    A Round with no Highlights draws nothing.
 - **The live state** comes from the pure `snapshotAt` binary search.
 - **`PlaybackScoreboard`** shows one Side each, using LFstats's columns and live rank. It adds:
   - a conic respawn dot;
@@ -405,41 +405,27 @@ Glossary: **Position track**. The payload is ADR-0044's, with `track` in place o
 
 ## ANG-06g Event charts
 
-The Angular screen is `/rounds/:id/charts` (`frontend/src/app/matches/round-charts/`), declared
-before `:id`. It needs no endpoint of its own: it `forkJoin`s the Round, `/timeline/` and
-`/playback/`. Glossary: **Chart overlay**.
+The Charts tab (`/rounds/:id/charts`, twelve players' lines on each of four charts) was removed on
+2026-12-30: it was hard to read, and a scoreboard row's arrow (`app-player-track`, HX-05) shows
+score, shots, lives and SP for one player. What is left of ANG-06g draws the player page
+(`round-player/`, HX-02) and is shared. Glossary: **Chart overlay**.
 [ADR-0045](../../adr/0045-chart-js-for-angular-event-charts.md) records the library choice.
 
-The page draws **Points and SP** only (`CARDS` in `round-charts.ts`). Its Shots and Lives charts were
-removed on 2026-12-30: twelve lines each were hard to read, and the arrow on a scoreboard row
-(`app-player-track`, HX-05) shows both for one player. `event-charts.ts` still builds all four series,
-because the player page (`round-player/`, HX-02) draws them.
-
-- **`event-charts.ts`** is pure (no Angular, no Chart.js):
-  - `buildEventCharts(timeline, playback) -> EventCharts {players, series, overlays}`. Series are
+- **`round-player/event-charts.ts`** is pure (no Angular, no Chart.js):
+  - `buildEventCharts(timeline, playback) -> EventCharts {keys, series, overlays}`. Series are
     keyed by `ChartKey` (`shots`, `lives`, `points` from the snapshot's `score`, `sp`); a point is
     `{sec, value}` with `sec = tick / TICKS_PER_SECOND`, and an unchanged value adds no point. A
-    timeline player missing from Playback gets an empty series. Roles are lower-cased to `Role`.
+    timeline player missing from Playback gets an empty series. `keys` leaves out Shots or Lives
+    when the log did not record them.
   - `OVERLAY_KINDS` is the Chart overlay registry: `elimination` (labelled with the eliminated
     player), `special` (the actor) and `nuke` (from each `nuke_detonation` Highlight, labelled with
     the Commander). A `special` at the same tick and actor as a detonation is not also a Special.
-    `highlight` (RV-04) marks every Highlight with a tick (`Nuke: Ace`, `Scoring Burst: Red`) in its
-    kind's `highlightToken` colour. It has `startsOff`, because it repeats the Nukes and the first
-    Elimination. **RES-05 adds one entry here**, plus the events it marks.
-  - `defaultFilters`, `visiblePlayers` (Side AND role AND own box) and
-    `sideTotals(players, series, visible, 'sum' | 'avg')`: over the visible players only, each
-    counting from their first point.
+    **RES-05 adds one entry here**, plus the events it marks.
 - **`line-chart.ts`** (`app-line-chart`) wraps one Chart.js line chart. It registers only what a
   line chart draws; its own plugins (`lfOverlays`, and `lfCapLine` when `yMax` is set) go inline
   in each chart's `plugins:` array, never globally. Lines are `stepped: 'before'` and hold their
   last value to the end of the Round; the x-axis is mm:ss. Specs read its public `config`,
   because jsdom has no canvas.
-- **`chart-colors.ts`**: `playerColors` (shades of the Side token mixed toward
-  `--lf-text`) and `resolveColor` (a probe element turns any CSS colour into one canvas can use);
-  tokens are read with `shared/read-token.ts` `readToken` (also used by the map editor palette).
-- **`round-charts.ts`** reads every token in one `palette` computed (colours plus
-  `--lf-font-body`), again when a `matchMedia` listener sees the colour scheme flip. Filters are
-  a `linkedSignal`, reset on each load and when you leave the page.
 - Specs: `matches/testing/fake-canvas.ts` (`stubCanvasContext`) gives jsdom a no-op 2D context
   and a silent `ResizeObserver`, so a real `Chart` can be built and destroyed.
 - Out of scope (follow-ups): clicking a chart to seek Playback, a cursor synced with Playback,
@@ -564,7 +550,8 @@ and the row key `specific_tags_count` becomes `team_hits`.
   **resets**: worked out from the target's **Playback snapshots** and the lives each hit left them
   on. The sum per player equals `times_tagged_in_reset_window`.
 - **Row arrow** (`matches/player-track/`): the **Player track** under the row. The Event log and the
-  Playback are fetched once, on the first click that needs them. Shading tells time down from a hit
+  Playback are fetched once, on the first click that needs them. It draws
+  score, shots, lives, SP and Activity on one clock. Shading tells time down from a hit
   from time down for a resupply. The callsign still opens the HX-02 page.
 - **Momentum** (`/rounds/:id/momentum`, `matches/round-momentum/`): the formula is ours, not lfstats'.
   At every 5 seconds, red's points minus blue's, each weighted 1 at that moment falling to 0 a

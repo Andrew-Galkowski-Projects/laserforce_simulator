@@ -78,8 +78,8 @@ Every component uses the theme chosen in ANG-04b.
    `PLAN-completed.md`)
 5b. **[DONE] Playback** — scrubber, play/step/speed, live Side scoreboards, current row, beta map
    (ANG-06f, in `PLAN-completed.md`). RV-04's timeline pips and MECH-15's tick-0 frame attached here.
-5c. **[DONE] Event charts** — Points and SP charts with filters and Chart overlays (ANG-06g, in
-   `PLAN-completed.md`); shots and lives moved to the scoreboard rows (HX-05). RES-05 attaches here; RV-04's toggle has shipped.
+5c. **[DONE] Event charts** (ANG-06g, in `PLAN-completed.md`). The Charts tab was removed on
+   2026-12-30; a scoreboard row's arrow (HX-05) shows a player's score, shots, lives and SP.
 6. **[DONE] Map editor** (ANG-06h, in `PLAN-completed.md`).
 
 Items 7-20 (planned 2026-10-25, owner-approved). Each is frontend parity work like 1-6, with its own
@@ -529,21 +529,21 @@ simulation, no migration. Both build on the existing `game_round_events.html` in
 (M-1 JSON windowing, the SIM-05 playback engine, and the RES-02 `_overlay_plugin` Chart.js v4
 vertical-overlay pattern).
 
-RV-04 (Highlight overlay on the playback timeline + chart toggle) is **[DONE]**; see `PLAN-completed.md`.
+RV-04 (Highlights on the playback timeline) is **[DONE]**; see `PLAN-completed.md`.
 
-### RES-05 · Medic-hits overlay on the event-page charts
+### RES-05 · Medic hits on a player's charts
 
-Add **medic hits** as a toggleable overlay on the event-page charts, reusing the RES-02
-`_overlay_plugin` pattern. The exact definition of "medic hit" is to be pinned during the grill
+Mark **medic hits** on the charts of one player: the Player track a scoreboard row opens, and the
+player page (`OVERLAY_KINDS`). The Charts tab this was first planned for is gone (2026-12-30). The exact definition of "medic hit" is to be pinned during the grill
 (candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
 — a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is
 already in the event log (`tag` rows carry actor/target roles in `metadata`), so this is a
-client-side scan + overlay with no backend change. A "Medic hits" toggle joins the existing chart
-filter toggles.
+client-side scan + overlay with no backend change. Whether it needs a
+toggle is for the grill.
 
 **Scope:** frontend-only; no model change, no migration, no simulator change. Depends on RES-02
-(chart + overlay-plugin infrastructure). **Acceptance:** toggling "Medic hits" marks each qualifying
-event on the charts at the correct tick and toggling it off restores the prior appearance; the
+(chart + overlay-plugin infrastructure). **Acceptance:** each qualifying event is marked on the charts
+at the correct tick; the
 definition chosen in the grill is documented in GLOSSARY.md if it introduces new domain language.
 
 ---

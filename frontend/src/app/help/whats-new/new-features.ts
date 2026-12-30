@@ -15,6 +15,14 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2026-12-30',
+    title: 'SP over time on the scoreboard',
+    text:
+      "The arrow on a scoreboard row now shows that player's SP over the Round, with their score, " +
+      'shots and lives. It replaces the Charts tab, which put every player on one chart.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-29',
     title: 'Teams hunt down the last players',
     text:
@@ -53,8 +61,7 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     title: 'Highlights on the Playback timeline',
     text:
       'Coloured dots above the Playback slider mark the nukes, Medic resets, first elimination and ' +
-      'other big moments. Click one to jump to it. The Charts tab can mark them too: tick ' +
-      'Highlights under Overlays.',
+      'other big moments. Click one to jump to it.',
     links: [{ label: 'Match History', path: '/matches' }],
   },
   {
@@ -99,7 +106,7 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     date: '2026-12-28',
     title: 'Easier to get around',
     text:
-      'Every view of a Round is now a tab under its title, so Playback, Charts and the rest are ' +
+      'Every view of a Round is now a tab under its title, so Playback, Momentum and the rest are ' +
       'one click apart. A League or Tournament game links back to its League or Tournament. The top bar fits ' +
       'a phone screen, and a thin bar under it shows when a page is loading.',
     links: [{ label: 'Match History', path: '/matches' }],

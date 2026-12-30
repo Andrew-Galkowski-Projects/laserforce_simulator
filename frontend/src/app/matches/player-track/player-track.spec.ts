@@ -32,10 +32,16 @@ describe('PlayerTrack', () => {
     return fixture;
   }
 
-  it('draws score, shots, lives and activity on one clock, each on its own scale', async () => {
+  it('draws score, shots, lives, SP and activity on one clock, each on its own scale', async () => {
     const { data, options } = (await render()).componentInstance.config();
-    expect(data.datasets.map((d) => d.label)).toEqual(['Score', 'Shots', 'Lives', 'Activity']);
-    expect(new Set(data.datasets.map((d) => d.yAxisID)).size).toBe(4);
+    expect(data.datasets.map((d) => d.label)).toEqual([
+      'Score',
+      'Shots',
+      'Lives',
+      'SP',
+      'Activity',
+    ]);
+    expect(new Set(data.datasets.map((d) => d.yAxisID)).size).toBe(5);
     const xs = data.datasets.map((d) => d.data.map((p) => (p as { x: number }).x));
     expect(xs.every((x) => x.join() === xs[0].join())).toBe(true);
     expect(options?.scales?.['x']).toMatchObject({ min: 0, max: 900 });
@@ -48,7 +54,7 @@ describe('PlayerTrack', () => {
       }),
     );
     const { data } = fixture.componentInstance.config();
-    expect(data.datasets.map((d) => d.label)).toEqual(['Score', 'Activity']);
+    expect(data.datasets.map((d) => d.label)).toEqual(['Score', 'SP', 'Activity']);
   });
 
   it('says in the tooltip why the player was down', async () => {
