@@ -34,6 +34,14 @@
   --lf-arena-missile: #ff5ad1;
   --lf-arena-steps: #b79bc9;
   --lf-arena-resupply: #6fe3a5;
+  // What the player carries (the Playback map's gauges, brighter for the dark floor).
+  --lf-arena-track: rgb(255 255 255 / 0.22);
+  --lf-arena-full: #3ddc68;
+  --lf-arena-mid: #ffc23d;
+  --lf-arena-low: #ff4a4a;
+  --lf-arena-lap-1: #3ddc68;
+  --lf-arena-lap-2: #ff9d2e;
+  --lf-arena-lap-3: #ff5252;
 }
 
 :root {

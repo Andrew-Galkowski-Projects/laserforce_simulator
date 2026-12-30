@@ -196,7 +196,11 @@ def record_step(
                 continue
             index = covered.path_index
             if previous is not None and index > previous:
-                chase.progress += index - previous
+                # LIVE-06: the nearest path cell can jump where a Trail bends back, so a
+                # person's Chase counts a foot walked as one. The simulator's own
+                # players keep the jump: without it every score table would move.
+                gained = index - previous
+                chase.progress += min(gained, 1) if player.is_live else gained
             previous = index
         if chase.progress >= limit and not chase.banned:
             chase.banned = True

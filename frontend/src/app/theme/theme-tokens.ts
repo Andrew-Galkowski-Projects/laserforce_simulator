@@ -112,6 +112,13 @@ export const LF_COLOUR_TOKENS = [
   '--lf-arena-missile',
   '--lf-arena-steps',
   '--lf-arena-resupply',
+  '--lf-arena-track',
+  '--lf-arena-full',
+  '--lf-arena-mid',
+  '--lf-arena-low',
+  '--lf-arena-lap-1',
+  '--lf-arena-lap-2',
+  '--lf-arena-lap-3',
   // The Playback map's lives / shots arcs and missile pips (RV-07a): the same in light and dark,
   // for the same reason.
   '--lf-gauge-full',

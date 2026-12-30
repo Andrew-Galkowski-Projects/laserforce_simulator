@@ -52,6 +52,7 @@ export function liveRow(id: number, overrides: Partial<LivePlayerRow> = {}): Liv
     rapid: false,
     nuke: null,
     locking: null,
+    barred: null,
     ...overrides,
   };
 }

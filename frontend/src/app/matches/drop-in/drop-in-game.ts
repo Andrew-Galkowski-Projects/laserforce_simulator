@@ -14,6 +14,14 @@ const SAFE_SECONDS = 4;
 const SHOT_GAP = 0.5;
 const HEAVY_SHOT_GAP = 1;
 const RAPID_SHOT_GAP = 0.15;
+/** How far off the aim still tags: a cone this wide, and never less than so many bodies. */
+const AIM_CONE = (3 * Math.PI) / 180;
+const AIM_BODIES = 1.3;
+/** Seconds after the aim left someone in which a Shot still tags them, and how far off it may be. */
+const AIM_LINGER = 0.15;
+const LINGER_BODIES = 2.5;
+/** Seconds between two beeps while the aim is on someone the person can tag. */
+const AIM_BEEP = 0.5;
 /** Shots at a Base that capture it. */
 const BASE_SHOTS = 3;
 /** Nothing is seen past this many feet. */
@@ -28,6 +36,9 @@ const GIVES: Readonly<Record<string, readonly string[]>> = {
   medic: ['commander', 'heavy', 'scout', 'ammo'],
   ammo: ['commander', 'heavy', 'scout', 'medic'],
 };
+/** Shields a Shot takes and shields worn, by role, as `role_constants.py` has them. */
+const POWER: Readonly<Record<string, number>> = { commander: 2, heavy: 3 };
+const SHIELDS: Readonly<Record<string, number>> = { commander: 3, heavy: 3 };
 export const SPECIAL_NAMES: Readonly<Record<string, string>> = {
   commander: 'Nuke',
   scout: 'Rapid fire',
@@ -36,7 +47,25 @@ export const SPECIAL_NAMES: Readonly<Record<string, string>> = {
 };
 
 export type SoundKind =
-  'shot' | 'missile' | 'down' | 'steps' | 'resupply' | 'base' | 'hurt' | 'hit' | 'dry';
+  | 'shot'
+  | 'tag'
+  | 'shield'
+  | 'blocked'
+  | 'dry'
+  | 'aim'
+  | 'hurt'
+  | 'down'
+  | 'up'
+  | 'steps'
+  | 'resupply'
+  | 'special'
+  | 'locked'
+  | 'missile'
+  | 'basehit'
+  | 'base'
+  | 'fuse'
+  | 'nuke'
+  | 'cancel';
 
 /** How many feet away each sound still reaches the person. */
 const HEARD_FEET: Partial<Record<SoundKind, number>> = {
@@ -56,6 +85,8 @@ export interface PlayerCard {
   role: string;
   maxLives: number;
   maxShots: number;
+  /** 0 for a role without missiles. */
+  maxMissiles: number;
   /** `null` for a Heavy. */
   specialCost: number | null;
 }
@@ -72,6 +103,34 @@ export interface Fighter extends Spot {
   stepped: number;
   /** Down for the first time in the last frame. */
   justDowned: boolean;
+  /** What just happened to their pack, for a moment's light on it. */
+  flash: { kind: FlashKind; at: number } | null;
+}
+
+/** The Follow rule: they walked ten feet along a downed player's Trail. */
+const CHASED = 'You followed them';
+
+export type FlashKind = 'tag' | 'shield' | 'down' | 'up' | 'supplied';
+
+/** What the person's last Shot did, for the crosshair. */
+export interface HitMark {
+  kind: 'tag' | 'shield' | 'blocked' | 'missile';
+  at: number;
+}
+
+/** A tag shown at the click, until the simulator's answer confirms it. */
+interface Claim {
+  target: Fighter;
+  down: boolean;
+  sent: boolean;
+}
+
+/** A nuke that went off. */
+export interface Blast extends Spot {
+  side: Side;
+  at: number;
+  /** Lives it took from the person. */
+  lost: number;
 }
 
 /** A Shot's line across the arena. */
@@ -122,12 +181,14 @@ export interface Hands {
 export interface GameHooks {
   /** Sends half a second of play to the simulator. */
   send: (action: LiveAction) => void;
-  /** Plays a sound: `loudness` 0 to 1, `pan` -1 (left) to 1. */
-  sound: (kind: SoundKind, loudness: number, pan: number) => void;
+  /** Plays a sound: `loudness` 0 to 1, `pan` -1 (left) to 1. A fuse burns `seconds`. */
+  sound: (kind: SoundKind, loudness: number, pan: number, seconds?: number) => void;
 }
 
 const middle = ([row, col]: readonly [number, number]): Spot => ({ x: col + 0.5, y: row + 0.5 });
 const emptyAction = (): LiveAction => ({ path: [], shots: [] });
+/** A nuke going off is a second `special` of its Commander, the one that scores. */
+const isDetonation = (event: LiveEvent): boolean => event.type === 'special' && event.points > 0;
 const capital = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
 export class DropInGame {
@@ -155,6 +216,12 @@ export class DropInGame {
   fired = 0;
   downs = 0;
   sprinting = false;
+  mark: HitMark | null = null;
+  blast: Blast | null = null;
+  /** The enemy the person's Shot would meet now, whether it can tag them or not. */
+  aimed: Fighter | null = null;
+  /** What put the person down, while they are. */
+  downedBy: string | null = null;
   /** Waiting for a called Medic or Ammo since this moment. */
   asked: number | null = null;
 
@@ -167,6 +234,16 @@ export class DropInGame {
   private waiting = false;
   private nextTick: number;
   private nextShot = 0;
+  /** A click made while the last Shot reloads: it fires as soon as it can. */
+  private clicked = false;
+  private wasShooting = false;
+  private claims: Claim[] = [];
+  /** The last enemy the aim was on that a Shot could tag. */
+  private lastAim: { target: Fighter; at: number } | null = null;
+  private nextBeep = 0;
+  /** When each burning nuke was lit, by its Commander. */
+  private readonly lit = new Map<number, number>();
+  private wasDown: boolean;
   private readonly baseShots = new Map<string, number>();
   private due: { at: number; event: LiveEvent }[] = [];
   private lastSquare: string;
@@ -199,6 +276,7 @@ export class DropInGame {
         facing: null,
         stepped: 0,
         justDowned: false,
+        flash: null,
       };
       if (row.id === playerId) me = fighter;
       else this.others.push(fighter);
@@ -207,13 +285,85 @@ export class DropInGame {
     this.me = me;
     this.start = me.row;
     this.lastSquare = String(me.row.cell);
+    this.wasDown = me.row.reset > 0;
   }
 
   // --- what the page shows -------------------------------------------------
 
   /** Seconds until the person's pack is back on; 0 when it is. */
   get resetLeft(): number {
-    return Math.max(0, this.me.row.reset * TICK_SECONDS - (this.time - this.frameAt));
+    return this.downLeft(this.me);
+  }
+
+  /** Seconds until a player's pack is back on; 0 when it is. */
+  private downLeft(f: Fighter): number {
+    return Math.max(0, f.row.reset * TICK_SECONDS - (this.time - this.frameAt));
+  }
+
+  /** How much of their time down is over, 0 to 1; 1 for an Active player. */
+  downShare(f: Fighter): number {
+    return this.claimed(f) ? 0 : clamp(1 - this.downLeft(f) / RESET_SECONDS, 0, 1);
+  }
+
+  isDown(f: Fighter): boolean {
+    return this.claimed(f) || this.downLeft(f) > 0;
+  }
+
+  /** Whether the person's Shot would tag them now. */
+  canTag(f: Fighter): boolean {
+    return (
+      f.card.side !== this.me.card.side &&
+      f.row.lives > 0 &&
+      !this.barredFrom(f) &&
+      !this.claimed(f) &&
+      f.row.reset <= SAFE_SECONDS * TICKS_PER_SECOND
+    );
+  }
+
+  /** The rule that keeps the person from tagging them, with what they did since the last frame. */
+  barredFrom(f: Fighter): LivePlayerRow['barred'] {
+    const { barred } = f.row;
+    const { base, resupply } = this.action;
+    const hitAnother = base || resupply || this.claims.some((c) => c.target !== f);
+    return barred === 'last' && hitAnother ? null : barred;
+  }
+
+  maxShields(f: Fighter): number {
+    return SHIELDS[f.card.role] ?? 1;
+  }
+
+  /** Their shields, less the person's Shots the simulator has not answered yet. */
+  shieldsOf(f: Fighter): number {
+    const hits = this.claims.filter((c) => c.target === f && !c.down).length;
+    return Math.max(0, f.row.shields - hits * this.power);
+  }
+
+  /** How far the first burning nuke is, 0 to 1; `null` without one. */
+  get fuse(): number | null {
+    const burning = [this.me, ...this.others].find((f) => f.row.nuke !== null);
+    const lit = burning && this.lit.get(burning.row.id);
+    if (!burning?.row.nuke || lit === undefined) return null;
+    const ends = burning.row.nuke * TICK_SECONDS;
+    return clamp((this.time - lit) / Math.max(TICK_SECONDS, ends - lit), 0, 1);
+  }
+
+  /** How far the next Shot has loaded, 0 to 1. */
+  get loaded(): number {
+    return clamp(1 - (this.nextShot - this.time) / this.shotGap, 0, 1);
+  }
+
+  private get shotGap(): number {
+    const { card, row } = this.me;
+    return row.rapid ? RAPID_SHOT_GAP : card.role === 'heavy' ? HEAVY_SHOT_GAP : SHOT_GAP;
+  }
+
+  private get power(): number {
+    return POWER[this.me.card.role] ?? 1;
+  }
+
+  /** Whether a Shot the simulator has not answered yet put them down. */
+  private claimed(f: Fighter): boolean {
+    return this.claims.some((c) => c.target === f && c.down);
   }
 
   /** Whether nobody can tag the person now. */
@@ -241,14 +391,14 @@ export class DropInGame {
     if (enemies.some((f) => f.row.locking === this.me.row.tag)) {
       return 'Missile lock on you! Break their line of sight';
     }
-    const nuke = enemies.find((f) => f.row.nuke !== null)?.row.nuke;
-    return nuke == null ? null : `Enemy nuke in ${this.secondsTo(nuke)}s, tag their Commander`;
+    const nuke = enemies.some((f) => f.row.nuke !== null);
+    return nuke ? 'Enemy nuke incoming, tag their Commander' : null;
   }
 
   get status(): string | null {
     const { row } = this.me;
     if (row.locking) return 'Locking on, hold it';
-    if (row.nuke !== null) return `Nuke in ${this.secondsTo(row.nuke)}s, don't get tagged`;
+    if (row.nuke !== null) return "Nuke charging, don't get tagged";
     if (this.asked !== null) return 'Resupply is on the way';
     return row.rapid ? 'Rapid fire' : null;
   }
@@ -276,6 +426,12 @@ export class DropInGame {
     const inCone =
       Math.abs(turn(angle - this.me.heading)) < this.halfCone + Math.min(0.3, 0.8 / far);
     if (!inCone && far > this.squares(near) + 0.8) return false;
+    return this.inView(target);
+  }
+
+  /** Whether no wall hides all of a player standing at `target`. */
+  private inView(target: Spot): boolean {
+    const angle = bearing(this.me, target);
     const side = { x: -Math.sin(angle) * 0.7 * this.body, y: Math.cos(angle) * 0.7 * this.body };
     return [0, 1, -1].some((k) =>
       this.arena.clear(this.me, { x: target.x + side.x * k, y: target.y + side.y * k }),
@@ -324,7 +480,7 @@ export class DropInGame {
     } else if (base) label = 'Base';
     const { x, y } = fighter ?? base ?? spot;
     this.pings = [...this.pings.slice(-2), { x, y, label, at: this.time }];
-    this.hooks.sound('hit', 0.6, 0);
+    this.hooks.sound('basehit', 0.6, 0);
     for (const f of this.standing) {
       if (f.card.side === this.me.card.side && distance(f, this.me) < this.squares(50)) {
         f.facing = { at: { x, y }, until: this.time + 1.5 };
@@ -335,6 +491,8 @@ export class DropInGame {
   /** Plays `seconds` on. It stands still while the simulator's answer is late. */
   step(seconds: number, hands: Hands): void {
     if (this.over) return;
+    this.clicked ||= hands.shoot && !this.wasShooting;
+    this.wasShooting = hands.shoot;
     if (this.time + seconds >= this.nextTick) {
       if (this.waiting) return;
       this.sendTick(hands);
@@ -349,7 +507,9 @@ export class DropInGame {
     for (const f of this.standing) this.moveOther(f, seconds);
     this.showDue(time);
     this.moveMe(seconds, hands);
-    if (hands.shoot) this.shoot();
+    this.comeUp();
+    this.takeAim();
+    if (hands.shoot || this.clicked) this.shoot();
   }
 
   /** Takes in the simulator's answer to the last half second. */
@@ -358,14 +518,23 @@ export class DropInGame {
     this.pendingShots = 0;
     this.frame = frame;
     this.frameAt = this.time;
+    const livesBefore = this.me.row.lives;
     for (const row of frame.players) {
       const fighter =
         row.id === this.me.row.id ? this.me : this.others.find((f) => f.row.id === row.id);
       if (!fighter) continue;
-      fighter.justDowned = row.reset > 0 && fighter.row.reset < row.reset;
+      const before = fighter.row;
+      fighter.justDowned = row.reset > 0 && before.reset < row.reset;
       fighter.row = row;
-      if (fighter !== this.me) fighter.way = this.wayTo(fighter, row);
+      if (fighter !== this.me) {
+        fighter.way = this.wayTo(fighter, row);
+        if (fighter.justDowned && !this.claimed(fighter)) this.light(fighter, 'down');
+      }
+      this.noteNuke(row);
+      const locked = (row.locking === this.me.row.tag || fighter === this.me) && row.locking;
+      if (locked && locked !== before.locking) this.hooks.sound('locked', 0.9, 0);
     }
+    this.settleClaims(frame.events);
     if (this.asked !== null && !frame.called.length && this.time - this.asked > 0.6) {
       const came = frame.events.some(
         (e) => e.target === this.me.row.id && e.type.includes('resupply'),
@@ -375,7 +544,9 @@ export class DropInGame {
     }
     for (const event of frame.events) {
       const mine = event.actor === this.me.row.id || event.target === this.me.row.id;
-      this.due.push({ at: this.time + (mine ? 0 : this.random() * 0.35), event });
+      const now = mine || event.type === 'special' || event.type === 'nuke_cancelled';
+      this.due.push({ at: this.time + (now ? 0 : this.random() * 0.35), event });
+      if (isDetonation(event)) this.detonate(event, livesBefore - this.me.row.lives);
     }
     if (frame.over || this.me.row.lives <= 0) {
       this.showDue(Infinity);
@@ -385,11 +556,66 @@ export class DropInGame {
 
   // --- inside a tick -------------------------------------------------------
 
+  /** A burning fuse sounds once, for as long as it burns. */
+  private noteNuke(row: LivePlayerRow): void {
+    if (row.nuke === null) {
+      this.lit.delete(row.id);
+    } else if (!this.lit.has(row.id)) {
+      this.lit.set(row.id, this.time);
+      const left = row.nuke * TICK_SECONDS - this.time;
+      if (left > 0) this.hooks.sound('fuse', 0.8, 0, left);
+    }
+  }
+
+  private detonate(event: LiveEvent, lost: number): void {
+    const commander = this.fighter(event.actor);
+    if (!commander) return;
+    const { x, y, card } = commander;
+    const enemy = card.side !== this.me.card.side;
+    this.blast = { x, y, side: card.side, at: this.time, lost: enemy ? Math.max(0, lost) : 0 };
+    this.hooks.sound('nuke', 1, 0);
+    if (enemy && this.me.justDowned) this.downedBy = `${card.name}'s nuke`;
+  }
+
+  /** Checks the tags shown at the click against what the simulator says happened. */
+  private settleClaims(events: LiveEvent[]): void {
+    const landed = events.filter((e) => e.type === 'tag' && e.actor === this.me.row.id);
+    for (const { target } of this.claims.filter((c) => c.sent)) {
+      const at = landed.findIndex((e) => e.target === target.row.id);
+      if (at >= 0) landed.splice(at, 1);
+      else {
+        const word = this.me.justDowned
+          ? 'They tagged you first'
+          : target.row.barred === 'chased'
+            ? CHASED
+            : 'Someone else got them first';
+        this.say(word, 'plain', target);
+      }
+    }
+    this.claims = this.claims.filter((c) => !c.sent);
+  }
+
+  private light(f: Fighter, kind: FlashKind): void {
+    f.flash = { kind, at: this.time };
+  }
+
+  /** The person's pack comes back on. */
+  private comeUp(): void {
+    const down = this.resetLeft > 0;
+    if (this.wasDown && !down) {
+      this.downedBy = null;
+      this.light(this.me, 'up');
+      this.hooks.sound('up', 0.9, 0);
+    }
+    this.wasDown = down;
+  }
+
   private sendTick(hands: Hands): void {
     if (hands.lock && !this.action.shots.length) {
       this.action.lock = this.lockTarget(hands.aim)?.row.tag ?? null;
     }
     this.pendingShots = this.action.shots.length;
+    for (const claim of this.claims) claim.sent = true;
     this.waiting = true;
     this.nextTick += TICK_SECONDS;
     const action = this.action;
@@ -417,33 +643,85 @@ export class DropInGame {
     return along > 0 ? { along, off: Math.abs(dy * cos - dx * sin) } : null;
   }
 
+  /** Whether the person's aim is on a player, `reach` bodies wide or as wide as the cone. */
+  private onLine(f: Fighter, bodies: number, cone: number): number | null {
+    const line = this.offLine(f);
+    if (!line || line.along > this.squares(90)) return null;
+    const width = Math.max(bodies * this.body, line.along * Math.tan(cone));
+    return line.off < width && this.inView(f) ? line.along : null;
+  }
+
+  /** Finds who the aim is on, and beeps while a Shot would tag them. */
+  private takeAim(): void {
+    this.aimed = null;
+    if (!this.active) return;
+    let nearest = Infinity;
+    for (const f of this.standing) {
+      if (f.card.side === this.me.card.side) continue;
+      const along = this.onLine(f, AIM_BODIES, AIM_CONE);
+      if (along === null) continue;
+      // A Shot passes someone it cannot tag and meets whoever is behind.
+      const rank = along + (this.canTag(f) ? 0 : 1e6);
+      if (rank < nearest) [this.aimed, nearest] = [f, rank];
+    }
+    if (!this.aimed || !this.canTag(this.aimed)) return;
+    this.lastAim = { target: this.aimed, at: this.time };
+    if (this.time >= this.nextBeep) {
+      this.nextBeep = this.time + AIM_BEEP;
+      this.hooks.sound('aim', 0.35, 0);
+    }
+  }
+
+  /** The enemy a Shot tags now: the one under the aim, or the one it left a moment ago. */
+  private enemyInLine(): Fighter | null {
+    if (this.aimed && this.canTag(this.aimed)) return this.aimed;
+    const last = this.lastAim;
+    if (!last || this.time - last.at > AIM_LINGER) return null;
+    const near = this.onLine(last.target, LINGER_BODIES, AIM_CONE) !== null;
+    return near && this.canTag(last.target) ? last.target : null;
+  }
+
+  private mateInLine(): Fighter | null {
+    let mate: Fighter | null = null;
+    let nearest = Infinity;
+    for (const f of this.standing) {
+      if (f.card.side !== this.me.card.side) continue;
+      const along = this.onLine(f, 1, 0);
+      if (along !== null && along < nearest) [mate, nearest] = [f, along];
+    }
+    return mate;
+  }
+
+  private canGive(mate: Fighter): boolean {
+    return (GIVES[this.me.card.role]?.includes(mate.card.role) && !mate.row.reset) ?? false;
+  }
+
   private shoot(): void {
-    if (this.time < this.nextShot || !this.active) return;
-    const { card, row } = this.me;
-    this.nextShot =
-      this.time + (row.rapid ? RAPID_SHOT_GAP : card.role === 'heavy' ? HEAVY_SHOT_GAP : SHOT_GAP);
+    if (this.time < this.nextShot) return;
+    this.clicked = false;
+    if (!this.active) return;
+    const { card } = this.me;
+    this.nextShot = this.time + this.shotGap;
     if (this.shots <= 0 && card.role !== 'ammo') {
       this.hooks.sound('dry', 1, 0);
       return this.say('No shots');
     }
     this.fired++;
     this.hooks.sound('shot', 0.7, 0);
+    const mate = this.mateInLine();
+    const enemy = this.enemyInLine();
+    const nearer = mate && enemy && distance(this.me, mate) < distance(this.me, enemy);
+    const target = mate && (enemy ? nearer && this.canGive(mate) : true) ? mate : enemy;
     const wall = this.arena.cast(this.me, this.me.heading, this.squares(90));
-    let target: Fighter | null = null;
-    let reach = wall;
-    for (const f of this.standing) {
-      const line = this.offLine(f);
-      if (!line || line.off >= this.body || line.along >= reach + 0.5) continue;
-      if (f.row.reset > SAFE_SECONDS * TICKS_PER_SECOND || !this.arena.clear(this.me, f)) continue;
-      [target, reach] = [f, line.along];
-    }
     const base = target ? null : this.baseInLine(wall);
     this.beams.push({
       from: { x: this.me.x, y: this.me.y },
-      to: {
-        x: this.me.x + Math.cos(this.me.heading) * reach,
-        y: this.me.y + Math.sin(this.me.heading) * reach,
-      },
+      to: target
+        ? { x: target.x, y: target.y }
+        : {
+            x: this.me.x + Math.cos(this.me.heading) * wall,
+            y: this.me.y + Math.sin(this.me.heading) * wall,
+          },
       side: card.side,
       at: this.time,
       missile: false,
@@ -452,12 +730,36 @@ export class DropInGame {
     else if (target?.card.side === card.side) this.give(target);
     else {
       this.action.shots.push(target?.row.tag ?? null);
-      if (target) this.hooks.sound('hit', 0.8, 0);
+      if (target) this.claim(target);
+      else if (this.aimed) this.blocked(this.aimed);
     }
   }
 
+  /** Shows a tag at the click. An aimed Shot always lands, so it is almost never taken back. */
+  private claim(target: Fighter): void {
+    const left = this.shieldsOf(target) - this.power;
+    const down = left <= 0;
+    this.claims.push({ target, down, sent: false });
+    this.mark = { kind: down ? 'tag' : 'shield', at: this.time };
+    this.light(target, down ? 'tag' : 'shield');
+    this.hooks.sound(down ? 'tag' : 'shield', 1, 0);
+    const word = target.row.lives <= 1 ? 'Eliminated +100' : 'Down +100';
+    this.say(down ? word : `Shields hit, ${left} left`, this.me.card.side, target);
+  }
+
+  /** A Shot at someone who cannot be tagged now: say why. */
+  private blocked(target: Fighter): void {
+    this.mark = { kind: 'blocked', at: this.time };
+    this.hooks.sound('blocked', 0.6, 0);
+    const barred = this.barredFrom(target);
+    const safe = target.row.reset > SAFE_SECONDS * TICKS_PER_SECOND;
+    const word =
+      barred === 'chased' ? CHASED : safe || !barred ? 'Still down' : 'You tagged them last';
+    this.say(word, 'plain', target);
+  }
+
   private give(mate: Fighter): void {
-    if (GIVES[this.me.card.role]?.includes(mate.card.role) && !mate.row.reset) {
+    if (this.canGive(mate)) {
       this.action.resupply = mate.row.tag;
     } else this.say('Teammate', 'plain', mate);
   }
@@ -477,7 +779,8 @@ export class DropInGame {
   private shootBase(base: RoundLive['bases'][number]): void {
     const hits = (this.baseShots.get(base.type) ?? 0) + 1;
     this.baseShots.set(base.type, hits % BASE_SHOTS);
-    this.hooks.sound('hit', 0.8, 0);
+    this.mark = { kind: 'shield', at: this.time };
+    this.hooks.sound('basehit', 0.9, 0);
     if (hits >= BASE_SHOTS) this.action.base = true;
     else this.say(`Base ${hits} of ${BASE_SHOTS}`, 'good', base);
   }
@@ -562,10 +865,16 @@ export class DropInGame {
       if (mine) this.say(`Base +${event.points}`, 'good');
       this.hear('base', base ?? actor, `base${event.actor}`);
     } else if (event.type === 'special') {
+      if (isDetonation(event)) return;
       if (mine) this.say(`${SPECIAL_NAMES[actor.card.role] ?? 'Special'}!`, 'good');
-      this.hear('resupply', actor, `special${event.actor}`);
+      if (actor.card.role !== 'commander') {
+        this.hear(mine ? 'special' : 'resupply', actor, `special${event.actor}`);
+      }
+    } else if (event.type === 'nuke_cancelled') {
+      const own = actor.card.side === this.me.card.side;
+      this.hooks.sound('cancel', 0.8, 0);
+      this.say(own ? 'Nuke cancelled' : 'Enemy nuke cancelled', own ? 'bad' : 'good');
     } else if (!mine) return;
-    else if (event.type === 'nuke_cancelled') this.say('Nuke cancelled', 'bad');
     else if (event.type === 'lock_cancelled' && event.reason !== 'shot') this.say('Lock lost');
   }
 
@@ -592,18 +901,22 @@ export class DropInGame {
     if (event.type === 'miss') return;
     if (target === this.me) {
       this.wounds.push({ angle: bearing(this.me, actor), at: this.time });
-      this.hooks.sound('hurt', 1, 0);
-    } else if (target.justDowned) this.hear('down', target, `down${target.row.id}`);
+      this.light(this.me, target.justDowned ? 'down' : 'shield');
+      this.hooks.sound(target.justDowned || missile ? 'hurt' : 'shield', 1, 0);
+      if (target.justDowned) {
+        this.downedBy = `${missile ? 'Missiled' : 'Tagged'} by ${actor.card.name}`;
+        this.hooks.sound('down', 0.9, 0);
+      }
+    } else if (target.justDowned && !mine) this.hear('down', target, `down${target.row.id}`);
     if (!mine) return;
-    if (target.justDowned && !missile) this.downs++;
-    const word =
-      target.row.lives <= 0
-        ? 'Eliminated'
-        : missile
-          ? 'Missile'
-          : target.justDowned
-            ? 'Down'
-            : 'Hit';
+    if (!missile) {
+      // The word and the sound came at the click (`claim`).
+      if (target.justDowned) this.downs++;
+      return;
+    }
+    this.mark = { kind: 'missile', at: this.time };
+    this.light(target, 'tag');
+    const word = target.row.lives <= 0 ? 'Eliminated' : 'Missile';
     this.say(`${word} +${event.points}`, this.me.card.side, target);
   }
 
@@ -611,6 +924,8 @@ export class DropInGame {
     if (giver !== this.me) {
       giver.facing = { at: { x: taker.x, y: taker.y }, until: this.time + 0.8 };
     }
+    this.light(taker, 'supplied');
+    if (taker === this.me && taker.justDowned) this.downedBy = `Resupplied by ${giver.card.name}`;
     this.hear('resupply', giver, `resupply${event.actor}`);
     if (giver !== this.me && taker !== this.me) return;
     const what = event.type === 'resupply_ammo' ? 'shots' : 'lives';
@@ -640,9 +955,5 @@ export class DropInGame {
 
   private fighter(id: number | null): Fighter | undefined {
     return id === this.me.row.id ? this.me : this.others.find((f) => f.row.id === id);
-  }
-
-  private secondsTo(tick: number): number {
-    return Math.max(0, Math.ceil(tick * TICK_SECONDS - this.time));
   }
 }

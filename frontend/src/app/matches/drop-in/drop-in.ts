@@ -158,6 +158,7 @@ export class DropIn {
       });
     });
     effect(() => saveSettings(this.settings()));
+    effect(() => this.sounds.hold(this.paused() || this.showSettings()));
     effect(() => {
       if (this.simulator.error()) untracked(() => this.leave());
     });
@@ -178,6 +179,7 @@ export class DropIn {
   }
 
   protected leave(): void {
+    this.sounds.stopFuse();
     this.simulator.leave();
     this.waiting.set(false);
     this.paused.set(false);
@@ -221,8 +223,8 @@ export class DropIn {
     this.game.set(
       new DropInGame(live, this.cards(), frame, playerId, this.settings, {
         send: (action) => this.simulator.step(action),
-        sound: (kind, loudness, pan) => {
-          if (this.settings().audio) this.sounds.play(kind, loudness, pan);
+        sound: (kind, loudness, pan, seconds) => {
+          if (this.settings().audio) this.sounds.play(kind, loudness, pan, seconds);
         },
       }),
     );
@@ -249,6 +251,7 @@ export class DropIn {
           role: p.role.toLowerCase(),
           maxLives: p.max_lives,
           maxShots: p.max_shots,
+          maxMissiles: p.max_missiles,
           specialCost: p.special_cost,
         },
       ]),

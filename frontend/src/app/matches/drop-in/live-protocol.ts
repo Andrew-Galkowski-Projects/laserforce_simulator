@@ -26,6 +26,8 @@ export interface LivePlayerRow {
   nuke: number | null;
   /** The `tag` of the player they hold a missile lock on. */
   locking: string | null;
+  /** A rule keeps the person's Shot from tagging them: the Same-target or the Follow rule. */
+  barred: 'last' | 'chased' | null;
 }
 
 /** One thing that happened in the tick. */

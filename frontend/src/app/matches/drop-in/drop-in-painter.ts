@@ -1,7 +1,7 @@
 // Draws a DropInGame on a canvas: the arena, what the person sees of it, and the marks on top.
-import { iconRole, tintedRoleIcon } from '../shared/role-icon';
 import { Spot, bearing, clamp, distance } from './arena';
 import { DropInGame, Fighter, Heard, Note, SIGHT_FEET, SoundKind } from './drop-in-game';
+import { MarkerPainter } from './drop-in-markers';
 import { DropInSettings } from './drop-in-settings';
 
 const FULL_TURN = Math.PI * 2;
@@ -10,6 +10,13 @@ const SQUARE_PX = 16;
 const PICTURE_PX = 2400;
 /** Seconds a player last seen stays marked. */
 const GHOST_SECONDS = 4;
+/** Seconds a hit shows on the crosshair. */
+const MARK_SECONDS = 0.3;
+/** A nuke: seconds its light, its shaking, its wave and its words last. */
+const BLAST_LIGHT = 0.7;
+const BLAST_SHAKE = 0.7;
+const BLAST_WAVE = 1.1;
+const BLAST_WORDS = 2;
 
 const COLOURS = [
   'void',
@@ -33,6 +40,14 @@ const COLOURS = [
   'missile',
   'steps',
   'resupply',
+  'soft',
+  'track',
+  'full',
+  'mid',
+  'low',
+  'lap-1',
+  'lap-2',
+  'lap-3',
 ] as const;
 type Colour = (typeof COLOURS)[number];
 export type Palette = Record<Colour, string>;
@@ -86,6 +101,7 @@ export class DropInPainter {
   private scale = 1;
   private readonly camera: Spot;
   private readonly lead: Spot = { x: 0, y: 0 };
+  private readonly markers: MarkerPainter;
 
   constructor(
     private readonly g: CanvasRenderingContext2D,
@@ -93,7 +109,10 @@ export class DropInPainter {
     private readonly settings: () => DropInSettings,
     private readonly palette: Palette,
     private readonly font: string,
+    /** The person asked their system for less motion: no shaking, a softer flash. */
+    private readonly calm = false,
   ) {
+    this.markers = new MarkerPainter(g, game, palette);
     this.camera = { x: game.me.x, y: game.me.y };
     this.dim = this.picture(false);
     this.lit = this.picture(true);
@@ -153,7 +172,8 @@ export class DropInPainter {
     g.save();
     g.translate(this.width / 2, this.height / 2);
     g.scale(this.scale, this.scale);
-    g.translate(-this.camera.x, -this.camera.y);
+    const shake = this.shake();
+    g.translate(shake.x - this.camera.x, shake.y - this.camera.y);
     g.drawImage(this.dim, 0, 0, arena.cols, arena.rows);
     g.globalAlpha = 0.35;
     this.drawBases();
@@ -169,12 +189,13 @@ export class DropInPainter {
     this.drawBases();
     for (const fighter of game.standing) {
       if (!game.sees(fighter)) continue;
-      this.drawFighter(fighter, fighter.row.reset > 0);
+      this.drawFighter(fighter);
       if (me.row.locking === fighter.row.tag) this.drawLock(fighter);
     }
     this.drawBeams();
     g.restore();
-    this.drawFighter(me, !game.active);
+    this.drawFighter(me);
+    this.drawWave();
     g.restore();
     this.drawMarks(view);
   }
@@ -300,32 +321,75 @@ export class DropInPainter {
 
   // --- the players ---------------------------------------------------------
 
-  private drawFighter(fighter: Fighter, off: boolean): void {
-    const { g, game, palette } = this;
-    const colour = palette[fighter.card.side];
+  private drawFighter(fighter: Fighter): void {
+    const { g, game } = this;
     g.save();
     g.translate(fighter.x, fighter.y);
     g.scale(game.body, game.body);
-    g.globalAlpha *= off ? 0.45 : 1;
-    this.disc(0.2, 0.3, 1.05, palette.shadow);
+    this.markers.draw(fighter, game.body * this.scale);
+    g.restore();
+  }
+
+  // --- a nuke going off ----------------------------------------------------
+
+  /** Seconds since the last nuke went off; `null` once the Round is over. */
+  private blastAge(): number | null {
+    const { blast, over, time } = this.game;
+    return blast && !over ? time - blast.at : null;
+  }
+
+  private shake(): Spot {
+    const age = this.blastAge();
+    if (age === null || age > BLAST_SHAKE || this.calm) return { x: 0, y: 0 };
+    const reach = (16 * (1 - age / BLAST_SHAKE) ** 2) / this.scale;
+    return { x: Math.sin(age * 71) * reach, y: Math.cos(age * 57) * reach };
+  }
+
+  /** A ring that runs out from the Commander over the whole arena, through walls and dark. */
+  private drawWave(): void {
+    const { g, game, palette } = this;
+    const age = this.blastAge();
+    if (age === null || !game.blast || age > BLAST_WAVE) return;
+    const share = age / BLAST_WAVE;
     g.save();
-    g.rotate(fighter.heading);
-    g.fillStyle = colour;
-    g.fillRect(0.6, -0.22, 1.25, 0.44);
+    g.globalAlpha = 1 - share;
+    g.beginPath();
+    const reach = Math.hypot(game.arena.cols, game.arena.rows);
+    g.arc(game.blast.x, game.blast.y, 1 + share * reach, 0, FULL_TURN);
+    g.strokeStyle = palette[game.blast.side];
+    g.lineWidth = 3.5;
+    g.stroke();
+    g.strokeStyle = palette.ink;
+    g.lineWidth = 1;
+    g.stroke();
     g.restore();
-    this.disc(0, 0, 1.02, colour);
-    this.disc(0, 0, 0.8, off ? palette.off : palette.ink);
-    const role = iconRole(fighter.card.role);
-    const icon = role && tintedRoleIcon(role, colour);
-    if (icon) g.drawImage(icon, -0.62, -0.62, 1.24, 1.24);
-    if (fighter === game.me) {
-      g.strokeStyle = palette.you;
-      g.lineWidth = 0.14;
-      g.beginPath();
-      g.arc(0, 0, 1.25, 0, FULL_TURN);
-      g.stroke();
+  }
+
+  private drawBlast(): void {
+    const { g, game, palette } = this;
+    const age = this.blastAge();
+    if (age === null || !game.blast || age > BLAST_WORDS) return;
+    const { side, lost } = game.blast;
+    if (age < BLAST_LIGHT) {
+      const light = (1 - age / BLAST_LIGHT) * (this.calm ? 0.25 : 0.65);
+      g.globalAlpha = light;
+      g.fillStyle = age < 0.08 && !this.calm ? palette.ink : palette[side];
+      g.fillRect(0, 0, this.width, this.height);
+      g.globalAlpha = 1;
     }
-    g.restore();
+    const alpha = clamp((BLAST_WORDS - age) / 0.6, 0, 1);
+    const [x, y] = [this.width / 2, this.height * 0.26];
+    this.words(`${side === 'red' ? 'Red' : 'Blue'} nuke`, x, y, palette[side], 44, alpha);
+    if (lost) {
+      this.words(
+        `You lost ${lost} ${lost === 1 ? 'life' : 'lives'}`,
+        x,
+        y + 42,
+        palette.ink,
+        20,
+        alpha,
+      );
+    }
   }
 
   private disc(x: number, y: number, radius: number, colour: string): void {
@@ -388,6 +452,7 @@ export class DropInPainter {
     const { g, game, palette } = this;
     const me = this.toScreen(game.me);
     const ring = Math.min(this.width, this.height) * 0.3;
+    this.drawBlast();
     const { arrows, fog } = this.settings();
     if (arrows && fog) this.drawHeard(me, ring);
     for (const wound of game.wounds) {
@@ -408,6 +473,7 @@ export class DropInPainter {
     }
     this.drawPings();
     this.drawCrosshair(view.cursor ?? this.ahead(me, ring * 0.8));
+    this.drawDownWords(me);
     this.drawStatus(view.banner);
     this.drawMiniMap();
     for (const stick of view.sticks) this.drawStick(stick);
@@ -493,12 +559,16 @@ export class DropInPainter {
     }
   }
 
+  /** The crosshair: red on someone a Shot would tag, dim on someone it would not, and a cross
+   * over it for what the last Shot did. */
   private drawCrosshair({ x, y }: Spot): void {
-    const { g, palette } = this;
-    const gap = 6;
-    g.globalAlpha = this.game.active ? 1 : 0.4;
-    g.strokeStyle = palette.you;
-    g.lineWidth = 2.5;
+    const { g, game, palette } = this;
+    const { aimed, mark } = game;
+    const on = aimed !== null && game.canTag(aimed);
+    const gap = on ? 4 : 6;
+    g.globalAlpha = game.active && (on || !aimed) ? 1 : 0.4;
+    g.strokeStyle = on ? palette.hurt : palette.you;
+    g.lineWidth = on ? 3.5 : 2.5;
     g.lineCap = 'round';
     g.beginPath();
     for (const [u, v] of [
@@ -511,7 +581,53 @@ export class DropInPainter {
       g.lineTo(x + u * (gap + 8), y + v * (gap + 8));
     }
     g.stroke();
+    if (game.active && game.loaded < 1) {
+      g.globalAlpha = 0.7;
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, 19, -Math.PI / 2, -Math.PI / 2 + FULL_TURN * game.loaded);
+      g.stroke();
+    }
+    const age = mark ? (game.time - mark.at) / MARK_SECONDS : 1;
+    if (mark && age < 1) {
+      const colours = {
+        tag: palette.hurt,
+        shield: palette.warn,
+        blocked: palette.soft,
+        missile: palette.missile,
+      };
+      const reach = mark.kind === 'blocked' ? 11 : 24 - age * 6;
+      g.globalAlpha = 1 - age * age;
+      for (const [colour, width] of [
+        [palette.void, 8],
+        [colours[mark.kind], 4.5],
+      ] as const) {
+        g.strokeStyle = colour;
+        g.lineWidth = width;
+        g.beginPath();
+        for (const [u, v] of [
+          [1, 1],
+          [-1, 1],
+          [1, -1],
+          [-1, -1],
+        ]) {
+          g.moveTo(x + u * 6, y + v * 6);
+          g.lineTo(x + u * reach, y + v * reach);
+        }
+        g.stroke();
+      }
+    }
     g.globalAlpha = 1;
+  }
+
+  /** What a phaser's screen says while its pack is off: down, and by whom. No seconds: the clock
+   * on the player closes as the time runs out. */
+  private drawDownWords(me: Spot): void {
+    const { game, palette } = this;
+    if (!game.isDown(game.me)) return;
+    const y = me.y + 3.2 * game.body * this.scale + 14;
+    this.words('DOWN', me.x, y, game.safe ? palette.ink : palette.warn, 26);
+    if (game.downedBy) this.words(game.downedBy, me.x, y + 25, palette.warn, 16);
   }
 
   /** The lines at the top: the person's pack, what they are doing, and a warning. */
@@ -520,20 +636,27 @@ export class DropInPainter {
     const middle = this.width / 2;
     // On a narrow screen the lines go under the small map.
     let y = this.width < 720 ? this.miniMapSize().height + 40 : 34;
-    const left = game.resetLeft;
-    if (left > 0) {
-      const text = game.safe
-        ? `Pack off, safe for ${Math.ceil(left - 4)}s`
-        : `Can be tagged, back in ${Math.ceil(left)}s`;
-      this.words(text, middle, y, game.safe ? palette.ink : palette.warn, 19);
-      y += 28;
-    }
     if (game.status) {
       this.words(game.status, middle, y, palette.you, 17);
       y += 28;
     }
-    if (game.warning) this.words(game.warning, middle, y, palette.missile, 19);
+    if (game.warning) {
+      this.words(game.warning, middle, y, palette.missile, 19);
+      y += 24;
+    }
+    if (game.fuse !== null) this.drawFuse(middle, y);
     if (banner) this.words(banner, middle, this.height * 0.42, palette.ink, 20);
+  }
+
+  /** A nuke's fuse, burning down. */
+  private drawFuse(middle: number, y: number): void {
+    const { g, game, palette } = this;
+    const width = Math.min(260, this.width * 0.5);
+    g.fillStyle = palette.track;
+    g.fillRect(middle - width / 2, y - 4, width, 8);
+    g.fillStyle = palette.missile;
+    const left = width * (1 - (game.fuse ?? 0));
+    g.fillRect(middle - left / 2, y - 4, left, 8);
   }
 
   private miniMapSize(): { width: number; height: number; scale: number } {

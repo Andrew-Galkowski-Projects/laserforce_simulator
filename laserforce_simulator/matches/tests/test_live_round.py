@@ -10,6 +10,7 @@ from typing import Any
 from django.test import SimpleTestCase
 
 from matches.live_round import CALL_TICKS, LiveRound, pack_map, unpack_map
+from matches.sim_helpers.follow_rule import Chase
 from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.pathfinding import build_movement_adjacency
 from matches.sim_helpers.role_constants import MAX_SHOTS
@@ -188,6 +189,29 @@ class ActionTests(SimpleTestCase):
         frame = live.step({"shots": ["blue_commander"]})
         self.assertEqual((me.counters.tags_made, them.shields), (1, 2))
         self.assertIn("tag", [e["type"] for e in frame["events"]])
+
+    def test_the_frame_says_who_a_shot_would_not_tag(self) -> None:
+        """The Same-target rule (MECH-09): the person was the last to hit them."""
+        live, me, them = self._duel("red_scout_1", "blue_scout_1")
+
+        def barred(frame: dict[str, Any]) -> list[str]:
+            return [p["tag"] for p in frame["players"] if p["barred"] == "last"]
+
+        self.assertEqual(barred(live.frame()), [])
+        self.assertEqual(
+            barred(live.step({"shots": ["blue_scout_1"]})), ["blue_scout_1"]
+        )
+        me.last_tagged_id = "a base"
+        self.assertEqual(barred(live.frame()), [])
+
+    def test_the_frame_tells_a_chase_from_the_last_one_tagged(self) -> None:
+        """LIVE-06: tagging someone else ends the one, never the other (Follow rule)."""
+        live, me, them = self._duel("red_scout_1", "blue_scout_1")
+        live.step({"shots": ["blue_scout_1"]})
+        me._chases[them.tag_id] = Chase(trail_start=them._trail.start_tick, banned=True)
+        me.last_tagged_id = "a base"
+        row = next(p for p in live.frame()["players"] if p["tag"] == them.tag_id)
+        self.assertEqual(row["barred"], "chased")
 
     def test_a_missed_shot_is_spent_except_as_ammo(self) -> None:
         for tag, spent in (("red_scout_1", 2), ("red_ammo", 0)):

@@ -32,6 +32,11 @@ is the person's planned actions for the next tick; it is empty in every other Ro
 - The engine never moves, plans, reacts or follows up for a player with `is_live`.
 - A person's Shot is `aimed`: it lands with no Hit roll and no sight check, because the client saw
   it hit. It resolves before the tick's other tag attempts.
+- Each player row in `frame()` has `barred`, the rule that keeps a Shot at them from tagging:
+  `"chased"` (Follow rule, `may_tag`, until 2 s after they are up), `"last"` (`same_target_barred`)
+  or `None`.
+- A person's Chase counts at most a foot a cell walked (`record_step`). For the simulator's own
+  players one step can count for ten where a Trail bends back; changing that moves the score tables.
 - `call` sets `called_by` on the Medic and the Ammo the caller needs. They walk to the caller until
   they gave a Resupply, or for `CALL_TICKS`.
 - `random` is module-level, so two `LiveRound`s in one process may not take turns without `save` /
@@ -66,7 +71,9 @@ Tests: `matches/tests/test_live_round.py`.
 | `live-simulator.ts` | The page's side. Every drop-in has a number; an answer to an older one is dropped |
 | `drop-in-game.ts` | The game, no DOM: movement, aim, Shots, sight, sounds, what the events show |
 | `arena.ts` | Walls, rays and walking |
-| `drop-in-painter.ts` | The canvas, in the `--lf-arena-*` tokens (dark in both modes) |
+| `drop-in-painter.ts` | The canvas, in the `--lf-arena-*` tokens (dark in both modes): arena, crosshair, nuke, DOWN words |
+| `drop-in-markers.ts` | One player as Playback draws them: shields, lives, shots, missiles, special, down clock |
+| `drop-in-sounds.ts` | Plays `public/sounds/drop-in/*.mp3` |
 | `drop-in-stage.ts` | Mouse, keys, thumbs, the frame loop, the numbers under the arena |
 | `drop-in-settings.ts` | Settings and keys, in `localStorage` (`lf-drop-in`) |
 | `drop-in.ts` | The page: pick a player, wait, play, result card |
@@ -79,3 +86,21 @@ Tests: `matches/tests/test_live_round.py`.
   When they differ, the page says that the simulator has changed since the Round was played.
 - Getting to 1:00 took about 5 s and to 14:45 about 32 s in a cloud container; it starts while the
   person picks.
+
+### What the person is told, and when
+
+- **A Shot answers at the click.** `claim` shows the tag, the hit mark and the sound at once, from
+  `barred` and what the page knows; `settleClaims` compares it with the next frame and says so when
+  the simulator disagrees ("They tagged you first", "Someone else got them first").
+- A click during the reload is kept and fires when it ends; a click shorter than a frame counts.
+- The crosshair is red, with a tone, only on an enemy a Shot would tag now. A Shot at one it would
+  not tag says why: "Still down" (first 4 s), "You tagged them last" (Same-target rule) or "You
+  followed them" (Follow rule). A followed enemy has a broken amber ring, also once they are up.
+- **Being down shows no number** (Andrew, 2026-12-30). The pack goes dark with a clock on it: grey
+  while nobody can tag them, amber after. Special, shots and missiles show on the person and
+  teammates only.
+- A charging nuke has a bar and a siren that ends at the detonation. The detonation is a flash in the
+  Commander's colour, a wave and the lives lost. `prefers-reduced-motion` drops the shake and softens
+  the flash.
+- The sounds come from `tools/audio/generate.py` of Andrew's own `fps_sm5` repository (pack style B),
+  saved as MP3. That tool makes them from code; none is a recording.

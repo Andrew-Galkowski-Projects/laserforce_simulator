@@ -11572,4 +11572,13 @@ eliminations, in the same change as LIVE-03.
 
 Missile Locks both ways with a warning, enemy nukes, bases, eliminations.
 
+### LIVE-06 · [DONE] Tags, sounds and status you can read
+
+**[DONE] Shipped (2026-12-30).** From Andrew's first try of LIVE-04: tags did not seem to register,
+the down time counted in seconds, and a nuke went unnoticed.
+
+A Shot answers at the click, and one that cannot tag says why. Players show shields, lives, shots,
+missiles and special as in Playback. Being down shows a clock without a number. A nuke has a siren, a
+flash and a wave. The sounds come from the fps_sm5 generator. See `docs/agents/matches/live-round.md`.
+
 ---

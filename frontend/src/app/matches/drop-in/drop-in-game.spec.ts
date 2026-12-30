@@ -1,7 +1,7 @@
 import { LIVE_MAP_PLAYERS, liveFrame, liveRow, roundLive } from '../testing/live-fixtures';
 import { DropInGame, GameHooks, Hands, PlayerCard } from './drop-in-game';
 import { DEFAULT_SETTINGS } from './drop-in-settings';
-import { LiveAction, LiveFrame } from './live-protocol';
+import { LiveAction, LiveEvent, LiveFrame, LivePlayerRow } from './live-protocol';
 
 const IDLE: Hands = {
   x: 0,
@@ -22,6 +22,7 @@ const CARDS = new Map<number, PlayerCard>(
       role: p.role,
       maxLives: p.max_lives,
       maxShots: p.max_shots,
+      maxMissiles: p.max_missiles,
       specialCost: p.special_cost,
     },
   ]),
@@ -214,7 +215,7 @@ describe('DropInGame', () => {
     const lock = start(liveFrame({ players: [liveRow(101), liveRow(201, { locking: 't101' })] }));
     expect(lock.game.warning).toContain('Missile lock on you');
     const nuke = start(liveFrame({ players: [liveRow(101), liveRow(201, { nuke: 110 })] }));
-    expect(nuke.game.warning).toContain('Enemy nuke in 5s');
+    expect(nuke.game.warning).toBe('Enemy nuke incoming, tag their Commander');
   });
 
   it('marks a ping on what is there', () => {
@@ -230,5 +231,217 @@ describe('DropInGame', () => {
     play(0.6);
     game.receive(liveFrame({ tick: 101, players: [liveRow(101, { lives: 0 })] }));
     expect(game.over).toBe(true);
+  });
+
+  describe('what a Shot shows at once', () => {
+    const aim = { x: 20.5, y: 10.5 };
+    const bolt = (row: Partial<LivePlayerRow>) =>
+      liveFrame({ players: [liveRow(101), liveRow(201, { cell: [10, 20], ...row })] });
+    const tag = (target = 201): LiveEvent => ({
+      type: 'tag',
+      tick: 100,
+      actor: 101,
+      target,
+      points: 100,
+    });
+
+    it('marks a down at the click, before the simulator answers', () => {
+      const { game, heard, says, play } = start();
+      play(0.05, { shoot: true, aim });
+      expect(heard).toEqual(['aim', 'shot', 'tag']);
+      expect(says()).toEqual(['Down +100']);
+      expect(game.mark?.kind).toBe('tag');
+      expect(other(game, 201).flash?.kind).toBe('tag');
+      expect(game.canTag(other(game, 201))).toBe(false);
+    });
+
+    it('says it once: the answer adds no second word', () => {
+      const { game, says, play } = start();
+      play(0.5, { shoot: true, aim });
+      play(0.05, { aim });
+      game.receive({ ...bolt({ reset: 16 }), tick: 101, events: [tag()] });
+      play(0.05, { aim });
+      expect(says()).toEqual(['Down +100']);
+      expect(game.downs).toBe(1);
+    });
+
+    it('counts shields down hit by hit', () => {
+      const { game, heard, says, play } = start(bolt({ shields: 3 }));
+      play(0.05, { shoot: true, aim });
+      expect(says()).toEqual(['Shields hit, 1 left']);
+      expect(heard).toContain('shield');
+      expect(game.shieldsOf(other(game, 201))).toBe(1);
+    });
+
+    it('says when the last life goes', () => {
+      const { says, play } = start(bolt({ lives: 1 }));
+      play(0.05, { shoot: true, aim });
+      expect(says()).toEqual(['Eliminated +100']);
+    });
+
+    it('takes the word back when the simulator says no tag landed', () => {
+      const { game, says, play } = start();
+      play(0.52, { shoot: true, aim });
+      game.receive({ ...bolt({ reset: 16 }), tick: 101 });
+      expect(says()).toEqual(['Someone else got them first']);
+      const both = start();
+      both.play(0.52, { shoot: true, aim });
+      const me = liveRow(101, { reset: 16 });
+      both.game.receive(liveFrame({ tick: 101, players: [me, liveRow(201)] }));
+      expect(both.says()).toEqual(['They tagged you first']);
+    });
+
+    it('tells why a Shot at a downed player does nothing, and spends it on nobody', () => {
+      const safe = start(bolt({ reset: 12 }));
+      safe.play(0.55, { shoot: true, aim });
+      expect(safe.says()).toEqual(['Still down']);
+      expect(safe.heard).toContain('blocked');
+      expect(safe.sent[0].shots[0]).toBeNull();
+      const barred = start(bolt({ reset: 4, barred: 'last' }));
+      barred.play(0.05, { shoot: true, aim });
+      expect(barred.says()).toEqual(['You tagged them last']);
+    });
+
+    it('says so when the person followed them, down or just up again', () => {
+      for (const reset of [12, 4, 0]) {
+        const { game, says, play, sent } = start(bolt({ reset, barred: 'chased' }));
+        play(0.55, { shoot: true, aim });
+        expect(game.canTag(game.standing.find((f) => f.row.id === 201)!)).toBe(false);
+        expect(says()).toEqual(['You followed them']);
+        expect(sent[0].shots[0]).toBeNull();
+      }
+    });
+
+    it('may tag the last one again as soon as it hit someone else', () => {
+      const { game } = start(bolt({ reset: 4, barred: 'last' }));
+      const last = game.standing.find((f) => f.row.id === 201)!;
+      expect(game.canTag(last)).toBe(false);
+      game['claims'].push({ target: game.me, down: true, sent: false });
+      expect(game.canTag(last)).toBe(true);
+    });
+
+    it('blames a Tag that did not land on the chase', () => {
+      const { game, says, play } = start();
+      play(0.52, { shoot: true, aim });
+      game.receive(
+        liveFrame({ tick: 101, players: [liveRow(101), liveRow(201, { barred: 'chased' })] }),
+      );
+      expect(says()).toEqual(['You followed them']);
+    });
+
+    it('tags a downed player again once the rules allow it', () => {
+      const { says, play } = start(bolt({ reset: 4 }));
+      play(0.05, { shoot: true, aim });
+      expect(says()).toEqual(['Down +100']);
+    });
+
+    it('passes a downed enemy and tags the one behind', () => {
+      const players = [
+        liveRow(101),
+        liveRow(201, { cell: [10, 20], reset: 14 }),
+        liveRow(202, { cell: [10, 26] }),
+      ];
+      const { sent, play } = start(liveFrame({ players }));
+      play(0.55, { shoot: true, aim });
+      expect(sent[0].shots[0]).toBe('t202');
+    });
+
+    it('forgives a near miss, more so far away, and a cursor that just left them', () => {
+      const near = start();
+      near.play(0.05, { shoot: true, aim: { x: 20.5, y: 11.6 } });
+      expect(near.says()).toEqual(['Down +100']);
+      const wide = start();
+      wide.play(0.05, { shoot: true, aim: { x: 20.5, y: 13.5 } });
+      expect(wide.says()).toEqual([]);
+      const late = start();
+      late.play(0.1, { aim });
+      late.play(0.02, { shoot: true, aim: { x: 20.5, y: 12.6 } });
+      expect(late.says()).toEqual(['Down +100']);
+    });
+
+    it('keeps a click made while the last Shot reloads', () => {
+      const { game, play } = start();
+      const away = { aim: { x: 10.5, y: 0 } };
+      play(0.02, { shoot: true, ...away });
+      play(0.2, away);
+      play(0.02, { shoot: true, ...away });
+      expect(game.fired).toBe(1);
+      play(0.4, away, () => liveFrame());
+      expect(game.fired).toBe(2);
+    });
+
+    it('beeps while the aim is on someone it can tag, and not on a downed one', () => {
+      const { heard, play } = start();
+      play(0.45, { aim });
+      expect(heard).toEqual(['aim']);
+      const down = start(bolt({ reset: 12 }));
+      down.play(0.45, { aim });
+      expect(down.heard).toEqual([]);
+      expect(down.game.aimed?.row.id).toBe(201);
+    });
+  });
+
+  it('names who put the person down, and says when they are up', () => {
+    const { game, heard, play } = start();
+    play(0.52);
+    const event = { type: 'tag', tick: 100, actor: 201, target: 101, points: 100 };
+    game.receive(
+      liveFrame({
+        tick: 101,
+        players: [liveRow(101, { reset: 1 }), liveRow(201)],
+        events: [event],
+      }),
+    );
+    play(0.02);
+    expect(game.downedBy).toBe('Tagged by Bolt');
+    expect(heard).toEqual(expect.arrayContaining(['hurt', 'down']));
+    expect(game.downShare(game.me)).toBeGreaterThan(0.9);
+    play(0.47);
+    expect(heard).not.toContain('up');
+    play(0.1, {}, () => liveFrame());
+    expect(heard).toContain('up');
+    expect(game.downedBy).toBeNull();
+    expect(game.me.flash?.kind).toBe('up');
+  });
+
+  it('sounds a nuke from its fuse to its blast', () => {
+    const { game, heard, play } = start();
+    const [me, cleo] = [liveRow(101, { lives: 10 }), liveRow(102, { cell: [10, 2] })];
+    play(0.52);
+    game.receive(liveFrame({ tick: 101, players: [me, cleo, liveRow(201, { nuke: 103 })] }));
+    expect(heard).toContain('fuse');
+    play(0.52);
+    expect(game.fuse).toBeGreaterThan(0.4);
+    game.receive(liveFrame({ tick: 102, players: [me, cleo, liveRow(201, { nuke: 103 })] }));
+    play(0.52);
+    const blast = { type: 'special', tick: 103, actor: 201, target: null, points: 500 };
+    const players = [liveRow(101, { lives: 7, reset: 16 }), cleo, liveRow(201)];
+    game.receive(liveFrame({ tick: 103, players, events: [blast] }));
+    play(0.02);
+    expect(heard).toContain('nuke');
+    expect(game.blast).toMatchObject({ side: 'blue', lost: 3 });
+    expect(game.fuse).toBeNull();
+    expect(game.downedBy).toBe("Bolt's nuke");
+  });
+
+  it('says who resupplied the person: a Resupply puts a pack down too', () => {
+    const { game, play } = start();
+    play(0.52);
+    const event = { type: 'resupply_lives', tick: 100, actor: 102, target: 101, points: 0 };
+    const players = [liveRow(101, { reset: 16 }), liveRow(102, { cell: [10, 2] })];
+    game.receive(liveFrame({ tick: 101, players, events: [{ ...event, amount: 4 }] }));
+    play(0.02);
+    expect(game.downedBy).toBe('Resupplied by Cleo');
+  });
+
+  it('ends the fuse when a nuke is cancelled', () => {
+    const { game, heard, play, says } = start();
+    play(0.52);
+    const event = { type: 'nuke_cancelled', tick: 101, actor: 201, target: null, points: 0 };
+    game.receive(liveFrame({ tick: 101, events: [event] }));
+    play(0.02);
+    expect(heard).toContain('cancel');
+    expect(says()).toEqual(['Enemy nuke cancelled']);
+    expect(game.blast).toBeNull();
   });
 });

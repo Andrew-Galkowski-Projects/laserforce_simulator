@@ -57,6 +57,8 @@ export class DropInStage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly held = new Set<string>();
+  /** Keys pressed since the last frame, so a click shorter than a frame still shoots. */
+  private readonly tapped = new Set<string>();
   private readonly thumbs = new Map<'move' | 'aim', Stick & { id: number }>();
   private cursor: Spot | null = null;
   private painter: DropInPainter | null = null;
@@ -121,6 +123,7 @@ export class DropInStage {
         this.settings,
         readPalette(canvas),
         getComputedStyle(canvas).fontFamily || 'monospace',
+        typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
       );
       this.painter = painter;
       const fit = (): void =>
@@ -156,6 +159,7 @@ export class DropInStage {
       this.turnWithKeys(game, seconds);
       painter.follow(this.cursor, seconds);
       game.step(seconds, this.hands(painter));
+      this.tapped.clear();
     }
     const pauseKey = keyLabel(this.settings().keys.pause);
     painter.draw({
@@ -181,7 +185,11 @@ export class DropInStage {
     return {
       x: move?.dx ?? Number(on('right')) - Number(on('left')),
       y: move?.dy ?? Number(on('down')) - Number(on('up')),
-      shoot: on('shoot') || pulled > SHOOT_PULL || (this.held.has('Space') && !this.bound('Space')),
+      shoot:
+        on('shoot') ||
+        this.tapped.has(this.settings().keys.shoot) ||
+        pulled > SHOOT_PULL ||
+        (this.held.has('Space') && !this.bound('Space')),
       sprint: on('sprint') || (!!move && !aim && Math.hypot(move.dx, move.dy) > SPRINT_PULL),
       sneak: on('sneak'),
       lock: on('lock'),
@@ -220,6 +228,7 @@ export class DropInStage {
   private press(key: string): void {
     if (this.held.has(key)) return;
     this.held.add(key);
+    this.tapped.add(key);
     const { keys } = this.settings();
     const found = COMMANDS.find(({ command }) => keys[command] === key);
     if (found) this.command(found.command);
@@ -255,6 +264,7 @@ export class DropInStage {
   /** The window lost the keys: nothing stays held, and the game waits. */
   protected stopHands(): void {
     this.held.clear();
+    this.tapped.clear();
     this.thumbs.clear();
     if (!this.done) this.paused.set(true);
   }

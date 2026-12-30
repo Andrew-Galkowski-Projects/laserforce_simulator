@@ -21,8 +21,9 @@ from .sim_helpers.combat import (
     _get_base_interaction,
     cancel_missile_lock,
 )
-from .sim_helpers.follow_rule import record_step
+from .sim_helpers.follow_rule import may_tag, record_step
 from .sim_helpers.map_context import MapContext, zone_from_cell
+from .sim_helpers.mechanics import same_target_barred
 from .sim_helpers.pathfinding import build_movement_adjacency
 from .sim_helpers.player_state import PlayerState
 from .sim_helpers.time_constants import RESPAWN_TICKS, TICKS_PER_ROUND
@@ -292,7 +293,20 @@ class LiveRound:
             "rapid": player.role == "scout" and player.special_active_until > self.tick,
             "nuke": fuses.get(player.tag_id),
             "locking": locks.get(player.tag_id),
+            "barred": self._barred(player),
         }
+
+    def _barred(self, target: PlayerState) -> str | None:
+        """The rule that keeps the person's Shot from tagging *target*: ``"chased"``
+        (the Follow rule), ``"last"`` (the Same-target rule: they were the last to hit
+        them) or ``None``. A Chase comes first: tagging someone else does not end it.
+        """
+        me = self.live
+        if me is None or target.team_color == me.team_color:
+            return None
+        if not may_tag(me, target, self.tick):
+            return "chased"
+        return "last" if same_target_barred(me, target, self.tick) else None
 
 
 def _event_row(event: Mapping[str, Any]) -> dict[str, Any]:
