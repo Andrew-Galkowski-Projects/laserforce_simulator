@@ -812,6 +812,49 @@ LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
 The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
 never counts in career stats.
 
+### LIVE-07 · Start a new game on a map (owner, 2026-12-29: "eventually")
+
+Pick a map, two teams and a slot, and play from tick 0, with no saved Round. `LiveRound` already
+plays from tick 0 with a person in a slot. Left: a New game screen, an endpoint that sends two
+rosters, `pack_map` and a fresh seed (`live_payload` takes a saved `GameRound` only), and a result
+card with no saved Round to compare with. Still in the browser. Needs LIVE-03.
+
+### LIVE-08 · Several people in one game (owner, 2026-12-29: "eventually")
+
+The in-browser simulator serves one person: `LiveRound.live` is one slot, the page decides its own
+hits, gets all twelve positions and can pause. A shared game needs:
+
+- One place that runs it. Recommended: a game server process beside gunicorn (whose three sync
+  workers cannot hold a game or a constant connection), running the same `LiveRound`. A browser as
+  host saves the server, but the game ends with the host and the host could cheat.
+- Several person slots in `LiveRound`, an action for each a tick, and the simulator back in a slot
+  when its person leaves. No pause.
+- People's positions sent several times a second: a half-second tick would show them late.
+- Tags decided by the shared game, and each person sent only what they can see or hear.
+
+Shared games are saved, because guests keep their stats (LIVE-09). Ask the owner first: where the
+server runs; where these stats show (suggested: apart from the simulated career stats). Needs an
+ADR. Needs LIVE-07.
+
+### LIVE-09 · Lobbies
+
+Host a lobby, pick the map and the teams, pick slots, the simulator fills the rest, start. How
+people join (owner's thinking, 2026-12-29): a public lobbies list, or a unique code in the URL that
+the host sends to others. Planned as both: every lobby has a code link, a public one is also listed.
+
+Hosting needs an Account, joining does not (owner, 2026-12-29). A guest's stats are kept and linked
+if they make a profile later: a cookie holds only a private, unguessable guest ID, the server saves
+the stats under it, and signing up in that browser moves them to the new Account. A cleared cookie
+or another device loses the link. The login gate needs an exemption for guests. Ask the owner:
+whether a guest may sign up without an **Invite**, which they need today.
+
+fps_sm5's lobby rules can guide it; its code (Godot) cannot be reused. Needs LIVE-08.
+
+### LIVE-10 · Matchmaking
+
+A Find a game button that picks a lobby. Only worth it once enough people are online at the same
+time. Needs LIVE-09.
+
 ---
 
 ## Phase 4 — Individual Performance & PDF Graphs (added 2026-05-22)
