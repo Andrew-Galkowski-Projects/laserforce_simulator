@@ -1774,11 +1774,11 @@ class TestReturnDraw:
         assert _resupplies(ctx) == [] and not lead.return_draw
 
 
-#: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with nuke
-#: and streak runs (MECH-26c). Any change to the engine's draws can move them; last
-#: moved by the Follow rule fix (112 of seeds 1-160 scanned; a landed pair draw is rare).
-PAIR_SEED = 91
-STREAK_SEED = 4
+#: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with a streak
+#: run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them;
+#: last moved by MECH-27 (seeds 1-45 scanned; a landed pair draw is rare).
+PAIR_SEED = 19
+STREAK_SEED = 38
 
 
 def _syracuse_round(seed: int) -> list[dict]:
@@ -1792,9 +1792,8 @@ class TestSyracuseRounds:
     """Whole rounds on the fixture map: the dispatch hook, ``record_down``
     and the Advance are wired, and a seeded round replays its runs."""
 
-    @pytest.mark.parametrize("seed", [STREAK_SEED, 60])
+    @pytest.mark.parametrize("seed", [STREAK_SEED, PAIR_SEED])
     def test_every_nuke_run_starts_as_its_commander_fires(self, seed: int) -> None:
-        """Both seeds have a streak run as well (MECH-26c)."""
         log = _syracuse_round(seed)
         fired = {
             e["timestamp"]

@@ -358,6 +358,8 @@ class TestFidelityEquivalence:
             gr_full
         ), "upgraded scores->full round must reproduce the direct-full event log"
         assert upgraded.cell_occupancy_json == gr_full.cell_occupancy_json
+        assert gr_full.headings_json
+        assert upgraded.headings_json == gr_full.headings_json
         assert upgraded.highlights_json == gr_full.highlights_json
 
     def test_mapless_round_full_equals_scores_then_upgrade(self):

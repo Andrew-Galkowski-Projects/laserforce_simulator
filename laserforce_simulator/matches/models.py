@@ -256,6 +256,11 @@ class GameRound(models.Model):
     # leave this null. JSON shape: {"<player_id>": {"<r>,<c>": tick_count}}.
     cell_occupancy_json = models.JSONField(null=True, blank=True, default=None)
 
+    # MECH-27: where each player looked, for the cones on the Playback map. Written with
+    # the movement events. JSON shape: {"<player_id>": [[tick, degrees], ...]}, 0 being
+    # right and 90 down the map's image. Null on map-less rounds and older ones.
+    headings_json = models.JSONField(null=True, blank=True, default=None)
+
     # RV-02: auto-flagged highlights for this round, built by _flush_to_db at
     # round completion. JSON shape: list of typed records sorted by tick,
     # {kind, tick, team, actor, target, points, label}. Null for rounds that

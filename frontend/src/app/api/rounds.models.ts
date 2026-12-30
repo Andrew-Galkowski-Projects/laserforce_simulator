@@ -336,6 +336,11 @@ export interface PlaybackRoutePlayer extends PlaybackMapPlayerBase {
   spawn: [number, number];
   /** `[tick, polyline]`: the cells walked that Advance, ending at the end cell. */
   moves: [number, [number, number][]][];
+  /**
+   * MECH-27: `[tick, degrees]` at each turn, 0 right and 90 down the image; absent for a Round
+   * simulated before players had a heading.
+   */
+  headings?: [number, number][];
 }
 
 /** `[tick, x_px, y_px, yaw]`: yaw in degrees, 0 up the image, positive counter-clockwise. */
@@ -363,6 +368,8 @@ export interface PlaybackMap {
    * scoreboards tag them `NO MAP`); absent for a Simulated round.
    */
   untracked?: number[];
+  /** MECH-27: how wide a player's sight cone is; absent for an Imported round. */
+  cone_degrees?: number;
 }
 
 /** `GET rounds/{id}/playback/`: the Round's Playback snapshots per player, plus the map. */

@@ -254,6 +254,19 @@ A shot the defender may fire back after being **Tagged** or **Missed** — it *r
 The shot a player in **Overwatch** (a **Hold**ing player) fires automatically the moment an enemy enters its **Line of sight**, *with no prior enemy **Shot** against the holder* — a pre-emptive trigger, the inverse of a **Reaction shot**. A full **Shot** in every other respect: consumes one **Shot**, rolls the normal hit chance, can **Tag**/**Down**, chains a **Follow-up shot**, and provokes a **Reaction shot** from its victim.
 _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* being shot at; an Overwatch shot fires *first*).
 
+**Field of view**:
+The part of the arena a player is looking at: a cone round its **Heading**, inside its **Line of sight**. A player shoots at an enemy who stays in it sooner and sooner.
+_Avoid_: using it for the **Line of sight**, which is what walls allow on every side
+
+**Heading**:
+The way a player faces: where it walks, or the enemy it is trading with; standing still, the enemy it expects.
+
+**Spotting**:
+Noticing an enemy in **Line of sight**: at once inside the **Field of view** or right beside the player, by a chance glance anywhere else (better player awareness, likelier). Only a spotted enemy is remembered or shot at, and it stays spotted until it leaves sight. An attacker the player had not spotted draws fewer **Reaction shots**.
+
+**Focus fire**:
+Preferring a target that a teammate has just hit and that is not **Down** yet.
+
 **Re-sighting**:
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
 _Avoid_: calling its Shot a **Reaction shot** (no enemy Shot is needed) or an **Overwatch shot** (the player is not **Hold**ing)

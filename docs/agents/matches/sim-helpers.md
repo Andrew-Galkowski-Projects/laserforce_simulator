@@ -166,6 +166,20 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 
 **Tests:** `matches/tests/test_sighting.py`; the Medic rule in `test_life_loss.py`.
 
+## field_of_view.py
+
+**MECH-27 the Field of view** and **MECH-22** (GLOSSARY.md **Field of view**, **Heading**, **Spotting**). Map rounds only; `FIELD_OF_VIEW = False` turns all of it off and draws nothing. Line of sight (`can_see`, `_get_los_targets`) is unchanged: this module decides which of the enemies in sight a player has noticed.
+
+- **State** on `PlayerState`: `heading` (whole degrees on the map's image, 0 right, 90 down; None until the first tick ends, which means all round), `facing_until`, `looked_from`, `spotted`, `in_view_ticks`, `heading_trail`. A person's slot (`is_live`) always sees all round.
+- **`turn(player, tick, ctx)`**, once a tick after the Advances, no RNG: for `FACE_TICKS` (3) the enemy it shot at or was hit by (`face`, from `resolve_shot`); else the way it walked; standing still, the freshest remembered enemy, or `MapContext.open_side` of its cell.
+- **`spot(player, in_sight, ctx)`**, in the memory update: teammates always; an enemy inside the `CONE_DEGREES` (110) cone, within `CLOSE_FEET` (3), already spotted, or caught by a glance (`GLANCE_CHANCE` 0.3 x player_awareness / 100 a tick, one roll per unnoticed enemy). Spotted lasts while the enemy is in sight.
+- **What needs a spotted enemy**: memory, `choose_tag_target`, the missile, the Early shot, the idle trade (`combat._spotted_targets`), the Re-sighting and the Re-tag. A Holder's Overwatch needs the crossing inside its cone.
+- **`reaction_share`**: an attacker the defender had not spotted gets 0.5 (Hit) or 0.25 (Miss) of the Reaction chance.
+- **`trade_attempts`** (MECH-22), after the Re-tags: an Active player not already busy, holding or hiding shoots at an Active enemy in its cone with the chance `TRADE_RAMP` by ticks in a row in the cone (0.1, 0.3, then 0.5 a tick), times 1 - `skill.hesitation_chance`, and `IDLE_TRADE_RATE` for a support.
+- **`heading_trail`** keeps turns of `TRAIL_STEP` (15) degrees or more; `flush_to_db` saves it as `GameRound.headings_json` at `full` fidelity, for the Playback map's cones.
+
+**Tests:** `matches/tests/test_field_of_view.py`; serial == parallel: `test_batch_sim.py::TestMech27FieldOfViewDeterminism`.
+
 ## retag.py
 
 **MECH-09 the Re-tag** (GLOSSARY.md **Re-tag**, **Same-target rule**). Map rounds only; `RETAG = False` turns both parts off and draws nothing. Both need a memory entry of the enemy no older than its current Down (`_saw_down`), `not mechanics.same_target_barred` and `follow_rule.may_tag`.
@@ -725,6 +739,8 @@ Measured on the same 12 rounds: nukes cancelled 1.29 -> 0.75 a Commander-round, 
 | `DEFENDER_LEARNS_ATTACKER` | on | `shot.resolve_shot`, phase 7 (the Hit cascade), after the attacker's `_update_player_memory` and `_broadcast_communication` | The attacker is written into the defender's memory (cell, role, status, as any sighting through `round_loop._update_player_memory`) and the defender rolls its own call-out (`_broadcast_communication`), so a Reaction and the next tag goal have a target. Inside the same `ctx.movement_ctx is not None and ctx.all_alive` guard as the attacker's write, and after it, so a map-less round draws nothing new and its fingerprints hold. Measured on the Test games (one round, seed 42): Tags a round 288 -> 299, times tagged Commander 28.7 -> 31.3, Scout Tags 26.1 -> 27.4. |
 
 **Early shot (MECH-08).** `EARLY_SHOT_TICKS` (2; 0 turns it off with no RNG drawn), `EARLY_SHOT_MAX` (0.5) and `early_shot_chance(game_awareness)`, which falls in a straight line from `EARLY_SHOT_MAX` at 0 to 0 at 100. On a map, a `tag_player` roll with nobody Taggable in sight looks for a Downed enemy in sight that turns Taggable within `EARLY_SHOT_TICKS` and that `may_tag` allows (`combat._early_shot_target`, the soonest first), and rolls that chance to fire at it too early (`shot.resolve_early_shot`).
+
+**Call-outs of news and Focus fire (MECH-14).** `CALL_OUT_NEWS` (on): `round_loop._broadcast_communication` shares the highest-priority enemy the caller sees this tick, and only without one an older memory; before, an old sighting of the Heavy hid every newer one. `FOCUS_WEIGHT` (3; 1 turns it off) and `FOCUS_TICKS` (6): `focus_weights` multiplies the weight of a target `under_fire` (hit by a teammate within the window, not Down yet, `PlayerState.last_hit_time`) in both draws of `mechanics.choose_tag_target`. No extra RNG. Tests: `matches/tests/test_focus_fire.py`.
 
 **Why.** CAL-02 decision 12 (spec #563, D4): a real player who is tagged sees the flash and the direction, so an exchange has two sides; the sim's defender stood blind while only the attacker learned a cell. The two other CAL-02b rules are not switches: the Attack table hunting every role (`modes._ATTACK_TARGET_VALUES`, D5) and the Medic's opening tag weight of 15 (`weights._MEDIC`, D6).
 

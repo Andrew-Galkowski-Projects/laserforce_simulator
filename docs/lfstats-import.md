@@ -1140,6 +1140,32 @@ Tagging someone they had not followed. One step now counts as one step. The same
 
 Only the bans moved by more than luck.
 
+### Sight cones, trades and Focus fire (MECH-27, MECH-22, MECH-14, 2026-12-30)
+
+Players face one way, shoot sooner at an enemy who stays in front of them, call out whom they see right now and
+finish off an enemy a teammate is hitting. The same 128 games, one Round each, average per player. *Before* is without
+the Follow rule fix above; *Now* has it.
+
+| | Before | Now | Change | Real |
+|---|---|---|---|---|
+| Commander: times tagged | 45.1 | 51.8 | +6.7 +/- 1.6 | 57.4 |
+| Commander: Tags | 51.5 | 54.8 | +3.3 +/- 1.6 | 54.5 |
+| Heavy: times tagged | 46.2 | 47.3 | +1.1 +/- 1.7 | 46.8 |
+| Heavy: Tags | 42.6 | 46.6 | +4.0 +/- 1.5 | 43.5 |
+| Heavy: eliminated | 50% | 45% | -5 +/- 2 | 43% |
+| Scout: times tagged | 30.6 | 32.5 | +1.9 +/- 1.0 | 32.6 |
+| Scout: Tags | 35.4 | 37.8 | +2.4 +/- 1.2 | 36.4 |
+| Ammo: times tagged | 26.8 | 26.6 | -0.2 +/- 0.9 | 22.5 |
+| Medic: times tagged | 12.6 | 12.6 | +0.1 +/- 0.3 | 9.9 |
+| Medic: eliminated | 70% | 68% | -2 +/- 3 | 65% |
+| Team score | 28,795 | 29,883 | | 29,895 |
+| Games that end in a team wipe | 68% | 68% | | 67% |
+| Average win | 9,731 | 10,334 | | 7,902 |
+
+**What it does not fix.** Wins are still too big, and Medics and Ammos are tagged too often. Tried on 48 games: cones without
+the faster trades left Commanders tagged as little as before, and without the call-outs and Focus fire the Heavy was tagged
+54 times.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

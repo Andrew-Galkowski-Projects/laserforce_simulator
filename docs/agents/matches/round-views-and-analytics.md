@@ -267,6 +267,11 @@ after LFstats's Replay tab, within ADR-0043.
     the object URL on destroy.
   - It draws on a canvas, ported from the Django overlay's Catmull-Rom and 16 s trails.
   - It dims a player's marker and trail while they are deactivated (`deactivatedAt`).
+  - MECH-27: it draws each active player's sight cone under the trails (`drawCones`), from the
+    map's `cone_degrees` and the player's `headings` (`[tick, degrees]` per turn, out of
+    `GameRound.headings_json`; `routeHeadingAt`). A Round from before that has no `headings`, no
+    cones and no "Show where players look" box. Walls are not cut out of a cone. An Imported
+    round keeps its arrowhead (`PlayerPath.pointer`).
   - RV-06a: each marker is the player's SM5 role icon (`public/roles/<role>.png`, restored from
     the Django templates), tinted in the Side colour by `matches/shared/role-icon.ts`
     (`tintPixels`: line art takes the colour, the white fill stays; `tintedRoleIcon` caches per

@@ -90,16 +90,6 @@ export const PLANNED: readonly PlannedGroup[] = [
     title: 'How players behave',
     items: [
       {
-        plan: 'MECH-27',
-        title: 'Field of view',
-        text: 'Players face a direction and notice more in front of them than behind.',
-      },
-      {
-        plan: 'MECH-22',
-        title: 'No more staring',
-        text: 'An enemy who stays in sight gets shot at much sooner.',
-      },
-      {
         plan: 'MECH-20',
         title: 'Bases take three tags',
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
@@ -122,7 +112,7 @@ export const PLANNED: readonly PlannedGroup[] = [
       {
         plan: 'MECH-13, MECH-14',
         title: 'Acting on what players know',
-        text: "Players decide only from what they saw or were told, and change plans on teammates' call-outs.",
+        text: 'Players decide only from what they saw or were told. The Ammo player looks after the Heavy when the Commander is down, and teammates cover whoever is low on lives.',
       },
     ],
   },

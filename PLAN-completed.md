@@ -10320,6 +10320,25 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### MECH-27 · [DONE] Field of view: a heading and a sight cone (owner, 2026-11-12)
+
+**[DONE] Shipped (2026-12-30).** Every simulated player has a heading and a sight cone of 110
+degrees (sim_helpers/field_of_view.py). It spots enemies in the cone, beside it, or by a chance
+glance that player awareness helps; only a spotted enemy is remembered or shot at, and a Hit from an
+unseen attacker draws fewer Reaction shots. Standing still, a player watches the enemy it expects.
+The Playback map draws the cones (GameRound.headings_json).
+
+From real play. Every player on the map has a **heading** and a sight cone of 75-110 degrees
+(width to be settled). The heading faces the direction of movement, except while tagging, when
+it faces the player being tagged. Inside the cone a player trades Tags more readily, and an
+Active player never leaves a taggable enemy in its cone untagged; outside the cone or behind, the
+trading chance is lower. The cone shows on the Playback map. **Open for the grill:** the cone
+width and whether a stat sets it; how "higher" and "lower" trading chances enter the shot and
+Reaction-shot rolls; whether the cone also limits memory updates and detection (who "sees"
+whom); heading while Stationary (hide, hold, capture); how "never leaves untagged" sits with
+shot cadence and the stamina spend; the Playback drawing; the engine cost of an angle check per
+pair per tick.
+
 ---
 
 ---
@@ -11189,6 +11208,20 @@ Downs a game against the sim's 13 and 13) says this is where the missing Downs a
 CAL-02 counter (Downs given and taken per role, times tagged in the Reset window) and with
 `round_probe`. Pairs with MOVE-10, which makes the Downed player move away: the two together are
 the chase the arena's logs show (76% of a 1-hit player's three-tag Downs go unanswered).
+
+### MECH-22 · [DONE] An enemy in sight for several ticks is tagged quickly (owner, 2026-11-10)
+
+**[DONE] Shipped (2026-12-30).** An Active enemy who stays in a player's sight cone is shot at with
+a chance of 10%, 30%, then 50% a tick (field_of_view.TRADE_RAMP), less a player's hesitation and at
+the supports' idle-trade share. Built with MECH-27; measured in docs/lfstats-import.md.
+
+From CAL-03's review: players sit in each other's sight without tagging. In real games that
+almost never happens. When an enemy has been in sight for more than one tick, the chance of
+choosing to tag it should rise very quickly with each further tick in sight. **Open for the
+grill:** the curve (per-tick ramp and cap), whether it counts per enemy or for any enemy, whether
+it resets on a Down or loss of sight, which stats scale it, the real measure to calibrate it
+against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
+idle trade (P2) and MECH-18's re-engage rule.
 
 ---
 

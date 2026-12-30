@@ -42,6 +42,8 @@ is the person's planned actions for the next tick; it is empty in every other Ro
   they gave a Resupply, or for `CALL_TICKS`.
 - `LiveRound(..., shared=True)` takes several people (`play`, `frame(tag_id)`) and checks what they
   claim: `shared-games.md`.
+- The simulator's players have a heading and a sight cone (MECH-27, `PlayerState.heading`), so they
+  can be surprised from behind. The person's slot sees all round: their screen decides that.
 - `random` is module-level, so two `LiveRound`s in one process may not take turns without `save` /
   `load`.
 - The client decides movement and hits, so a Live round is never evidence for a score table.

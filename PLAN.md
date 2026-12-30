@@ -198,18 +198,7 @@ MECH-25 (Board flip: supports move across the arena when hiding fails) is **[DON
 
 MECH-26 (Base run by the supports) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-27 · Field of view: a heading and a sight cone (owner, 2026-11-12)
-
-From real play. Every player on the map has a **heading** and a sight cone of 75-110 degrees
-(width to be settled). The heading faces the direction of movement, except while tagging, when
-it faces the player being tagged. Inside the cone a player trades Tags more readily, and an
-Active player never leaves a taggable enemy in its cone untagged; outside the cone or behind, the
-trading chance is lower. The cone shows on the Playback map. **Open for the grill:** the cone
-width and whether a stat sets it; how "higher" and "lower" trading chances enter the shot and
-Reaction-shot rolls; whether the cone also limits memory updates and detection (who "sees"
-whom); heading while Stationary (hide, hold, capture); how "never leaves untagged" sits with
-shot cadence and the stamina spend; the Playback drawing; the engine cost of an angle check per
-pair per tick.
+MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-28 · The locker Locks like a real player (MECH-24 grill, 2026-11-13)
 
@@ -599,15 +588,7 @@ today (if not, the event or column that carries them, and its size on a 1800-tic
 the dot shows the goal, the action roll or both, the legend's categories, and whether it is a
 toggle.
 
-### MECH-22 · An enemy in sight for several ticks is tagged quickly (owner, 2026-11-10)
-
-From CAL-03's review: players sit in each other's sight without tagging. In real games that
-almost never happens. When an enemy has been in sight for more than one tick, the chance of
-choosing to tag it should rise very quickly with each further tick in sight. **Open for the
-grill:** the curve (per-tick ramp and cap), whether it counts per enemy or for any enemy, whether
-it resets on a Down or loss of sight, which stats scale it, the real measure to calibrate it
-against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
-idle trade (P2) and MECH-18's re-engage rule.
+MECH-22 (An enemy in sight for several ticks is tagged quickly) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-08 (Reset-timing miss penalty) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -654,8 +635,9 @@ to encode:
 
 - **Ammo** can resupply the Heavy for free when the Commander is down.
 - **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
-  to finish the downed enemy. Memory entries already carry `downed` / `reset_window` status;
-  nothing reads it yet.
+  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
+  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
+  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
 - **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
   changes how the others play (cover a low-lives ally, send the ammo).
 

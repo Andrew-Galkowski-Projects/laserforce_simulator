@@ -259,6 +259,18 @@ def _write_cell_occupancy(game_round, red_players, blue_players, movement_ctx) -
     game_round.save(update_fields=["cell_occupancy_json"])
 
 
+def _write_headings(game_round, red_players, blue_players, movement_ctx) -> None:
+    """MECH-27: write ``headings_json`` (gated ``rank == full``), map rounds only."""
+    if movement_ctx is None:
+        return
+    game_round.headings_json = {
+        str(p.player_id): [list(turn) for turn in p.heading_trail]
+        for p in red_players + blue_players
+        if p.player_id
+    }
+    game_round.save(update_fields=["headings_json"])
+
+
 def _write_highlights(game_round, events, red_players, blue_players) -> None:
     """GEN-01: write ``highlights_json`` (gated ``rank >= combat``).
 
@@ -387,6 +399,7 @@ def flush_to_db(
             game_round, red_players, blue_players, movement_ctx, players_by_id
         )
         _write_cell_occupancy(game_round, red_players, blue_players, movement_ctx)
+        _write_headings(game_round, red_players, blue_players, movement_ctx)
 
     # HX-02: bump the global role-benchmark cache version. ALWAYS (runs on
     # every tier). bulk_create skips post_save, so this hook covers the batch

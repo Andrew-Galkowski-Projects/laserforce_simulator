@@ -87,6 +87,7 @@ class PlayerState:
     # one (``mechanics.same_target_barred``), and per enemy the Down a Re-tag was
     # rolled for (``retag.retag_attempts``). Transient.
     last_hit_by: Optional[str] = None
+    last_hit_time: float = -99.0  # MECH-14: when, for ``engagement.under_fire``
     retag_rolls: dict[str, int] = field(default_factory=dict)
 
     # base bookkeeping
@@ -98,6 +99,18 @@ class PlayerState:
     # MECH-17: set by ``combat.plan_action`` on map rounds: ``modes.known_threats``.
     # None on map-less rounds, which is how the weights tell the two apart.
     known_threats: Optional[int] = None
+
+    # MECH-27: the Field of view (``field_of_view``). ``heading`` is in whole degrees on
+    # the map's image, None (sees all round) until the first tick ends. ``spotted`` holds
+    # the enemies in sight it has noticed, by ``tag_id_key``, and ``in_view_ticks`` how
+    # long each has stood in its cone. Transient; ``heading_trail`` (tick, heading) is
+    # saved as ``GameRound.headings_json``.
+    heading: Optional[int] = None
+    facing_until: float = 0
+    looked_from: Optional[tuple[int, int]] = None
+    spotted: set[str] = field(default_factory=set)
+    in_view_ticks: dict[str, int] = field(default_factory=dict)
+    heading_trail: list[tuple[int, int]] = field(default_factory=list)
 
     # LIVE-01: a person plays this slot (``matches.live_round``). The simulator then
     # plans, moves and rolls no Reaction or Follow-up for it. ``called_by`` is the live

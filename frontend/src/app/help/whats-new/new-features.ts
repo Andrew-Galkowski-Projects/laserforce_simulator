@@ -16,6 +16,16 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Players look somewhere, and work together',
+    text:
+      'Simulated players now face a direction. They notice what is in front of them, can be ' +
+      'surprised from behind, and shoot sooner at an enemy who stays in view. They also call out ' +
+      'who they see right now and finish off an enemy a teammate is hitting. The Playback map ' +
+      'shows where everyone looks, for Rounds played from now on.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Play a game with other people',
     text:
       'Host a game and send the link, or list it for everyone. Each person picks a player, without an ' +

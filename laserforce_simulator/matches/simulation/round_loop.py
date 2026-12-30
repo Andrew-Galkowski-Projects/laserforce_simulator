@@ -22,7 +22,7 @@ import; ``__init__.py`` re-exports keep that import line working).
 import math as _math
 import random
 
-from ..sim_helpers import support_survival
+from ..sim_helpers import engagement, support_survival
 from ..sim_helpers.map_context import comms_reach
 from ..sim_helpers.time_constants import (
     MEDIC_UNDER_FIRE_WINDOW_TICKS,
@@ -151,6 +151,11 @@ def _broadcast_communication(
         "scout": 4,
     }
     enemy_color = "blue" if actor_team == "red" else "red"
+    # MECH-14: a call-out is news. What the actor sees right now comes before what it
+    # only remembers, so a Down or a spotted Scout is not drowned out by an old Heavy.
+    news = {t: e for t, e in actor_memory.items() if e["timestamp"] == second}
+    if engagement.CALL_OUT_NEWS and any(t.startswith(enemy_color) for t in news):
+        actor_memory = news
     best_tag_id = None
     best_entry = None
     best_priority = len(_COMM_ROLE_PRIORITY)

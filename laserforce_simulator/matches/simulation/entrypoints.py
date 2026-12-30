@@ -20,6 +20,7 @@ from django.db import transaction
 
 from ..models import FIDELITY_RANK, Match, GameRound
 from ..sim_helpers.combat import (
+    _get_los_targets,
     plan_action,
     attempt_resupply as _attempt_resupply_shared,
     capture_base as _capture_base_shared,
@@ -46,7 +47,7 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import nuke_arming, pace
+from ..sim_helpers import field_of_view, nuke_arming, pace
 from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
 from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
@@ -904,6 +905,9 @@ class BatchSimulator:
             persistence._write_cell_occupancy(
                 game_round, red_players, blue_players, movement_ctx
             )
+            persistence._write_headings(
+                game_round, red_players, blue_players, movement_ctx
+            )
 
         game_round.fidelity = target_fidelity
         game_round.save(update_fields=["fidelity"])
@@ -1418,6 +1422,7 @@ class BatchSimulator:
                     and p.cell_row is not None
                     and f"{p.cell_row},{p.cell_col}" in visible_cells
                 ]
+                seen = field_of_view.spot(actor, seen, movement_ctx)  # MECH-27
                 if seen and _update_player_memory(actor, seen, second):
                     _broadcast_communication(actor, all_alive, movement_ctx, second)
 
@@ -1562,6 +1567,9 @@ class BatchSimulator:
                     prev_actions.get(id(actor), ""),
                     ctx.events,
                 )
+            # MECH-27: then everyone looks where they walk, shoot or expect somebody.
+            for actor in all_alive:
+                field_of_view.turn(actor, second, movement_ctx)
             # MECH-26b: a pair's pre-run and return Resupply draws, once a
             # tick after the Advance (the shuffled order: serial == parallel).
             tick_draws(int(second), all_alive, ctx)
@@ -1587,6 +1595,13 @@ class BatchSimulator:
         # window opens, by anyone not already firing this tick.
         busy.update(id(attempt["attacker"]) for attempt in tag_attempts)
         tag_attempts.extend(retag_attempts(all_alive, second, movement_ctx, busy))
+        # MECH-27 and MECH-22: nobody leaves an enemy standing in its cone for long.
+        busy.update(id(attempt["attacker"]) for attempt in tag_attempts)
+        tag_attempts.extend(
+            field_of_view.trade_attempts(
+                all_alive, second, movement_ctx, _get_los_targets, busy
+            )
+        )
 
         if batch_resupply_requestors:
             # EventLog candidate: the legacy ``_batch_emit`` lambda
@@ -2017,7 +2032,11 @@ class BatchSimulator:
                 if not (h_cd == 0 or (second - h.last_shot_time) >= h_cd):
                     continue
                 holder_cell = (h.cell_row, h.cell_col)
-                if any(movement_ctx.can_see(holder_cell, tc) for tc in check_cells):
+                if any(
+                    movement_ctx.can_see(holder_cell, tc)
+                    and field_of_view.in_cone(h, tc, movement_ctx)
+                    for tc in check_cells
+                ):
                     attempts.append(
                         {"attacker": h, "defender": mover, "overwatch": True}
                     )

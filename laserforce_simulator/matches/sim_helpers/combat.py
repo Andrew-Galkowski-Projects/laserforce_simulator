@@ -16,7 +16,14 @@ from typing import TYPE_CHECKING, Any, Literal, Sequence
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, engagement, resupply_visit, skill, support_survival
+from . import (
+    base_run,
+    engagement,
+    field_of_view,
+    resupply_visit,
+    skill,
+    support_survival,
+)
 from .downed_option import choose_resupply_trail, plan_is_live
 from .follow_rule import may_tag, round_map, start_trail
 from .map_context import _NEUTRAL_BASE_TYPES, comms_reach
@@ -192,6 +199,15 @@ def _get_los_targets(
                 result.append(p)
 
     return result
+
+
+def _spotted_targets(
+    actor: Any, candidates: list, movement_ctx: "MapContext | None"
+) -> list:
+    """MECH-27: the enemies in line of sight that *actor* has noticed."""
+    return field_of_view.spotted_only(
+        actor, _get_los_targets(actor, candidates, movement_ctx), movement_ctx
+    )
 
 
 def _get_base_interaction(player, movement_ctx: "MapContext | None") -> int | None:
@@ -531,7 +547,7 @@ def plan_action(
         target = _shoot_back_target(player, lockers, second)
         if target is None:
             target = choose_tag_target(
-                player, all_alive, second, movement_ctx, los_filter=_get_los_targets
+                player, all_alive, second, movement_ctx, los_filter=_spotted_targets
             )
         if target is None:
             early = _early_shot_target(player, all_alive, second, movement_ctx)
@@ -546,7 +562,7 @@ def plan_action(
                     all_alive,
                     second,
                     movement_ctx,
-                    los_filter=_get_los_targets,
+                    los_filter=_spotted_targets,
                 )
                 if second_target:
                     plans.append(
@@ -578,7 +594,7 @@ def plan_action(
                 and p.is_taggable_at(second)
                 and may_tag(player, p, second)  # MECH-10 Follow rule
             ]
-            targets = _get_los_targets(player, candidates, movement_ctx)
+            targets = _spotted_targets(player, candidates, movement_ctx)
             if targets:
                 plans.append(
                     {
@@ -676,7 +692,7 @@ def _early_shot_target(
         and p.is_taggable_at(second + engagement.EARLY_SHOT_TICKS)
         and may_tag(player, p, second)
     ]
-    waiting = _get_los_targets(player, waiting, movement_ctx)
+    waiting = _spotted_targets(player, waiting, movement_ctx)
     if not waiting:
         return None
     target = min(waiting, key=lambda p: (p.last_downed_time, p.tag_id_key))
@@ -797,7 +813,7 @@ def _idle_trade(
     if cooldown > 0 and (second - player.last_shot_time) < cooldown:
         return []
     target = choose_tag_target(
-        player, all_alive, second, movement_ctx, los_filter=_get_los_targets
+        player, all_alive, second, movement_ctx, los_filter=_spotted_targets
     )
     if target is None or random.random() >= support_survival.IDLE_TRADE_RATE:
         return []

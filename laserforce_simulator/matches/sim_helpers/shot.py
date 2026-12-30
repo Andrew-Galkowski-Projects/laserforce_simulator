@@ -40,7 +40,7 @@ from .mechanics import cooldown_ticks, same_target_barred
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
 from .skill import skill_edge
-from . import engagement
+from . import engagement, field_of_view
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -131,13 +131,16 @@ _cooldown_ticks = cooldown_ticks
 # ---------------------------------------------------------------------------
 
 
-def _maybe_schedule_reaction(attacker, defender, tick: int, ctx: RoundContext) -> None:
+def _maybe_schedule_reaction(
+    attacker, defender, tick: int, ctx: RoundContext, share: float = 1.0
+) -> None:
     """Phase 9. Defender rolls player_awareness; on success, react.
 
     Eligibility (matches the pre-refactor immediate-tag reaction block):
     defender alive, attacker alive, defender active, defender has shots
     (or is Ammo). Roll is ``defender.player_awareness >=
-    random.randint(0, 100)``.
+    random.randint(0, 100)``. MECH-27: *share* of that awareness counts, below 1 for
+    an attacker the defender had not spotted.
 
     If the cooldown rounds to 0 ticks, dispatch immediately via a
     recursive ``resolve_shot`` call with ``kind=SHOT_KIND_REACTION``.
@@ -151,7 +154,7 @@ def _maybe_schedule_reaction(attacker, defender, tick: int, ctx: RoundContext) -
         return
     if defender.final_shots <= 0 and defender.role != "ammo":
         return
-    if defender.player_awareness < random.randint(0, 100):
+    if defender.player_awareness * share < random.randint(0, 100):
         return
     cd_ticks = _cooldown_ticks(defender, tick)
     if cd_ticks == 0:
@@ -326,6 +329,12 @@ def resolve_shot(
 
     downed = False
     eliminated = False
+    # MECH-27: read before the Hit turns the defender round.
+    share = field_of_view.reaction_share(defender, attacker, hit, ctx.movement_ctx)
+    if ctx.movement_ctx is not None:
+        field_of_view.face(attacker, defender, tick)
+        if hit:
+            field_of_view.face(defender, attacker, tick)
 
     if hit:
         # ── Phase 7. Hit cascade ─────────────────────────────────────
@@ -342,6 +351,7 @@ def resolve_shot(
         attacker.counters.points_scored += 100
         attacker.last_tagged_id = defender.tag_id
         defender.last_hit_by = attacker.tag_id
+        defender.last_hit_time = tick
         defender.counters.times_tagged += 1
         note_tag(defender, tick)  # MECH-25: the Tag streak, before the Down
         defender.counters.points_scored -= 20
@@ -399,7 +409,7 @@ def resolve_shot(
     #            blocks did not provoke victim reactions). INITIAL and
     #            OVERWATCH both invite a reaction. ──
     if kind in (SHOT_KIND_INITIAL, SHOT_KIND_OVERWATCH):
-        _maybe_schedule_reaction(attacker, defender, tick, ctx)
+        _maybe_schedule_reaction(attacker, defender, tick, ctx, share)
 
     # ── Phase 10. Schedule follow-up (only on a non-downing hit; never
     #             after a REACTION; chain capped at _MAX_CHAIN_DEPTH). ──

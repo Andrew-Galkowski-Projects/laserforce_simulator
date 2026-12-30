@@ -22,6 +22,7 @@ from __future__ import annotations
 import random
 from typing import Any, Collection
 
+from . import field_of_view
 from .follow_rule import may_tag
 from .mechanics import cooldown_ticks, medic_passed_over, same_target_barred
 from .time_constants import RESPAWN_TICKS, TICK_SECONDS
@@ -102,6 +103,7 @@ def retag_attempts(
                 if player.retag_rolls.get(enemy.tag_id_key) != enemy.last_downed_time
                 and _open_to(player, enemy, tick)
                 and movement_ctx.can_see(here, (enemy.cell_row, enemy.cell_col))
+                and field_of_view.has_spotted(player, enemy, movement_ctx)
             ),
             None,
         )

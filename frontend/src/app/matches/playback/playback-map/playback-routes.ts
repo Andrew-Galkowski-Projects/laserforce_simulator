@@ -24,6 +24,8 @@ export interface PlayerPath {
   at: (tick: number) => Point;
   /** Which way they face at a tick, as a canvas angle; `null` when it was not recorded. */
   heading: ((tick: number) => number) | null;
+  /** Whether the marker carries a small arrowhead for its heading; the others have a sight cone. */
+  pointer: boolean;
   /** The ticks at which the marker jumps: the trail draws nothing across them. */
   jumps: readonly number[];
 }
@@ -35,15 +37,43 @@ export function playerPath(player: PlaybackMapPlayer, zone: number): PlayerPath 
     return {
       at: (tick) => trackPositionAt(track, tick),
       heading: (tick) => trackHeadingAt(track, tick),
+      pointer: true,
       jumps: trackJumps(track),
     };
   }
+  const { headings } = player;
   const keyframes = routeKeyframes(player);
   return {
     at: (tick) => cellToPixel(...positionAt(keyframes, tick / TICKS_PER_SECOND), zone),
-    heading: null,
+    heading: headings?.length ? (tick) => routeHeadingAt(headings, tick) : null,
+    pointer: false,
     jumps: [],
   };
+}
+
+/** How many ticks a drawn turn takes, so a cone swings instead of snapping. */
+const TURN_TICKS = 0.6;
+
+/**
+ * The way a simulated player faces at `tick`, as a canvas angle in radians: its last turn, the
+ * short way round from the one before.
+ */
+export function routeHeadingAt(headings: readonly [number, number][], tick: number): number {
+  let lo = 0;
+  let hi = headings.length;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (headings[mid][0] <= tick) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  const [at, to] = headings[lo];
+  const from = lo > 0 ? headings[lo - 1][1] : to;
+  const turn = ((((to - from) % 360) + 540) % 360) - 180;
+  const done = Math.min(1, Math.max(0, (tick - at) / TURN_TICKS));
+  return ((from + turn * done) * Math.PI) / 180;
 }
 
 /** `[seconds, row, col]`: a cell the player stands on at that time. */

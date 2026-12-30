@@ -163,6 +163,17 @@ class MapContext:
             cells.append((int(r), int(c)))
         return sorted(cells)
 
+    def open_side(self, cell: tuple[int, int]) -> int:
+        """MECH-27: the direction *cell* sees the most floor in, in whole degrees (0 is
+        right, 90 is down). Kept per cell."""
+        sides = self.__dict__.setdefault("_open_sides", {})
+        if cell not in sides:
+            seen = self.cells_visible_from(cell)
+            down = sum(r - cell[0] for r, _ in seen)
+            right = sum(c - cell[1] for _, c in seen)
+            sides[cell] = round(math.degrees(math.atan2(down, right))) % 360
+        return sides[cell]
+
     def elevation_at(self, r: int, c: int) -> float:
         """Return the elevation of cell (r, c), defaulting to 0.0.
 

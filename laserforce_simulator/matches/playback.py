@@ -17,6 +17,7 @@ from django.db.models import QuerySet
 
 from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
 from .playback_tracks import track_map
+from .sim_helpers import field_of_view
 from .sim_helpers.role_constants import MAX_LIVES, MAX_SHOTS, SPECIAL_COST
 from .sim_helpers.time_constants import (
     NOT_TARGETABLE_TICKS,
@@ -98,6 +99,7 @@ def build_playback_map(game_round: GameRound) -> dict | None:
 
     states = _map_states(game_round)
     scout_nums = _scout_numbers(states)
+    headings = game_round.headings_json or {}
     players = []
     for ps in states:
         moves = moves_by_player.get(ps.player_id, [])
@@ -111,14 +113,17 @@ def build_playback_map(game_round: GameRound) -> dict | None:
             # No cell position recorded — defensive; skip on a map round.
             continue
         out_moves = [[ts, polyline] for ts, _start, polyline in moves]
-        players.append(
-            {**_map_player(ps, scout_nums), "spawn": spawn, "moves": out_moves}
-        )
+        player = {**_map_player(ps, scout_nums), "spawn": spawn, "moves": out_moves}
+        turns = headings.get(str(ps.player_id))
+        if turns:
+            player["headings"] = turns
+        players.append(player)
 
     return {
         "zone_size": zone_size,
         "arena_map": {"id": arena_map.pk, "name": arena_map.name},
         "players": players,
+        "cone_degrees": field_of_view.CONE_DEGREES,
     }
 
 
