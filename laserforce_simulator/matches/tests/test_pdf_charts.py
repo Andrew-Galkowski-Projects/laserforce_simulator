@@ -9,11 +9,13 @@ imported.
 
 from __future__ import annotations
 
+import io
 import struct
 import unittest
 from importlib.metadata import version
 from pathlib import Path
 
+from PIL import Image as PILImage
 from reportlab.platypus import Image
 
 from laserforce_simulator.testing import run_project_python
@@ -150,6 +152,16 @@ class TestRenderChartPng(unittest.TestCase):
             with self.subTest(chart=chart.key):
                 png = render_chart_png(chart.key, start_only)
                 self.assertTrue(png.startswith(PNG_MAGIC))
+
+    def test_one_player_chart_is_small_and_lets_the_watermark_through(self) -> None:
+        """HX-03: the page behind the chart (its watermark) stays visible."""
+        for one_player, corner_alpha in ((True, 0), (False, 255)):
+            png = render_chart_png("sp", _populated_series(), one_player=one_player)
+            with PILImage.open(io.BytesIO(png)) as image:
+                alpha = image.convert("RGBA").getchannel("A")
+                self.assertEqual(alpha.getpixel((2, 2)), corner_alpha)
+        small = render_chart_png("sp", _populated_series(), dpi=100, one_player=True)
+        self.assertEqual(_png_pixel_size(small), (370, 220))
 
     def test_unknown_chart_key_raises_value_error(self) -> None:
         with self.assertRaises(ValueError):

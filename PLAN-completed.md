@@ -6777,6 +6777,9 @@ screen is **Playback** ("Replay" is the glossary's re-simulation term).
 
 Spec: #350 (tickets #351, #352)
 
+**Removed (2026-12-30)** at the owner's request: the page is gone, and a scoreboard row's arrow (HX-05)
+shows a player's score, shots, lives and SP instead.
+
 **[DONE] Shipped (2026-10-25).** Angular `/rounds/:id/charts` ("Charts"), linked from Round detail
 and the Event log: the four Shots / Lives / Points / SP charts, one stepped line per player, built
 client-side from the `/playback/` snapshots and `/timeline/`, with no backend change. One filter
@@ -8751,6 +8754,36 @@ Playback, and a Momentum page. The Simulator now saves whom each player tagged, 
 counts its Commander and Heavy Tags. No migration, and no change to how a Round plays out. Detail:
 `docs/agents/matches/round-views-and-analytics.md`.
 
+### STAT-03 · [DONE] Career stat additions
+
+**[DONE] Shipped (2026-12-29).** The career page (`/players/:id/stats`) has two more charts under
+the points trend: the MVP score as a rolling-10 mean, and Elo after each Round. Elo is worked out
+from Round results on every read, never stored: everyone starts at 1500, a Side is rated by the mean
+of its Players, and one Round moves a rating by at most 24. It replays every finished Round the
+Account may see, about 0.06 s for 5,000 Rounds. STAT-PROXY-01's MMR column can read the same
+`teams/elo.py`.
+
+add mvp and elo over time to career stats
+
+### HX-03 · [DONE] Export individual performance as PDF (extends HX-02)
+
+**[DONE] Shipped (2026-12-29).** Shipped as a server-built PDF at `GET
+/api/rounds/<id>/players/<player_id>/report/` (not the old HTML URL below), with an Export PDF
+button on the player page. It has the header, the stat line, four charts through `pdf_charts.py` and
+the player's events, movement left out. A player who was not in the Round is 404. The heatmap and
+the charts' vertical marks stay on the page only.
+
+`GET /matches/game-round/<id>/player/<pid>/export/` — a per-player, single-round PDF stat sheet:
+header (player name, role, team, round), the stat line, the personal event timeline, and the player's
+SP / shots / lives / points graphs rendered server-side via the **same** `pdf_charts.py` helper used by
+RV-05 (one rendering path, reused). "[Simulated]" watermark on simulator-generated rounds, matching
+RV-03 / RV-05.
+
+**Depends on:** HX-02 (the page + its data assembly) and the RV-05 shared chart helper. **Scope:**
+read-only/derived — no model change, no migration, no simulator change. **Acceptance:** the exported
+PDF contains the player's stat line, timeline, and graphs for the one round; an absent
+(round, player) pairing 404s; the watermark appears for simulated rounds.
+
 ---
 
 ## Phase 3.5 — LFstats realism (added 2026-10-21)
@@ -10220,6 +10253,17 @@ and Commanders, Heavies and Scouts hit too rarely.
 - **MVP:** Resupplies count in the accuracy part (`score_calculator.pack_accuracy`).
 - **Results and what is left:** `docs/lfstats-import.md`, **Better players do more**.
 
+### CAL-09 · [DONE] Medics and Heavies die out too early (owner, 2026-12-29)
+
+**[DONE] Shipped (2026-12-29).** The owner asked for it after CAL-08. Compared the event logs of 164
+Internationals 2026 games with the simulator: every Commander, Heavy and Scout now begins with an opening
+Resupply visit; a Tag needs sight when it lands (MECH-30); the Medic takes cover when an enemy can
+see it, stays in Defense when its Heavy is Downed, and is passed over while another Active enemy is in
+sight. Out by minute 10, on the same 128 games: Medic 67 -> 55% (real 47), Heavy 32 -> 25% (real 24).
+Tried and dropped, no clear effect: Heavies going back for Lives at half the cap, a Medic fleeing to a
+hidden cell, heavier Medic-back weights, other target priorities. Full tables:
+`docs/lfstats-import.md`. What is left: CAL-10.
+
 ### CAL-06 · [DONE] Support base captures toward the real rate (MECH-26 grill, 2026-11-15)
 
 **[DONE] Shipped (2026-12-29).** Shipped with CAL-08: every role but the Commander now sets out for
@@ -10232,6 +10276,49 @@ a game and Ammos 1.78, a third of them more than 60 s after any allied nuke and 
 the first. **Open for the grill:** what sends a support to a Base the rest of the time; the Ammo's
 within-10 s-of-a-nuke share (sim 33-43%, real 15%); the other roles' gap (Scout 0.7 against 1.81,
 Heavy 0.7 against 1.62). Depends on MECH-26.
+
+### MECH-30 · [DONE] A Tag needs sight when it lands (MECH-26 grill, 2026-11-15)
+
+**[DONE] Shipped (2026-12-29).** Shipped with CAL-09: on a map round a Tag whose target has left
+sight by the time it lands is dropped, and no Shot is spent. Every kind but Overwatch, which checks
+its own sight, and every role. It covered about 24% of Tags on the Medic and 20% on the Heavy.
+
+About 30% of Tags on the Medic land when the attacker no longer sees it, and in 21-25% of them no
+enemy sees the Medic at all at that moment (32 Test games, MECH-26's streak probe, in its `PLAN-completed.md` section).
+A Tag attempt is planned before the Advance and resolved after it with no fresh sight check
+(`_resolve_tag_attempts` calls `resolve_shot` directly). **Open for the grill:** whether the Tag is
+dropped, re-targeted or still fired as a miss when sight is lost; which other roles it hits; the
+effect on the Medic's Tag rate (13.2 a round, real 9.9) and on CAL-05.
+
+### CAL-05 · [DONE] The Medic is tagged at twice the real rate in the opening (owner, 2026-11-11)
+
+**[DONE] Shipped (2026-12-29).** Shipped as part of CAL-09: the Medic's Tag rate in the first six
+minutes fell from 1.9 to about 1.5 per alive minute (real 1.1), and Medics out by minute 10 from 67%
+to 55% (real 47%). The rest is with CAL-10.
+
+From CAL-04 (its section in `PLAN-completed.md` holds the numbers). The Medic loses ~12 of its 20 lives by minute 5
+(Tag rate 1.9-2.07 per alive minute, real 1.05), and no CAL-04 lever moved it; M s9 ~41 against
+real 62. 42% of Medic Downs land in the Reset window. Re-measure after MECH-23 first; then
+**open for the grill:** the Downed option for supports (leave the attacker's sight), whether the
+Medic's Defense cells are in enemy sight lines at the opening, and nukes (20% of sim Medic losses
+against 38% real). MECH-26's grill (2026-11-15): sim Tag streaks run 2.4x real (1.42 per Medic-round
+against 0.59), driven by the Medic's Tag rate; at a Tag the Medic is mostly mid-Resupply in the open
+(seen at 79% of its Tags against 7% of random ticks). Do MECH-30 first. MECH-26's prototype 4b:
+Medics that did not start a base run before minute 9 have s9 42.9% (those that did 52.8%; the
+null 53.9%); one suspect is a lone Ammo run leaving the Medic.
+
+### CAL-10 · [DONE] A lone Commander survives too long (CAL-09, 2026-12-29)
+
+**[DONE] Shipped (2026-12-29).** With two enemies left or fewer, the other team's Commander, Heavy
+and Scouts share sightings and go looking (`sim_helpers/hunt.py`). On the same 128 games, team wipes
+40 -> 62% (real 67) and Commanders eliminated 21 -> 35% (real 38). Full tables:
+`docs/lfstats-import.md`. What is left: CAL-11.
+
+After CAL-09 the early eliminations are near the real rate, but 75% of Medics are still out by the end
+(real 65%) and only 40% of Rounds end in a team wipe (real 67%). A Commander left alone lives about two
+minutes against a real 41 seconds, and is tagged 44 times a Round against 57. The Medic is still tagged about 1.5
+times a minute in the first six minutes against 1.1. **Open for the grill:** how a
+team hunts the last player, and why Commanders are tagged so little.
 
 ---
 
@@ -11061,6 +11148,44 @@ of a trade get the rule, so the one who steps out is shot as it shoots. Measure 
 counter: ticks from mutual sight to the first Shot (today several), tags and times tagged per role,
 and the shot cadence against the TDF bins; keep the MECH-17 Still / squares numbers.
 
+### MECH-09 · [DONE] Reset re-tag action/goal
+
+**[DONE] Shipped (2026-12-29).** A Re-tag (`sim_helpers/retag.py`): a player who saw an enemy go
+Down keeps the remembered cell in sight, or walks to one that sees it, and shoots as the Reset
+window opens. The Same-target rule is now the arena's: it also opens when someone else hits the
+target, and it stops Follow-up, Overwatch and Reaction Shots too (6 of 17,790 real Reset Tags break
+it; the sim broke it 16 times a round). 96 Test games before / after, real in brackets: Downs
+answered by a Reset Tag 21% / 27% (30%); Downs with 0, 1, 2 and 3 resets in a row 82, 13, 3 and 1% /
+75, 18, 5 and 1% (73, 20, 5 and 1%); Reset Tags by the player who made the Down 43% / 33% (20%).
+Downs per player and the size of wins did not move beyond luck, so the missing Commander Downs are
+not here.
+
+Measured again with CAL-09 the same day (48 Test games): 22% of Downs are answered by a Reset Tag, and
+14% with `retag.RETAG` off. MECH-30 took the rest: with `shot.SIGHT_WHEN_IT_LANDS` off it is 29%, so
+about a quarter of the Reset Tags had landed on a player already out of sight. The gap to the real 30%
+is open again.
+
+For reset handling, lean on the existing LOS infrastructure (MAP-03) and the per-tick candidate
+filters rather than the abstract zone check. Add an action/goal so a player actively **looks for a
+reset opportunity to re-tag a downed enemy** once it reactivates, using `SightLineConfig` for
+eligibility and the appropriate target filters. Pairs with MECH-08 (timing) and builds on the MECH-02
+`last_tagged_id` reset-target machinery.
+
+**From LFS-02:** stubborn zone control. A player holding a spot keeps resetting the enemy there
+about 3 times before leaving, instead of moving on after one Down.
+
+**From the owner's CAL-02 review (2026-11-08):** "players nearly never get a reset then go and tag
+a downed player again if they know where they were." The rule to build: a player who Downed an
+enemy, or saw one Downed, and remembers the cell, keeps that cell in its sights (or moves to a cell
+that sees it) and tags the player again the tick it is Taggable (8 ticks after the Down), unless
+the Follow rule bars it (a Chaser cannot tag the player it chased) or the enemy has moved out of
+sight; MECH-02's `last_tagged_id` lock only stops a shot at a target that is not yet Taggable, so
+it does not stand in the way. The lives budget of CAL-02 (the arena's 3-hit roles take 26 and 20
+Downs a game against the sim's 13 and 13) says this is where the missing Downs are; measure on the
+CAL-02 counter (Downs given and taken per role, times tagged in the Reset window) and with
+`round_probe`. Pairs with MOVE-10, which makes the Downed player move away: the two together are
+the chase the arena's logs show (76% of a 1-hit player's three-tag Downs go unanswered).
+
 ---
 
 ---
@@ -11382,5 +11507,39 @@ a new lock.
     reason, not a missile miss.
 15. `seed_browser_check.py` looks for `lock_cancelled reason=dodge` instead of `missile_dodge`, and
     still guarantees a hit, a dodge and another cancel.
+
+---
+
+---
+
+## Phase 4 — Highlight Surfacing & Chart Overlays (added 2026-05-21, post-RV-02)
+
+### RV-04 · [DONE] Highlight overlay on the playback timeline + chart toggle
+
+**[DONE] Shipped (2026-12-29).** Every Highlight with a tick is a coloured pip above the Playback
+scrubber (`matches/playback/playback-highlights/`), with a colour key and the name of the Highlight
+being played (10 s, or 30 s for a scoring burst). Close pips stack in rows; clicking one moves the
+cursor there. The chart toggle below went with the Charts tab, removed on 2026-12-30.
+Frontend only: the timeline endpoint already sent the Highlights.
+
+Surface the RV-02 **Highlight** list (`GameRound.highlights_json`) in two more places beyond the
+Highlights tab:
+
+- **Playback timeline (SIM-05):** mark each Highlight at its tick on the playback scrubber / event
+  timeline (a coloured pip per `kind`, reusing the `OVERLAY_KIND_STYLE` palette extended for the
+  RV-02 kinds — `nuke_detonation`, `nuke_cancelled`, `medic_reset`, `first_elimination`,
+  `team_elimination`, `scoring_burst`). Clicking a pip jumps playback to that tick;
+  the currently-playing Highlight is indicated. No new backend — `highlights_json` is passed to the
+  page via `json_script` alongside `events_data`.
+- **Chart toggle:** an optional overlay on the four event-page charts (`chart-shots`, `chart-lives`,
+  `chart-points`, `chart-sp`) drawing one vertical line per Highlight, coloured by `kind`, label =
+  kind + player/team — using the **existing** RES-02 `_overlay_plugin` registration path (inline
+  `plugins:` array, `drawOverlays` mutating the closure-captured overlay list). A "Highlights" toggle
+  in the chart filter UI mirrors the existing elimination/special/nuke overlay toggles exactly.
+
+**Scope:** read-only/derived; no model change, no migration, no simulator change. Depends on RV-02
+(`highlights_json`). **Acceptance:** every Highlight in `highlights_json` appears as a timeline pip
+and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
+prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
 
 ---

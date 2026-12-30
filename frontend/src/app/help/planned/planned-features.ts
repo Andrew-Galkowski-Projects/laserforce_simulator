@@ -20,11 +20,6 @@ export const PLANNED: readonly PlannedGroup[] = [
     title: 'Next up',
     items: [
       {
-        plan: 'MECH-09',
-        title: 'Going after resets',
-        text: 'Players keep an eye on an enemy who was just downed and tag them again when they come back.',
-      },
-      {
         plan: 'MECH-19',
         title: 'Holding areas with a purpose',
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',
@@ -65,14 +60,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A coloured dot on every player shows what they are trying to do.',
       },
       {
-        plan: 'RV-04, RES-05',
-        title: 'Highlights and medic hits on the charts',
-        text: 'Mark the big moments on the Playback timeline and the Round charts.',
-      },
-      {
-        plan: 'HX-03',
-        title: 'PDF for one player in one Round',
-        text: 'Export the single-Round player page as a stat sheet.',
+        plan: 'RES-05',
+        title: 'Medic hits on the charts',
+        text: "Mark each hit on a Medic on a player's charts for a Round.",
       },
       {
         plan: 'PR-01, PR-02, PR-03',
@@ -80,9 +70,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'See win chances before a Match, compare two rosters, or change one thing about a Round and play it again.',
       },
       {
-        plan: 'STAT-03, STAT-PROXY-01',
-        title: 'Player ratings over time',
-        text: 'MVP and a skill rating across a career, with rank tiers.',
+        plan: 'STAT-PROXY-01',
+        title: 'Ranks for players',
+        text: 'A skill rating, a rank tier and a potential for every player in the League tables.',
       },
       {
         plan: 'SIM-04',
@@ -115,9 +105,14 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
       },
       {
-        plan: 'MECH-28, MECH-29, MECH-30',
-        title: 'Missiles, nukes and tags closer to real play',
-        text: 'Lock on more like real players do, flee a nuke only while downed, and need sight of the target when a tag lands.',
+        plan: 'MECH-28, MECH-29',
+        title: 'Missiles and nukes closer to real play',
+        text: 'Lock on more like real players do, and flee a nuke only while downed.',
+      },
+      {
+        plan: 'CAL-11',
+        title: 'Commanders under more fire',
+        text: 'Enemies go for the Commander as often as in real games.',
       },
       {
         plan: 'MECH-11, MECH-12',

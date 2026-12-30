@@ -38,7 +38,7 @@ A **Team** made by importing an **Actual game log** (`Team.is_imported`). It hol
 _Avoid_: listing it with the sandbox Teams, or reading its "Incomplete" roster as a broken Team.
 
 **Round report**:
-The single-**Round** PDF export at `GET /api/rounds/<id>/report/` (RV-03) — round summary, scoreboards, per-player table, and resource summary, generated server-side with ReportLab. A **Simulated round** is stamped with a "[Simulated]" watermark; charts are deliberately *not* in the first cut (deferred — see PLAN.md).
+The single-**Round** PDF export at `GET /api/rounds/<id>/report/` (RV-03) — round summary, scoreboards, per-player table, and resource summary, generated server-side with ReportLab. A **Simulated round** is stamped with a "[Simulated]" watermark; it ends with the shots, lives, points and SP charts (RV-05). One player's part of a Round has its own PDF, at `GET /api/rounds/<id>/players/<player_id>/report/` (HX-03).
 
 **Persistence fidelity**:
 The depth at which a **Simulated round** is written to the DB — one of three cumulative tiers, `scores` ⊂ `combat` ⊂ `full` (GEN-01). `scores` persists only the `GameRound` / `PlayerRoundState` rows (final scoreboard); `combat` adds the who-hit-who combat **GameEvent** log (tag / missile / resupply / down / elimination) plus `highlights_json`, but **not** movement; `full` adds the movement events + per-Advance `route` + `cell_occupancy_json` for **round-playback**. **A persistence tier, NOT a compute tier** (grilled 2026-06-25): because movement drives combat (LOS gates who can tag whom), the **Simulator** always runs the full per-tick loop to produce *any* scores — the tiers differ only in *what `flush_to_db` writes*, so the **same RNG seed reproduces the identical game at every tier**. Recorded on `GameRound.fidelity` (`CharField`, choices `scores`/`combat`/`full`, `default="full"` — legacy rows hold events + movement, so `full` is true for them, no backfill per [ADR-0004](docs/adr/0004-simulation-data-is-disposable.md)). Because `rng_seed` is persisted, a `scores`-tier round stays re-playable at a higher tier later by re-simulating its seed.
@@ -145,7 +145,7 @@ _Avoid_: "swap"; calling it a **Combo resupply** or a double (both supports Resu
 An action by any player signalling they need a **Resupply**, resolved at end of tick against eligible nearby support players. On a map round a Commander, Heavy or Scout makes one only on a **Resupply visit**.
 
 **Resupply visit**:
-A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Map rounds only.
+A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Each of them also makes an **opening visit** as the **Round** starts, before going out (CAL-09). Map rounds only.
 _Avoid_: calling one Resupply a visit; in `round_probe` a visit is measured from the Resupply events (a gap of 15 s or less), which is not the engine's visit.
 
 **Critical visit**:
@@ -249,6 +249,18 @@ _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* 
 **Re-sighting**:
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
 _Avoid_: calling its Shot a **Reaction shot** (no enemy Shot is needed) or an **Overwatch shot** (the player is not **Hold**ing)
+
+**Same-target rule**:
+The player who last hit someone cannot **Tag** them again in their **Reset window**, until that player hits anything else (an enemy, a **Base**, a teammate) or anyone else hits the target, a **Resupply** included. Once the target is Active again the rule is over. A Shot fired against the rule is spent and misses.
+_Avoid_: "lock" (a **Lock** is a missile's)
+
+**Re-tag**:
+Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
+_Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
+
+**Hunt**:
+What a team's Commander, Heavy and Scouts do once the other team has two players left or fewer: they share where they last saw them, go there, and sweep the arena when nobody has.
+_Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
 
 **Miss**:
 A fired **Shot** that does not connect.
@@ -462,6 +474,10 @@ _Avoid_: reading the path cache as a behaviour-neutral optimisation — it delib
 **MVP score**:
 A role-weighted per-player round score emphasising that role's primary contribution; display/ranking only, distinct from points.
 
+**Elo**:
+A **Player**'s rating from **Round** results, on the career page: 1500 to start, up after a won Round, down after a lost one, by more the less expected the result was. A Side's strength is the mean Elo of its Players, and all of them move by the same amount. Worked out from the Rounds each time it is read, never stored.
+_Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo only comes out of its results); reading it as individual play (that is the **MVP score**).
+
 **Player memory**:
 A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS and **Broadcasts**; replaces perfect knowledge for goal selection (but not for resupply resolution).
 
@@ -559,11 +575,11 @@ One of the nine named sets of event types that the **Event log** filters and col
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:
-A vertical marker on a **Round**'s event charts (shots, lives, points, **SP** over time), drawn at the **Tick** of one notable event and toggled on or off by kind. Three kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special.
-_Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list that may later become one more overlay kind); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
+A vertical marker on the over-time charts of one player's page for a **Round** (shots, lives, points and **SP**), drawn at the **Tick** of one notable event. Three kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special.
+_Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
 
 **Player track**:
-One player's **Round** as a single stacked chart: events, score, **Shots**, **Lives** and activity on one shared clock, with the time they were **Down** shaded. Opened from their **Round scoreboard** row.
+One player's **Round** as a single stacked chart: events, score, **Shots**, **Lives**, **SP** and activity on one shared clock, with the time they were **Down** shaded. Opened from their **Round scoreboard** row.
 _Avoid_: calling it the player's "timeline" (that is the list on the **Event log** screen).
 
 **Momentum**:

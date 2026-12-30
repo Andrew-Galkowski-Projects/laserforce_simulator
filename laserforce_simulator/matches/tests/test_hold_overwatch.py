@@ -34,6 +34,8 @@ no test DB, no real ArenaMap. Shot resolution is pinned with ``random.seed(42)``
 import random
 
 
+import pytest
+
 from matches.sim_helpers.combat import _ACTION_IDX, _CHOICES, plan_action
 from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.player_state import PlayerState
@@ -351,6 +353,7 @@ class TestOverwatchTriggerBasic:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestOverwatchThroughIntermediateCell:
     """The key guarantee (ADR-0009 decision 4).
 

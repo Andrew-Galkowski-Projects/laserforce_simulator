@@ -14,10 +14,13 @@ Paths are relative to the repo root.
 - Downed option: Stay hidden / Shuffle to cover / Make a trail, the tunable formula (MOVE-08), leaving a cell in view (`flee_cell`, MOVE-10) — `docs/agents/matches/sim-helpers.md#downed_optionpy`
 - the walking hide: `hide_cell` (out of remembered enemies' sight, lowest `los_rank`, within 15 ft), `holds_in_place` (MECH-23) — `docs/agents/matches/sim-helpers.md#hidingpy`
 - the Re-sighting: a Shot at a remembered enemy the tick it is back in sight (`sighting_attempts`, MECH-18) — `docs/agents/matches/sim-helpers.md#sightingpy`
+- the Re-tag: watching a Downed enemy's cell (`retag_goal`), the Shot in its Reset window (`retag_attempts`), the Same-target rule (`mechanics.same_target_barred`) (MECH-09) — `docs/agents/matches/sim-helpers.md#retagpy`
 - the Board flip: the Tag streak (`note_tag`), the flip cell, the safe crossing, the 120-tick stay, the endings (`end_flip`) (MECH-25); a streak may start a Base run instead (`base_run.streak_roll`) — `docs/agents/matches/sim-helpers.md#board_flippy`
 - the Base run by the supports: the nuke and Tag-streak triggers (`start_on_nuke_fire`, `streak_roll`), `run_order`, staging, legs, the stay or return, the pair and its Resupply draws (`tick_draws`), the endings (`end_base_run`) (MECH-26) — `docs/agents/matches/sim-helpers.md#base_runpy`
 - scored positioning-goal draw, held goals, the tunable formula (MOVE-06+07) — `docs/agents/matches/sim-helpers.md#goal_scoringpy`
 - Player Modes: Mode state, switching triggers, goal rules, the teamwork closeness term, the weight nudge (MECH-07) — `docs/agents/matches/sim-helpers.md#modespy`
+- Life loss in the opening (CAL-09): the opening Resupply visit (`support_survival.OPENING_DOUBLES`), the Medic taking cover (`combat._medic_takes_cover`) and being passed over (`mechanics.medic_passed_over`), sight when a Shot lands (`shot.SIGHT_WHEN_IT_LANDS`, MECH-30) — `docs/agents/matches/sim-helpers.md#resupply_visitpy`
+- the Hunt: going after an enemy team's last two players on shared sightings (`hunt_goal`, CAL-10) — `docs/agents/matches/sim-helpers.md#huntpy`
 - Pace: sprint or jog to the goal, the sprinter's missed sightings (SM5-08) — `docs/agents/matches/sim-helpers.md#pacepy`
 - shot resolver, Early shot (MECH-08), hit roll, follow-ups, reactions, Overwatch shot — `docs/agents/matches/sim-helpers.md#shotpy`
 - `PlayerState` fields, transient caches, uptime counters, baked stats — `docs/agents/matches/sim-helpers.md#player_statepy`

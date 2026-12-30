@@ -14,7 +14,7 @@ import { authInterceptor } from '../../auth/auth.interceptor';
 import { RoundDetail } from '../round-detail/round-detail';
 import { roundDetail } from '../testing/match-fixtures';
 import { playbackMap, roundPlayback } from '../testing/playback-fixtures';
-import { timeline, timelineEvent } from '../testing/timeline-fixtures';
+import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
 import { Playback } from './playback';
 import { PlaybackFeed } from './playback-feed/playback-feed';
 import { PlaybackMap } from './playback-map/playback-map';
@@ -84,6 +84,16 @@ describe('Playback (/rounds/:id/playback)', () => {
     it('ignores what is not a time', async () => {
       await open(timeline(), roundPlayback(), '?t=soon');
       expect(clock()).toBe('00:00 / 15:00');
+    });
+  });
+
+  describe('Highlights (RV-04)', () => {
+    it('jumps to a clicked Highlight', async () => {
+      await open(timeline({ highlights: [highlight({ tick: 240 })] }));
+      page().querySelector<HTMLButtonElement>('.pb-transport .ph-pip')?.click();
+      await harness.fixture.whenStable();
+      expect(text(page().querySelector('.pb-clock'))).toBe('02:00 / 15:00');
+      expect(page().querySelector('.ph-pip')?.getAttribute('aria-current')).toBe('true');
     });
   });
 
@@ -387,7 +397,7 @@ describe('Playback (/rounds/:id/playback)', () => {
       });
     });
 
-    it('keeps an empty marker slot for RV-04 directly above the scrubber', async () => {
+    it('keeps the Highlights directly above the scrubber', async () => {
       await open();
       const slot = page().querySelector('.pb-markers');
       expect(slot).not.toBeNull();
@@ -395,7 +405,7 @@ describe('Playback (/rounds/:id/playback)', () => {
       expect(slot?.nextElementSibling?.classList).toContain('pb-scrubber');
     });
 
-    it('exposes seek(tick) for RV-04, clamped to the Round', async () => {
+    it('exposes seek(tick), clamped to the Round', async () => {
       await open(events());
       screen().seek(100);
       await harness.fixture.whenStable();

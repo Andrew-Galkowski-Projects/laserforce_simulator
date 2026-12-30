@@ -193,7 +193,7 @@ class TestRowTwoHeavyDowned:
         "role, wanted",
         [
             ("commander", Mode.CONTROL),
-            ("medic", Mode.CONTROL),
+            ("medic", Mode.DEFENSE),  # CAL-09
             ("ammo", Mode.CONTROL),
         ],
     )
@@ -210,38 +210,38 @@ class TestRowTwoHeavyDowned:
         assert player.mode is Mode.ATTACK
 
     def test_the_reset_window_counts_as_downed(self) -> None:
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["red_heavy"] = _heavy_entry(55, status="reset_window")
         update_mode(player, 60)
         assert player.mode is Mode.CONTROL
 
     def test_an_active_heavy_does_not_trigger(self) -> None:
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["red_heavy"] = _heavy_entry(55, status="active")
         update_mode(player, 60)
         assert player.mode is Mode.DEFENSE
 
     def test_a_missing_status_counts_as_active(self) -> None:
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["red_heavy"] = _heavy_entry(55)
         update_mode(player, 60)
         assert player.mode is Mode.DEFENSE
 
     def test_an_unseen_downed_heavy_does_not_trigger(self) -> None:
         # The real Heavy may well be Downed: memory is all a player can read.
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         update_mode(player, 60)
         assert player.mode is Mode.DEFENSE
 
     def test_a_sighting_one_down_old_still_triggers(self) -> None:
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["red_heavy"] = _heavy_entry(184, status="downed")
         update_mode(player, 200)  # age 16 ticks, how long a Down lasts
         assert player.mode is Mode.CONTROL
 
     def test_an_older_sighting_stops_triggering(self) -> None:
         # Still fresh by the 120-tick Heavy limit, but that Down must be over.
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["red_heavy"] = _heavy_entry(183, status="downed")
         update_mode(player, 200)  # age 17
         assert player.mode is Mode.DEFENSE
@@ -250,13 +250,13 @@ class TestRowTwoHeavyDowned:
         assert modes.HEAVY_DOWN_WINDOW_TICKS == RESPAWN_TICKS == 16
 
     def test_the_enemy_heavy_does_not_trigger(self) -> None:
-        player = _player("medic", game_awareness=100)
+        player = _player("ammo", game_awareness=100)
         player.player_memory["blue_heavy"] = _heavy_entry(55, status="downed")
         update_mode(player, 60)
         assert player.mode is Mode.DEFENSE
 
     def test_a_blue_player_reads_the_blue_heavy(self) -> None:
-        player = _player("medic", team="blue", game_awareness=100)
+        player = _player("ammo", team="blue", game_awareness=100)
         player.player_memory["blue_heavy"] = _heavy_entry(55, status="downed")
         update_mode(player, 60)
         assert player.mode is Mode.CONTROL
@@ -1152,7 +1152,7 @@ def _choose(
     )
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestChooseGoalCellUsesModes:
     def test_positioning_comes_from_the_mode_rule(self) -> None:
         # CAL-02 D5: the Ammo-seeing cell (5, 5) outscores the Medic's (3, 2).
@@ -1355,6 +1355,7 @@ class TestDefenseResupplyGoal:
         assert [(p["type"], p["target"]) for p in plans] == [(plan_type, ally)]
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestTagActionGoal:
     def _scene(self) -> tuple[PlayerState, list, MapContext]:
         """A near Heavy and a far Medic, both remembered."""
@@ -1417,7 +1418,7 @@ class TestTagActionGoal:
         assert cmdr._committed_goal is not None and cmdr._committed_goal[1] is True
 
 
-@pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestHoldingThroughChooseGoalCell:
     def _at_goal(self) -> tuple[PlayerState, MapContext]:
         heavy = _placed("heavy", (1, 5))

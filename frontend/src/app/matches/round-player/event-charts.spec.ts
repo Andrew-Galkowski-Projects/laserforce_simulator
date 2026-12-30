@@ -1,13 +1,4 @@
-import {
-  buildEventCharts,
-  CHART_KEYS,
-  ChartPlayer,
-  ChartPoint,
-  defaultFilters,
-  OVERLAY_KINDS,
-  sideTotals,
-  visiblePlayers,
-} from './event-charts';
+import { buildEventCharts, CHART_KEYS, OVERLAY_KINDS } from './event-charts';
 import { playbackPlayer, playbackSnapshot, roundPlayback } from '../testing/playback-fixtures';
 import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
 
@@ -33,23 +24,6 @@ const nukeHighlight = highlight({
 });
 
 describe('buildEventCharts', () => {
-  it('lists the players in timeline order with their Side and role', () => {
-    const charts = buildEventCharts(timeline(), roundPlayback());
-    expect(charts.players.map((p) => [p.id, p.name, p.side, p.role])).toEqual([
-      [101, 'Ace', 'red', 'commander'],
-      [201, 'Bolt', 'blue', 'heavy'],
-      [102, 'Cleo', 'red', 'medic'],
-      [202, 'Dax', 'blue', 'ammo'],
-    ]);
-  });
-
-  it('lower-cases each role', () => {
-    const tl = timeline();
-    const players = tl.players.map((p) => (p.id === 102 ? { ...p, role: 'Medic' } : p));
-    const charts = buildEventCharts({ ...tl, players }, roundPlayback());
-    expect(charts.players.find((p) => p.id === 102)?.role).toBe('medic');
-  });
-
   it('orders the charts Shots, Lives, Points, SP', () => {
     expect(CHART_KEYS).toEqual(['shots', 'lives', 'points', 'sp']);
   });
@@ -105,7 +79,6 @@ describe('buildEventCharts', () => {
   it('gives a timeline player missing from playback an empty series, not a dropped one', () => {
     const p = roundPlayback({ players: [playbackPlayer(101)] });
     const charts = buildEventCharts(timeline(), p);
-    expect(charts.players.map((pl) => pl.id)).toEqual([101, 201, 102, 202]);
     for (const key of CHART_KEYS) {
       expect(charts.series[key].get(201)).toEqual([]);
     }
@@ -165,14 +138,6 @@ describe('buildEventCharts', () => {
       ]);
     });
 
-    it('skips a Nuke Highlight with no tick, and ignores the other Highlight kinds', () => {
-      const t = timeline({
-        events: [],
-        highlights: [{ ...nukeHighlight, tick: null }, highlight()],
-      });
-      expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([]);
-    });
-
     it('leaves a detonation under Specials on a round with no stored Highlights (pre-RV-02)', () => {
       const t = timeline({ events: [detonation], highlights: [] });
       expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([
@@ -192,90 +157,5 @@ describe('buildEventCharts', () => {
         45, 150, 200,
       ]);
     });
-  });
-});
-
-const PLAYERS: ChartPlayer[] = [
-  { id: 101, name: 'Ace', side: 'red', role: 'commander' },
-  { id: 201, name: 'Bolt', side: 'blue', role: 'heavy' },
-  { id: 102, name: 'Cleo', side: 'red', role: 'medic' },
-  { id: 202, name: 'Dax', side: 'blue', role: 'ammo' },
-];
-
-describe('defaultFilters', () => {
-  it('ticks every Side, role, player and overlay kind, with Side totals off', () => {
-    const f = defaultFilters(PLAYERS);
-    expect([...f.sides]).toEqual(['red', 'blue']);
-    expect([...f.roles]).toEqual(['commander', 'heavy', 'scout', 'ammo', 'medic']);
-    expect([...f.players]).toEqual([101, 201, 102, 202]);
-    expect([...f.overlays]).toEqual(['elimination', 'special', 'nuke']);
-    expect(f.sideTotals).toBe(false);
-  });
-});
-
-describe('visiblePlayers', () => {
-  it('shows everyone under the default filters', () => {
-    expect([...visiblePlayers(PLAYERS, defaultFilters(PLAYERS))]).toEqual([101, 201, 102, 202]);
-  });
-
-  it('shows a player only when their Side, role and own box are all ticked', () => {
-    const f = defaultFilters(PLAYERS);
-    expect([...visiblePlayers(PLAYERS, { ...f, sides: new Set(['red']) })]).toEqual([101, 102]);
-    expect([...visiblePlayers(PLAYERS, { ...f, roles: new Set(['heavy', 'ammo']) })]).toEqual([
-      201, 202,
-    ]);
-    expect([...visiblePlayers(PLAYERS, { ...f, players: new Set([101, 201]) })]).toEqual([
-      101, 201,
-    ]);
-    expect([
-      ...visiblePlayers(PLAYERS, { ...f, sides: new Set(['red']), players: new Set([101, 201]) }),
-    ]).toEqual([101]);
-  });
-});
-
-describe('sideTotals', () => {
-  const pts = (...pairs: [number, number][]): ChartPoint[] =>
-    pairs.map(([sec, value]) => ({ sec, value }));
-  const series = new Map<number, ChartPoint[]>([
-    [101, pts([0, 30], [10, 29], [30, 28])],
-    [102, pts([0, 15], [20, 14])],
-    [201, pts([0, 20], [5, 18])],
-    [202, pts([0, 15])],
-  ]);
-  const all = new Set([101, 102, 201, 202]);
-
-  it('sums each Side over the union of its change times, carrying each value forward', () => {
-    expect(sideTotals(PLAYERS, series, all, 'sum')).toEqual({
-      red: pts([0, 45], [10, 44], [20, 43], [30, 42]),
-      blue: pts([0, 35], [5, 33]),
-    });
-  });
-
-  it('averages each Side for SP', () => {
-    expect(sideTotals(PLAYERS, series, all, 'avg')).toEqual({
-      red: pts([0, 22.5], [10, 22], [20, 21.5], [30, 21]),
-      blue: pts([0, 17.5], [5, 16.5]),
-    });
-  });
-
-  it('counts only the visible players', () => {
-    expect(sideTotals(PLAYERS, series, new Set([101, 201]), 'sum')).toEqual({
-      red: pts([0, 30], [10, 29], [30, 28]),
-      blue: pts([0, 20], [5, 18]),
-    });
-  });
-
-  it('gives a Side with no visible players no points', () => {
-    expect(sideTotals(PLAYERS, series, new Set([101]), 'avg').blue).toEqual([]);
-  });
-
-  it('adds a player who joins late only from their first point', () => {
-    const late = new Map<number, ChartPoint[]>([
-      [101, pts([0, 10])],
-      [102, pts([20, 4])],
-    ]);
-    expect(sideTotals(PLAYERS, late, new Set([101, 102]), 'sum').red).toEqual(
-      pts([0, 10], [20, 14]),
-    );
   });
 });

@@ -31,6 +31,8 @@ import unittest
 
 from matches.sim_helpers.role_constants import SPECIAL_COST
 from teams.career_stats import (
+    elo_trend,
+    mvp_trend,
     points_trend,
     rolling_mean,
     summarize,
@@ -331,6 +333,24 @@ class TestCareerStatsPure(unittest.TestCase):
         self.assertAlmostEqual(result[0][1], 100.0)
         # round 2 trend value is the cumulative mean of both → 150.0.
         self.assertAlmostEqual(result[1][1], 150.0)
+
+    # ----- STAT-03: the MVP and Elo trends ---------------------------------
+
+    def test_mvp_trend_is_the_rolling_mean_in_play_order(self) -> None:
+        rounds = [
+            {"date_played": 2, "game_round_id": 1, "mvp": 4.0},
+            {"date_played": 1, "game_round_id": 2, "mvp": 10.0},
+        ]
+        self.assertEqual(mvp_trend(rounds), [[1, 10.0], [2, 7.0]])
+        self.assertEqual(mvp_trend([]), [])
+
+    def test_elo_trend_keeps_the_last_elo_for_a_round_with_none(self) -> None:
+        rounds = [{"date_played": d, "game_round_id": d * 10} for d in (3, 1, 2)]
+        self.assertEqual(
+            elo_trend(rounds, {20: 1512.0}, 1500),
+            [[1, 1500.0], [2, 1512.0], [3, 1512.0]],
+        )
+        self.assertEqual(elo_trend([], {}, 1500), [])
 
     # ----- 15: defensive — no Django imports leaked into the pure module ---
 

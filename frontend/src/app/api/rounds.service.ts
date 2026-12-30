@@ -57,6 +57,14 @@ export class RoundsService {
     return this.api.getFile(`rounds/${id}/report/`);
   }
 
+  /**
+   * One player's stat sheet PDF for the Round (HX-03), raw like `report`, with the server's file
+   * name, `round-<id>-<player>.pdf`.
+   */
+  playerReport(id: number, playerId: number): Observable<DownloadedFile> {
+    return this.api.getFile(`rounds/${id}/players/${playerId}/report/`);
+  }
+
   /** The Round's event log in `(timestamp, id)` order, filtered and paged. */
   events(roundId: number, params?: GameEventListParams): Observable<Page<GameEvent>> {
     return this.api.list<GameEvent>(`rounds/${roundId}/events/`, params);

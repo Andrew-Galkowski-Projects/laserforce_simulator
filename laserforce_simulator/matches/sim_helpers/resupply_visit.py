@@ -88,8 +88,13 @@ def end_visit(player: Any, tick: float, reason: VisitEnd) -> None:
     """End *player*'s visit for *reason* and start both cooldowns, whatever the
     reason: no new visit before ``tick + VISIT_COOLDOWN_TICKS``, and no Critical
     visit (at ``VISIT_SEEK_SHARE``) before ``tick + CRITICAL_COOLDOWN_TICKS``
-    (CAL-04b). The reason changes nothing here; ``round_probe`` reads it."""
+    (CAL-04b). The reason changes nothing here; ``round_probe`` reads it. The
+    opening visit (CAL-09) starts no cooldown: a player shot up in the first
+    minute may come straight back."""
+    opening = player.visit is not None and player.visit.opening
     player.visit = None
+    if opening:
+        return
     player.visit_next_tick = int(tick) + support_survival.VISIT_COOLDOWN_TICKS
     player.critical_visit_next_tick = (
         int(tick) + support_survival.CRITICAL_COOLDOWN_TICKS
@@ -133,6 +138,8 @@ def _start(player: Any, tick: float) -> Optional[Visit]:
     """A new visit when lives or shots fall to ``visit_share`` of the cap outside
     the cooldown (``visit_next_tick``); a Critical visit, at ``VISIT_SEEK_SHARE``
     or less, needs only ``tick >= critical_visit_next_tick`` (CAL-04b). Else None."""
+    if tick == 0 and support_survival.OPENING_DOUBLES.get(player.role, 0) > 0:
+        return Visit(phase="go", started=0, opening=True)
     critical = is_critical(player)
     next_tick = player.critical_visit_next_tick if critical else player.visit_next_tick
     if tick < next_tick:
@@ -158,6 +165,10 @@ def satisfied(player: Any, visit: Visit) -> bool:
 def _over(player: Any, visit: Visit, tick: float) -> Optional[VisitEnd]:
     """The end rules, in order: ``satisfied`` (CAL-04b), ``timeout`` (``VISIT_TIMEOUT_TICKS`` since
     arrival), ``max`` (``VISIT_MAX_TICKS`` since the start); else None."""
+    if visit.opening:
+        if visit.doubles >= support_survival.OPENING_DOUBLES[player.role]:
+            return "satisfied"
+        return "max" if tick >= support_survival.OPENING_MAX_TICKS else None
     if satisfied(player, visit):
         return "satisfied"
     if (

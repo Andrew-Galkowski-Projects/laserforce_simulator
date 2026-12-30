@@ -264,6 +264,7 @@ class TestRouteNoise(unittest.TestCase):
         )
 
 
+@pytest.mark.usefixtures("no_hunt")
 class TestGoalSelectionDraws(unittest.TestCase):
     """``choose_goal_cell`` draws positioning goals, crowding spreads
     teammates, and a drawn goal is held until reached."""

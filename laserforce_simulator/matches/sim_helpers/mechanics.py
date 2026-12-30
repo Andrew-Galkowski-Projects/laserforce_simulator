@@ -45,6 +45,16 @@ def _aware_of_target(player, target) -> bool:
     return random.random() < ga / 100.0
 
 
+def same_target_barred(player: Any, target: Any, tick: float) -> bool:
+    """The Same-target rule (MECH-02, MECH-09): whether *player* may not Tag *target*
+    until it is Active again, being the last to hit it. It opens when *player* hits
+    anything else (an enemy, a Base, a teammate) or anyone else hits *target*, a
+    Resupply included. A *target* with no recorded hitter counts as hit by *player*."""
+    if player.last_tagged_id != target.tag_id_key or target.is_active_at(tick):
+        return False
+    return getattr(target, "last_hit_by", None) in (None, player.tag_id_key)
+
+
 def choose_tag_target(player, all_alive, second, movement_ctx=None, *, los_filter=None):
     """Return a random enemy target weighted by role, or None.
 
@@ -67,7 +77,7 @@ def choose_tag_target(player, all_alive, second, movement_ctx=None, *, los_filte
             or (
                 p.is_taggable_at(second)
                 and (
-                    player.last_tagged_id != p.tag_id_key
+                    not same_target_barred(player, p, second)
                     or not _aware_of_target(player, p)
                 )
             )
@@ -110,6 +120,23 @@ def _priority_targets(targets: list, second: float) -> list:
     if others_active:
         targets = [t for t in targets if t.role != "medic"]
     return targets
+
+
+def medic_passed_over(player: Any, enemies: list, target: Any, second: float) -> bool:
+    """CAL-09: whether *target*, a Medic, is left alone because *player* has another
+    Active enemy in sight (*enemies*, everyone it can see): the same priority as
+    ``_priority_targets``, for a shot aimed at one known enemy."""
+    return (
+        support_survival.TARGET_PRIORITY
+        and target.role == "medic"
+        and any(
+            e.role != "medic"
+            and e.team_color != player.team_color
+            and e.final_lives > 0
+            and e.is_active_at(second)
+            for e in enemies
+        )
+    )
 
 
 def choose_resupply_target(

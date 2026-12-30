@@ -13,6 +13,8 @@ from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
 from .follow_rule import chased_tag_ids
 from .goal_scoring import draw_goal, enemy_base_cells
+from .hunt import hunt_goal
+from .retag import retag_goal
 from .modes import (
     DEFENSE_RESUPPLY_SHARE,
     Mode,
@@ -762,6 +764,7 @@ def choose_goal_cell(
        (CAL-04c Join), then an Ammo away from its Medic goes back (rule 9).
     1c. A Commander with 3+ Shots and a Base left: ``modes.base_goal``, held until
        reached. It does not stop the Commander shooting.
+    1d. ``hunt.hunt_goal`` (CAL-10): the last two enemies are hunted.
     2. Action-driven movement: based on the action chosen last tick (intended_action):
        - tag_player / missile_player: a drawn cell that sees, in Attack, the nearest
          remembered enemy Medic or Ammo, then the nearest remembered enemy. With none
@@ -769,6 +772,8 @@ def choose_goal_cell(
        - resupply_ally: a drawn cell that sees the neediest ally (Medic: by lives; Ammo:
          by shots). In Defense, only when that ally is at or below 75% of the resource.
        - hide: move to the safest adjacent cell (lowest LOS count).
+    1b2. ``retag.retag_goal`` (MECH-09): keep a Downed enemy's remembered cell in
+       sight, to Tag it in the Reset window. Before 1c and the committed goal.
     3. Positioning (for only_move, capture_base, use_special, or fallback), by the
        player's Mode: ``modes.mode_goal``, written out in
        docs/agents/matches/sim-helpers.md.
@@ -937,6 +942,13 @@ def choose_goal_cell(
                     player._committed_goal = None
                     return (allied_medic.cell_row, allied_medic.cell_col)
 
+    # ── 1b2. MECH-09: watch a Downed enemy's cell, to Tag it in the Reset window.
+    if time_domain == "ticks":
+        watch = retag_goal(player, all_alive, movement_ctx, int(second))
+        if watch is not None:
+            player._committed_goal = None
+            return watch
+
     # ── MOVE-04: Goal commitment throttle (BatchSimulator only) ──────────────
     # Steps 2–4 below run a fresh goal-selection pass every tick by default;
     # under MOVE-04 / ADR-0010 the tick-domain (BatchSim) caller re-uses the
@@ -966,6 +978,11 @@ def choose_goal_cell(
         if base is not None:
             player._committed_goal = (base, False, HELD_GOAL_EXPIRY)
             return base
+        # ── 1d. CAL-10: the Hunt for an enemy team's last players.
+        prey = hunt_goal(player, all_alive, movement_ctx, second)
+        if prey is not None:
+            player._committed_goal = None
+            return prey
         committed = player._committed_goal
         if (
             committed is not None

@@ -171,7 +171,7 @@ src/
                           api-message.ts (apiMessage: an ApiError's message or a fallback),
                           line-chart.ts (app-line-chart over Chart.js, ADR-0045: clock or
                           count x-axis, `[xLabel]` names a count: League player's Seasons;
-                          Round charts + career trend),
+                          player page + career trend),
                           auth-card.scss (the signed-out card: login + register),
                           _alerts.scss (notice / error box mixins), _badges.scss (the
                           "You" badge mixin; tournament-state and league-state (ANG-06-14), the
@@ -190,7 +190,7 @@ src/
     players/              ANG-06-8, players.routes.ts (PLAYERS_ROUTES): /players (player-list:
                           server-sorted, -paged, URL state ?sort=&dir=&page=&per_page=),
                           /players/benchmarks (role-benchmarks), /players/:id/stats
-                          (player-career: totals, per-role benchmark tables, trend chart),
+                          (player-career: totals, per-role benchmark tables, points / MVP / Elo charts),
                           /players/head-to-head (player-head-to-head, ANG-06-9);
                           shared/: benchmark-filter.ts (the ?threshold=&display= form +
                           benchmarkParams), benchmark-format.ts, benchmark-page.scss;
@@ -241,15 +241,14 @@ src/
                           track; playback-routes.ts playerPath hides track or route));
                           from `rounds/:id/playback/` + the
                           timeline),
-                          /rounds/:id/charts (round-charts/: ANG-06g, event-charts.ts
-                          (pure data + OVERLAY_KINDS), chart-colors.ts, the RoundCharts page;
-                          the chart itself is shared/line-chart.ts), /rounds/:id/momentum
+                          /rounds/:id/momentum
                           (round-momentum/: HX-05, momentum.ts, pure: the Momentum line, the
                           team scores and the Nuke / Elimination marks), /rounds/:id/missile-log
                           (missile-log/: ANG-06-10), /rounds/:id/heatmap (round-heatmap/:
                           ANG-06-10, heatmap-filter.ts filteredOccupancy),
                           /rounds/:id/players/:playerId (round-player/: HX-02, one player in
-                          one Round; player-timeline.ts, pure: their part of the Event log),
+                          one Round; player-timeline.ts, pure: their part of the Event log; event-charts.ts, pure:
+                          their charts' data + OVERLAY_KINDS; Export PDF, HX-03),
                           HX-05, opened from a Round scoreboard row: breakdowns/ (the MVP and
                           Hit dialogs; hit-breakdown.ts, pure) and player-track/
                           (app-player-track, one stacked chart; track-data.ts, pure),

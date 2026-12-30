@@ -17,10 +17,11 @@ from django.test import TestCase
 
 from conftest import get_shared_manager
 from matches.models import GameEvent, GameRound, Match, PlayerRoundState
+from matches.playback import LogFacts
 from matches.simulation import BatchSimulator
 from matches.tests.conftest import make_team_with_slots
 from matches.tests.test_batch_tasks import _make_minimal_arena_map
-from teams.models import Player, Team
+from teams.models import ROLE_CHOICES, Player, Team
 
 User = get_user_model()
 
@@ -987,3 +988,85 @@ class TestRoundPlaybackPayload(_ServicesTestCase):
         # The fixture must exercise both branches so the asserts have bite.
         self.assertGreater(sp_seen, 0)
         self.assertGreater(targeted, 0)
+
+
+# ---------------------------------------------------------------------------
+# HX-03 round player report
+# ---------------------------------------------------------------------------
+
+
+class TestRoundPlayerReportData(_ServicesTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.round = _saved_round(self.red, self.blue)
+        with patch.object(BatchSimulator, "ROUND_TICKS", _FAST_TICKS):
+            BatchSimulator().ensure_fidelity(self.round, "full")
+        self.round.events.all().delete()
+        self.ace = self.round.player_states.filter(team_color="red").first()
+        self.foe = self.round.player_states.filter(team_color="blue").first()
+        self.mate = self.round.player_states.filter(team_color="red").last()
+
+    def _event(self, tick: int, actor, target=None, **fields) -> None:
+        GameEvent.objects.create(
+            game_round=self.round,
+            timestamp=tick,
+            actor=actor.player,
+            target=target.player if target else None,
+            **{"event_type": "tag", "description": f"at {tick}", **fields},
+        )
+
+    def _data(self) -> dict:
+        from matches.services import build_round_player_report_data
+
+        return build_round_player_report_data(self.ace)
+
+    def test_events_are_those_the_player_was_part_of(self) -> None:
+        nuke = {"targets": [{"pid": self.ace.player_id}]}
+        self._event(10, self.ace, self.foe, points_awarded=100)
+        self._event(20, self.foe, self.ace, points_awarded=100)
+        self._event(30, self.foe, event_type="special", metadata=nuke)
+        self._event(40, self.foe, self.mate)
+        self._event(50, self.ace, event_type="movement")
+        self._event(0, self.ace, event_type="game_start")
+        self.assertEqual(
+            self._data()["events"],
+            [
+                {"time": "00:05", "type": "Tag", "text": "at 10", "points": 100},
+                {"time": "00:10", "type": "Tag", "text": "at 20", "points": 0},
+                {
+                    "time": "00:15",
+                    "type": "Special Activated",
+                    "text": "at 30",
+                    "points": 0,
+                },
+            ],
+        )
+
+    def test_an_event_type_without_a_label_is_still_readable(self) -> None:
+        self._event(10, self.ace, event_type="combo_resupply")
+        self.assertEqual(self._data()["events"][0]["type"], "Combo Resupply")
+
+    def test_header_and_stat_line(self) -> None:
+        data = self._data()
+        self.assertEqual(data["team_name"], self.red.name)
+        self.assertEqual(data["role_label"], dict(ROLE_CHOICES)[self.ace.role])
+        self.assertEqual(data["player"]["name"], self.ace.player.name)
+        self.assertEqual(data["player"]["points_scored"], self.ace.points_scored)
+        self.assertEqual(data["round_id"], self.round.pk)
+        self.assertFalse(_contains_model_instance(data))
+
+    def test_series_is_the_player_alone_and_holds_to_the_end(self) -> None:
+        self._event(10, self.ace, self.foe, metadata={"actor_points": 100})
+        series = self._data()["chart_series"]
+        pid = str(self.ace.player_id)
+        self.assertEqual([p["id"] for p in series["players"]], [self.ace.player_id])
+        self.assertEqual(series["points"], {pid: [(0.0, 0), (5.0, 100), (900.0, 100)]})
+        self.assertEqual(set(series["shots"]), {pid})
+
+    def test_a_log_without_counters_has_no_shots_or_lives(self) -> None:
+        with patch(
+            "matches.services.log_facts",
+            return_value=LogFacts(1800, has_counters=False),
+        ):
+            series = self._data()["chart_series"]
+        self.assertEqual(set(series), {"players", "points", "sp"})

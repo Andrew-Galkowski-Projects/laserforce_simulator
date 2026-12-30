@@ -11,6 +11,7 @@ import { RecordNotFound } from '../shared/record-not-found';
 import { loadRecord } from '../shared/route-record';
 import { RoundTabs } from '../shared/round-tabs/round-tabs';
 import { PlaybackFeed } from './playback-feed/playback-feed';
+import { PlaybackHighlights } from './playback-highlights/playback-highlights';
 import { PlaybackMap } from './playback-map/playback-map';
 import { PlaybackScoreboard } from './playback-scoreboard/playback-scoreboard';
 
@@ -35,6 +36,7 @@ const TICKS_PER_STEP = 0.2;
     MatSlider,
     MatSliderThumb,
     PlaybackFeed,
+    PlaybackHighlights,
     PlaybackMap,
     PlaybackScoreboard,
     RecordNotFound,
@@ -169,7 +171,7 @@ export class Playback {
     this.seek(tick);
   }
 
-  /** Moves the cursor to `tick`, clamped to the Round (RV-04's Highlight pips call this). */
+  /** Moves the cursor to `tick`, clamped to the Round (the Highlight pips call this). */
   seek(tick: number): void {
     this.cursor.set(Math.min(Math.max(tick, 0), this.duration()));
   }

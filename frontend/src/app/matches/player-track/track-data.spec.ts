@@ -26,17 +26,27 @@ function track(
 }
 
 describe('playerTrack', () => {
-  it('reads score, shots and lives at each change and each 10-second step', () => {
+  it('reads score, shots, lives and SP at each change and each 10-second step', () => {
     const { points, maxSec, hasCounters } = track([
-      { tick: 30, score: 100, shots: 29 },
-      { tick: 50, score: 80, shots: 29, lives: 14 },
+      { tick: 30, score: 100, shots: 29, sp: 1 },
+      { tick: 50, score: 80, shots: 29, lives: 14, sp: 5 },
     ]);
     expect(maxSec).toBe(50);
     expect(hasCounters).toBe(true);
     expect(points.map((p) => p.sec)).toEqual([0, 10, 15, 20, 25, 30, 40, 50]);
-    expect(points.find((p) => p.sec === 10)).toMatchObject({ score: 0, shots: 30, lives: 15 });
-    expect(points.find((p) => p.sec === 20)).toMatchObject({ score: 100, shots: 29, lives: 15 });
-    expect(points.at(-1)).toMatchObject({ score: 80, lives: 14 });
+    expect(points.find((p) => p.sec === 10)).toMatchObject({
+      score: 0,
+      shots: 30,
+      lives: 15,
+      sp: 0,
+    });
+    expect(points.find((p) => p.sec === 20)).toMatchObject({
+      score: 100,
+      shots: 29,
+      lives: 15,
+      sp: 1,
+    });
+    expect(points.at(-1)).toMatchObject({ score: 80, lives: 14, sp: 5 });
   });
 
   it('counts the shots fired in each 10 seconds, a shot on the boundary in the later one', () => {

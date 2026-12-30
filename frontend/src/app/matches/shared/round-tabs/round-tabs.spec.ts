@@ -32,7 +32,6 @@ describe('RoundTabs', () => {
       '/rounds/9',
       '/rounds/9/events',
       '/rounds/9/playback',
-      '/rounds/9/charts',
       '/rounds/9/momentum',
       '/rounds/9/missile-log',
       '/rounds/9/heatmap',
@@ -41,7 +40,7 @@ describe('RoundTabs', () => {
 
   it.each([
     ['/rounds/9', 'Scoreboard'],
-    ['/rounds/9/charts', 'Charts'],
+    ['/rounds/9/momentum', 'Momentum'],
     ['/rounds/9/playback?t=120', 'Playback'],
   ])('marks only the open view on %s', async (url, label) => {
     expect(active(await open(url))).toEqual([label]);

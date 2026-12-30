@@ -15,6 +15,65 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2026-12-30',
+    title: 'SP over time on the scoreboard',
+    text:
+      "The arrow on a scoreboard row now shows that player's SP over the Round, with their score, " +
+      'shots and lives. It replaces the Charts tab, which put every player on one chart.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'Teams hunt down the last players',
+    text:
+      'When a team is down to its last two players, the other team tells each other where they were ' +
+      'seen and goes looking for them. More games now end with a whole team out, about as often as ' +
+      'in real games.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'Medics and Heavies last longer',
+    text:
+      'Teams now resupply together at the start before they go out. Medics take cover when an enemy ' +
+      'can see them, and nobody is tagged by a player who can no longer see them. Fewer Medics ' +
+      'and Heavies are out in the first ten minutes, closer to real games.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'A PDF for one player in one Round',
+    text:
+      "Export PDF on a player's page for a Round saves a stat sheet: their stats, their charts " +
+      'and everything they were part of. Open a Round and click a callsign to get there.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'MVP and Elo over a career',
+    text:
+      "A player's career stats now chart their MVP score and their Elo, Round by Round. Elo starts " +
+      'at 1500, goes up with a win and down with a loss, and beating a stronger side counts for more.',
+    links: [{ label: 'Players', path: '/players' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'Highlights on the Playback timeline',
+    text:
+      'Coloured dots above the Playback slider mark the nukes, Medic resets, first elimination and ' +
+      'other big moments. Click one to jump to it.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-29',
+    title: 'Players go after resets',
+    text:
+      'Players watch the spot where an enemy went down and tag them again the moment they can be ' +
+      'reset. As in the arena, the player who last tagged someone cannot reset them until they ' +
+      'tag something else, or someone else tags that player.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
     date: '2026-12-29',
     title: 'Good players stand out more',
     text:
@@ -47,7 +106,7 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     date: '2026-12-28',
     title: 'Easier to get around',
     text:
-      'Every view of a Round is now a tab under its title, so Playback, Charts and the rest are ' +
+      'Every view of a Round is now a tab under its title, so Playback, Momentum and the rest are ' +
       'one click apart. A League or Tournament game links back to its League or Tournament. The top bar fits ' +
       'a phone screen, and a thin bar under it shows when a page is loading.',
     links: [{ label: 'Match History', path: '/matches' }],

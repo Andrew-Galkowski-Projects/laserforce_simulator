@@ -7,7 +7,6 @@ export const ROUND_TABS: readonly { label: string; path: readonly string[] }[] =
   { label: 'Scoreboard', path: [] },
   { label: 'Event log', path: ['events'] },
   { label: 'Playback', path: ['playback'] },
-  { label: 'Charts', path: ['charts'] },
   { label: 'Momentum', path: ['momentum'] },
   { label: 'Missile log', path: ['missile-log'] },
   { label: 'Heatmap', path: ['heatmap'] },

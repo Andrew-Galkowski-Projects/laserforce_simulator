@@ -152,21 +152,44 @@ def rolling_mean(values: list[float], window: int = 10) -> list[float]:
     return out
 
 
-def points_trend(rounds: Iterable[Mapping], window: int = 10) -> list[list]:
-    """Rolling-mean trend of ``points_scored`` over time.
+def rolling_trend(rounds: Iterable[Mapping], key: str, window: int = 10) -> list[list]:
+    """Rolling-mean trend of the round-dict value ``key`` over time.
 
-    Returns ``[[round_idx, mean_points], ...]`` with ``round_idx`` 1-based.
+    Returns ``[[round_idx, mean], ...]`` with ``round_idx`` 1-based.
     Rounds are sorted ascending by ``(date_played, game_round_id)``.
     Partial trailing window for rounds 1..window-1.
     Empty input ⇒ ``[]``.
 
     The output is a ``list[list]`` (not ``list[tuple]``) so it serialises
-    trivially via Django's ``json_script`` filter.
+    trivially as JSON.
     """
     ordered = sorted(rounds, key=lambda r: (r["date_played"], r["game_round_id"]))
-    if not ordered:
-        return []
-
-    point_values: list[float] = [float(r["points_scored"]) for r in ordered]
-    means = rolling_mean(point_values, window=window)
+    means = rolling_mean([float(r[key]) for r in ordered], window=window)
     return [[idx + 1, mean] for idx, mean in enumerate(means)]
+
+
+def points_trend(rounds: Iterable[Mapping], window: int = 10) -> list[list]:
+    """``rolling_trend`` of ``points_scored``."""
+    return rolling_trend(rounds, "points_scored", window)
+
+
+def mvp_trend(rounds: Iterable[Mapping], window: int = 10) -> list[list]:
+    """STAT-03: ``rolling_trend`` of the MVP score."""
+    return rolling_trend(rounds, "mvp", window)
+
+
+def elo_trend(
+    rounds: Iterable[Mapping], elo_by_round: Mapping[int, float], start: float
+) -> list[list]:
+    """STAT-03: ``[[round_idx, elo], ...]``, numbered as ``rolling_trend`` does.
+
+    A Round missing from ``elo_by_round`` (the Account cannot see it, or it is
+    unfinished) keeps the Elo before it, so the trends stay in step.
+    """
+    ordered = sorted(rounds, key=lambda r: (r["date_played"], r["game_round_id"]))
+    out: list[list] = []
+    elo = float(start)
+    for idx, r in enumerate(ordered):
+        elo = elo_by_round.get(r["game_round_id"], elo)
+        out.append([idx + 1, elo])
+    return out

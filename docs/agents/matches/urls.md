@@ -18,6 +18,7 @@ routes are in their apps' docs.
 /api/rounds/<id>/missile-log/        → ANG-01b RES-03 missile log ("gameround-missile-log")
 /api/rounds/<id>/heatmap/            → ANG-01b RES-04 heatmap data ("gameround-heatmap")
 /api/rounds/<id>/report/             → ANG-01b RV-03 round report PDF, raw ("gameround-report")
+/api/rounds/<id>/players/<player_id>/report/ → HX-03 one player's stat sheet PDF, raw ("gameround-player-report")
 /api/rounds/compare/?round_a=&round_b= → ANG-01b RV-01 comparison ("gameround-compare")
 /api/simulate-batch/                 → API-03 REST POST: enqueue simulate_batch_task (URL name "api_simulate_batch")
 /api/simulate-batch/save/<save_job_id>/ → ANG-01b save Job status (URL name "api_save_batch_status")

@@ -18,6 +18,8 @@ export interface TrackPoint {
   score: number;
   shots: number | null;
   lives: number | null;
+  /** The charge held: up with Tags, down when a Special is used. */
+  sp: number;
   /** Shots fired (Tags and misses) in the 10 seconds this moment falls in. */
   activity: number;
 }
@@ -80,9 +82,9 @@ function trackPoints(snapshots: readonly PlaybackSnapshot[], duration: number): 
   return [...ticks]
     .sort((a, b) => a - b)
     .map((tick) => {
-      const { score, shots, lives } = now(tick);
+      const { score, shots, lives, sp } = now(tick);
       const step = Math.min(Math.floor(tick / ACTIVITY_TICKS), lastStep);
-      return { sec: sec(tick), score, shots, lives, activity: steps[step] ?? 0 };
+      return { sec: sec(tick), score, shots, lives, sp, activity: steps[step] ?? 0 };
     });
 }
 

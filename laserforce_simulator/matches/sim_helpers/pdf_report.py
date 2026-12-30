@@ -1,4 +1,4 @@
-"""RV-03: pure, in-memory Round-report PDF builder.
+"""RV-03 / HX-03: pure, in-memory PDF builders for a Round and for one player.
 
 This module is the view <-> builder seam for the Round-report PDF export. It is
 deliberately PURE: no Django / ORM imports, no settings access, no file I/O
@@ -14,10 +14,11 @@ from __future__ import annotations
 
 import io
 from typing import Callable
+from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import (
     PageBreak,
@@ -193,6 +194,23 @@ def _chart_section(chart_series: dict) -> list:
     return flowables
 
 
+def _render_pdf(story: list, *, title: str, watermark: bool) -> bytes:
+    """Lay ``story`` out on letter pages, stamping each when ``watermark``."""
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        leftMargin=_SIDE_MARGIN,
+        rightMargin=_SIDE_MARGIN,
+        topMargin=_VERTICAL_MARGIN,
+        bottomMargin=_VERTICAL_MARGIN,
+        title=title,
+    )
+    on_page = _make_watermark_callback(should_watermark(watermark))
+    doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
+    return buffer.getvalue()
+
+
 def build_round_report(report_data: dict, *, watermark: bool) -> bytes:
     """Render a Round-report PDF entirely in memory.
 
@@ -205,17 +223,6 @@ def build_round_report(report_data: dict, *, watermark: bool) -> bytes:
 
     Returns non-empty ``bytes`` starting with the literal PDF magic ``b"%PDF"``.
     """
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=letter,
-        leftMargin=_SIDE_MARGIN,
-        rightMargin=_SIDE_MARGIN,
-        topMargin=_VERTICAL_MARGIN,
-        bottomMargin=_VERTICAL_MARGIN,
-        title=f"Round {report_data.get('round_id')} Report",
-    )
-
     styles = getSampleStyleSheet()
     story: list = []
 
@@ -275,7 +282,218 @@ def build_round_report(report_data: dict, *, watermark: bool) -> bytes:
     if chart_series is not None:
         story.extend(_chart_section(chart_series))
 
-    on_page = _make_watermark_callback(should_watermark(watermark))
-    doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
+    return _render_pdf(
+        story,
+        title=f"Round {report_data.get('round_id')} Report",
+        watermark=watermark,
+    )
 
-    return buffer.getvalue()
+
+# ---------------------------------------------------------------------------
+# HX-03: one player in one Round
+# ---------------------------------------------------------------------------
+
+_DASH = "\u2014"
+
+#: Timeline column widths; they add up to the content width.
+_TIMELINE_WIDTHS = [0.6 * inch, 1.35 * inch, 4.9 * inch, 0.65 * inch]
+
+
+def player_stat_groups(
+    player: dict, *, has_counters: bool
+) -> list[tuple[str, list[tuple[str, str]]]]:
+    """The stat line as the player page groups it (``statGroups`` in
+    ``frontend/src/app/matches/round-player/round-player.ts``).
+
+    ``player`` is a Round scoreboard row. Lives and shots are a dash when the
+    Round's log did not record them (``has_counters`` False).
+    """
+
+    def left(key: str) -> str:
+        return f"{player[key]:,}" if has_counters else _DASH
+
+    tagged = player["times_tagged"]
+    landed = f"{player['missiles_landed']:,}"
+    if player["starting_missiles"] > 0:
+        landed = f"{landed}/{player['starting_missiles']}"
+    return [
+        (
+            "Score",
+            [
+                ("Points", f"{player['points_scored']:,}"),
+                ("MVP", f"{player['mvp']:.2f}"),
+                ("Accuracy", f"{player['accuracy']}%"),
+                (
+                    "Hit Diff",
+                    f"{player['tags_made'] / tagged:.2f}" if tagged else _DASH,
+                ),
+            ],
+        ),
+        (
+            "Combat",
+            [
+                ("Tags made", f"{player['tags_made']:,}"),
+                ("Times tagged", f"{tagged:,}"),
+                ("Follow-up shots", f"{player['follow_up_shots']:,}"),
+                ("Reaction shots", f"{player['reaction_shots']:,}"),
+                ("Medic hits", f"{player['final_medic_hits']:,}"),
+                ("Missiles landed", landed),
+                ("Times missiled", f"{player['times_missiled']:,}"),
+            ],
+        ),
+        (
+            "Resources",
+            [
+                ("Lives left", left("final_lives")),
+                ("Shots left", left("final_shots")),
+                ("SP left", f"{player['final_special']:,}"),
+                ("Specials used", f"{player['specials_used']:,}"),
+                ("Resupplies given", f"{player['resupplies_given']:,}"),
+                ("Combo resupplies", f"{player['combo_resupply_count']:,}"),
+            ],
+        ),
+    ]
+
+
+def _stat_group_table(title: str, stats: list[tuple[str, str]]) -> Table:
+    """One stat group: its title, then a label row over a value row."""
+    columns = len(stats)
+    table = Table(
+        [
+            [title] + [""] * (columns - 1),
+            [label for label, _value in stats],
+            [value for _label, value in stats],
+        ],
+        colWidths=[_CONTENT_WIDTH / columns] * columns,
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("SPAN", (0, 0), (-1, 0)),
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#343a40")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, 1), 8),
+                ("TEXTCOLOR", (0, 1), (-1, 1), colors.HexColor("#495057")),
+                ("FONTNAME", (0, 2), (-1, 2), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 2), (-1, 2), 11),
+                ("ALIGN", (0, 1), (-1, -1), "CENTER"),
+                ("BOX", (0, 0), (-1, -1), 0.25, colors.grey),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, 1), 2),
+                ("BOTTOMPADDING", (0, 2), (-1, 2), 5),
+            ]
+        )
+    )
+    return table
+
+
+def _player_chart_grid(chart_series: dict) -> Table:
+    """The player's charts, two to a row, in ``CHARTS`` order."""
+    from . import pdf_charts  # lazy: see the module note above
+
+    half = _CONTENT_WIDTH / 2
+    cells = [
+        pdf_charts.chart_flowable(
+            pdf_charts.render_chart_png(
+                chart.key, chart_series, dpi=200, one_player=True
+            ),
+            width=half - 6,
+        )
+        for chart in pdf_charts.CHARTS
+        if chart.key in chart_series
+    ]
+    rows = [cells[i : i + 2] for i in range(0, len(cells), 2)]
+    grid = Table(rows, colWidths=[half, half])
+    grid.setStyle(
+        TableStyle(
+            [
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+            ]
+        )
+    )
+    return grid
+
+
+def _timeline_table(events: list[dict]) -> Table:
+    """The player's events, one row each; the header repeats on every page."""
+    text_style = ParagraphStyle("TimelineText", fontSize=8, leading=9.5)
+    rows: list[list] = [["Time", "Event", "What happened", "Points"]]
+    for event in events:
+        points = event["points"]
+        rows.append(
+            [
+                event["time"],
+                event["type"],
+                Paragraph(escape(event["text"]), text_style),
+                f"{points:+,}" if points else "",
+            ]
+        )
+    table = Table(rows, colWidths=_TIMELINE_WIDTHS, repeatRows=1)
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#343a40")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8),
+                ("ALIGN", (3, 0), (3, -1), "RIGHT"),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.25, colors.lightgrey),
+                ("TOPPADDING", (0, 0), (-1, -1), 2),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]
+        )
+    )
+    return table
+
+
+def build_round_player_report(report_data: dict, *, watermark: bool) -> bytes:
+    """HX-03: render one player's stat sheet for one Round, in memory.
+
+    PURE like :func:`build_round_report`, and watermarked the same way.
+    ``report_data`` comes from ``services.build_round_player_report_data``. The
+    header, stat line and charts share the first page; the event timeline
+    starts on the next.
+    """
+    player = report_data["player"]
+    styles = getSampleStyleSheet()
+    outcome = (
+        f"Eliminated at {player['eliminated_timestamp']}"
+        if player["is_eliminated"]
+        else "Survived"
+    )
+    side = player["team_color"].capitalize()
+    lines = [
+        f"{report_data['role_label']}, {report_data['team_name']} ({side}). {outcome}",
+        f"{report_data['red_team_name']} {report_data['red_points']:,} - "
+        f"{report_data['blue_points']:,} {report_data['blue_team_name']}",
+        f"{report_data['round_label']} (ID {report_data['round_id']}), "
+        f"{report_data['date_played']}",
+    ]
+    if report_data["map_name"] is not None:
+        lines.append(f"Map: {report_data['map_name']}")
+
+    story: list = [Paragraph(escape(player["name"]), styles["Title"])]
+    story += [Paragraph(escape(line), styles["Normal"]) for line in lines]
+    chart_series = report_data["chart_series"]
+    for title, stats in player_stat_groups(
+        player, has_counters="lives" in chart_series
+    ):
+        story += [Spacer(1, 0.12 * inch), _stat_group_table(title, stats)]
+    story += [Spacer(1, 0.15 * inch), _player_chart_grid(chart_series), PageBreak()]
+
+    events = report_data["events"]
+    story.append(Paragraph(f"Events ({len(events):,})", styles["Heading3"]))
+    if events:
+        story.append(_timeline_table(events))
+    else:
+        story.append(Paragraph("No events for this player", styles["Normal"]))
+
+    return _render_pdf(
+        story,
+        title=f"{player['name']} - Round {report_data['round_id']}",
+        watermark=watermark,
+    )

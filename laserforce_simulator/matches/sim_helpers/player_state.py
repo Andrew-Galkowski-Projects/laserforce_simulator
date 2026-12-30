@@ -83,6 +83,11 @@ class PlayerState:
     # highlight; no RNG, no mechanics effect.
     down_chain_count: int = 0
     last_tagged_id: Optional[str] = None
+    # MECH-09: the ``tag_id_key`` of the last player to Tag, missile or Resupply this
+    # one (``mechanics.same_target_barred``), and per enemy the Down a Re-tag was
+    # rolled for (``retag.retag_attempts``). Transient.
+    last_hit_by: Optional[str] = None
+    retag_rolls: dict[str, int] = field(default_factory=dict)
 
     # base bookkeeping
     neutral_base_destroyed: bool = False
@@ -243,6 +248,11 @@ class PlayerState:
     base_run: Optional["BaseRun"] = None
     # CAL-06: a Heavy or Scout that has set out for its Bases (``modes.base_goal``).
     base_trip: bool = False
+
+    # CAL-10, managed by ``hunt``: where a hunter is sweeping to, and the tick of the
+    # newest sighting whose cell it found empty.
+    hunt_cell: Optional[tuple[int, int]] = None
+    hunt_empty: float = -1
 
     # MECH-10 Follow rule state (transient — not persisted to DB), managed
     # by ``follow_rule``: this player's open Trail (``follow_rule.Trail`` or

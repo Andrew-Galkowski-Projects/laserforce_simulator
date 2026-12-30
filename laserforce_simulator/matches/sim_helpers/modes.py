@@ -41,10 +41,10 @@ MODE_CHECK_PERIOD_TICKS: int = 10
 LOW_RESOURCE_SHARE: float = 0.5
 _LOW_RESOURCE_ROLES: tuple[str, ...] = ("commander", "scout")
 #: Row 2: what each role wants when a recent sighting shows its own Heavy Downed.
+#: The Medic stays in Defense (CAL-09): in Control it walked into the enemy's view.
 _HEAVY_DOWNED_MODE: dict[str, Mode] = {
     "commander": Mode.CONTROL,
     "scout": Mode.ATTACK,
-    "medic": Mode.CONTROL,
     "ammo": Mode.CONTROL,
 }
 #: The memory statuses the Heavy trigger reads as Downed (spec decision 27).

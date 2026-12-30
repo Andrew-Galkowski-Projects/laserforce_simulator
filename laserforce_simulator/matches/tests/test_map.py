@@ -2763,7 +2763,9 @@ class TestMove01BaselineZeroPlayerMovesAcrossMap:
         blue_roster = list(team_blue.active_roster)
         ctx, _ = load_map_context(arena_map)
 
-        with patch.object(BatchSimulator, "ROUND_TICKS", 40):
+        # CAL-09: the Commander first takes its opening Resupply beside its supports
+        # (at most OPENING_MAX_TICKS), so the round runs on past that.
+        with patch.object(BatchSimulator, "ROUND_TICKS", 100):
             (
                 _result,
                 red_players,

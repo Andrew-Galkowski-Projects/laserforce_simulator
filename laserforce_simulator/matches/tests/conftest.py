@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from matches.sim_helpers import support_survival
+from matches.sim_helpers import hunt, support_survival
 from teams.models import Team, Player
 
 
@@ -18,6 +18,13 @@ def switches_off(monkeypatch: pytest.MonkeyPatch) -> None:
         "AMMO_HIDES_FREELY",
     ):
         monkeypatch.setattr(support_survival, name, False)
+
+
+@pytest.fixture
+def no_hunt(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CAL-10's Hunt off, for a test of another goal rule whose scene holds only one or
+    two enemies, which would start one. ``test_hunt.py`` measures the Hunt."""
+    monkeypatch.setattr(hunt, "HUNT_LEFT", 0)
 
 
 # RV-05: ReportLab writes every embedded RGB image as an XObject whose

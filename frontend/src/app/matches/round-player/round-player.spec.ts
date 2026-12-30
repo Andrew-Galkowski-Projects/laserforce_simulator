@@ -356,6 +356,50 @@ describe('Round player page (/rounds/:id/players/:playerId)', () => {
     });
   });
 
+  describe('Export PDF (HX-03)', () => {
+    const REPORT = `${BASE}/rounds/9/players/101/report/`;
+    const button = (): HTMLButtonElement =>
+      page().querySelector<HTMLButtonElement>('.rp-actions button')!;
+
+    it("saves the player's PDF, busy meanwhile", async () => {
+      const downloads: string[] = [];
+      vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        downloads.push(this.download);
+      });
+      vi.stubGlobal(
+        'URL',
+        Object.assign(class extends URL {}, {
+          createObjectURL: () => 'blob:player-report',
+          revokeObjectURL: () => undefined,
+        }),
+      );
+      await open();
+      button().click();
+      await harness.fixture.whenStable();
+      expect(spacedText(button())).toBe('Generating...');
+      expect(button().disabled).toBe(true);
+      http.expectOne(REPORT).flush(new Blob(['%PDF-1.4']), {
+        headers: { 'Content-Disposition': 'attachment; filename="round-9-ace.pdf"' },
+      });
+      await harness.fixture.whenStable();
+      expect(downloads).toEqual(['round-9-ace.pdf']);
+      expect(spacedText(button())).toBe('Export PDF');
+      expect(button().disabled).toBe(false);
+    });
+
+    it('says so when it fails, and can be tried again', async () => {
+      await open();
+      button().click();
+      await harness.fixture.whenStable();
+      http.expectOne(REPORT).flush(new Blob([]), { status: 500, statusText: 'Server Error' });
+      await harness.fixture.whenStable();
+      expect(text('[role="alert"]')).toContain('Could not generate the PDF.');
+      expect(button().disabled).toBe(false);
+    });
+  });
+
   it('follows the link to another player of the same Round', async () => {
     await open();
     await load(201, round(), timeline(), roundPlayback());

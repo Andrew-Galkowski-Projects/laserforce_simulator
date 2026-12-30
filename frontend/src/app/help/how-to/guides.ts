@@ -136,10 +136,11 @@ export const GUIDES: readonly Guide[] = [
     notes: [
       'Event log: everything that happened, in order, with filters.',
       'Playback: watch the Round on the map, with the live scoreboard.',
-      'Charts and Momentum: how lives, shots, points and control moved over time.',
+      "Scoreboard: the arrow on a row opens that player's score, shots, lives and SP over the Round.",
+      'Momentum: which team had the upper hand, and both scores over time.',
       'Missile log: every missile that landed.',
       'Heatmap: where players spent their time.',
-      'Click a callsign for that player alone, or Export PDF for a report.',
+      'Click a callsign for that player alone. Export PDF, there or on the Round, saves a report.',
     ],
     links: [
       { label: 'Match History', path: '/matches' },

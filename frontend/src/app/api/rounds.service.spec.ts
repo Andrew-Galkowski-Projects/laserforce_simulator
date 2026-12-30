@@ -229,6 +229,15 @@ describe('RoundsService', () => {
     expect(await result).toEqual({ blob: pdf, filename: 'round-21-Red-vs-Blue.pdf' });
   });
 
+  it("downloads one player's PDF for the Round with its server file name", async () => {
+    const result = firstValueFrom(rounds.playerReport(21, 101));
+    const pdf = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+    http.expectOne(`${BASE}/rounds/21/players/101/report/`).flush(pdf, {
+      headers: { 'Content-Disposition': 'attachment; filename="round-21-ace.pdf"' },
+    });
+    expect(await result).toEqual({ blob: pdf, filename: 'round-21-ace.pdf' });
+  });
+
   it("pages through a Round's events with filters", async () => {
     const result = firstValueFrom(
       rounds.events(21, {

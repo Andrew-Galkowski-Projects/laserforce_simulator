@@ -773,8 +773,11 @@ class TestMapLessRoundsAreUnchanged:
     # off, both seeds replay the old values (625319fbd594f91e and 7758f82de9017db4).
     # Re-pinned 2026-12-29 for CAL-08: HIT_BASE is 61 (was 49), a rolled Tag draws
     # a hesitation, and the missile weights moved, so every map-less round redraws
-    # (the values before were 4707c2f4a119fe5e and 665a76bba71012cf).
-    PINNED = {7: "684218e0901c0b39", 21: "fb5864d0a8d39f9b"}
+    # (the values before were 4707c2f4a119fe5e and 665a76bba71012cf). Re-pinned the
+    # same day for MECH-09: the Same-target rule stops Follow-up and Reaction Shots,
+    # counts a missile, and opens when someone else hits the target; with the old rule
+    # both seeds replay the old values (684218e0901c0b39 and fb5864d0a8d39f9b).
+    PINNED = {7: "ce9852ef51414f7c", 21: "7893160128dc2a9e"}
 
     @pytest.mark.parametrize("seed", sorted(PINNED))
     def test_a_seeded_round_replays_as_it_did(self, seed: int) -> None:

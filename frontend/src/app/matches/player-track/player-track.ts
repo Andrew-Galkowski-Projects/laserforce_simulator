@@ -44,6 +44,7 @@ const BANDS: readonly Band[] = [
   { key: 'score', label: 'Score', weight: 3 },
   { key: 'shots', label: 'Shots', weight: 2 },
   { key: 'lives', label: 'Lives', weight: 2 },
+  { key: 'sp', label: 'SP', weight: 2 },
   { key: 'activity', label: 'Activity', weight: 2 },
 ];
 
@@ -60,8 +61,8 @@ const MARKS: readonly { kind: MarkKind; glyph: string; label: string; token: str
 const clock = (sec: number): string => tickClock(sec * TICKS_PER_SECOND);
 
 /**
- * `app-player-track`: one player's Round on one shared clock (HX-05): their score, shots, lives
- * and activity in stacked bands, the times they were down shaded behind all of them, and their
+ * `app-player-track`: one player's Round on one shared clock (HX-05): their score, shots, lives,
+ * SP and activity in stacked bands, the times they were down shaded behind all of them, and their
  * missiles, Nukes, Bases and Elimination marked along the top.
  */
 @Component({

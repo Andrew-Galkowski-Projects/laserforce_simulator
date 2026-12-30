@@ -211,21 +211,14 @@ describe('Round detail (/rounds/:id)', () => {
       expect(text(playback?.previousElementSibling)).toBe('Event log');
     });
 
-    it("links to the Round's Charts, right after Playback", async () => {
-      await open(round());
-      const charts = [...page().querySelectorAll('a')].find((a) => text(a) === 'Charts');
-      expect(charts?.getAttribute('href')).toBe('/rounds/9/charts');
-      expect(text(charts?.previousElementSibling)).toBe('Playback');
-    });
-
-    it("links to the Round's Momentum, Missile log and Heatmap, right after Charts", async () => {
+    it("links to the Round's Momentum, Missile log and Heatmap, right after Playback", async () => {
       await open(round());
       const links = [...page().querySelectorAll('a')];
       const momentum = links.find((a) => text(a) === 'Momentum');
       const missileLog = links.find((a) => text(a) === 'Missile log');
       const heatmap = links.find((a) => text(a) === 'Heatmap');
       expect(momentum?.getAttribute('href')).toBe('/rounds/9/momentum');
-      expect(text(momentum?.previousElementSibling)).toBe('Charts');
+      expect(text(momentum?.previousElementSibling)).toBe('Playback');
       expect(missileLog?.getAttribute('href')).toBe('/rounds/9/missile-log');
       expect(text(missileLog?.previousElementSibling)).toBe('Momentum');
       expect(heatmap?.getAttribute('href')).toBe('/rounds/9/heatmap');

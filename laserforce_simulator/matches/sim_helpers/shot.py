@@ -33,10 +33,10 @@ import random
 from dataclasses import dataclass
 
 from .board_flip import note_tag
-from .combat import _elevation_hit_modifier, cancel_missile_lock
+from .combat import _elevation_hit_modifier, _get_los_targets, cancel_missile_lock
 from .down import record_down
 from .follow_rule import may_tag
-from .mechanics import cooldown_ticks
+from .mechanics import cooldown_ticks, same_target_barred
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
 from .skill import skill_edge
@@ -59,6 +59,9 @@ _VALID_KINDS = frozenset(
         SHOT_KIND_OVERWATCH,
     }
 )
+
+#: MECH-30: off, a planned Shot, a Follow-up or a Reaction lands without a new sight check.
+SIGHT_WHEN_IT_LANDS: bool = True
 
 #: The hit roll's base: ``(HIT_BASE + accuracy - survival + skill edge) *
 #: elevation * stamina``, clamped to 10-95 (CAL-07 added ``skill.skill_edge``). MECH-23
@@ -250,6 +253,23 @@ def resolve_shot(
     if not may_tag(attacker, defender, tick):
         return ShotOutcome(False, False, False)
 
+    # MECH-09: the Same-target rule. Nobody fires a Follow-up, Reaction or Overwatch
+    # Shot at an enemy it cannot Tag; an unaware player's own Shot is spent and misses.
+    barred = same_target_barred(attacker, defender, tick)
+    if barred and kind != SHOT_KIND_INITIAL:
+        return ShotOutcome(False, False, False)
+
+    # MECH-30: a Shot needs sight when it lands. A target who stepped out of view
+    # since it was planned (the Advance runs in between) is not shot at. Overwatch
+    # may fire at a mover who only crossed its view, so it keeps its own check.
+    if (
+        SIGHT_WHEN_IT_LANDS
+        and kind != SHOT_KIND_OVERWATCH
+        and ctx.movement_ctx is not None
+        and not _get_los_targets(attacker, [defender], ctx.movement_ctx)
+    ):
+        return ShotOutcome(False, False, False)
+
     # MECH-21: a trigger pull ends the shooter's own Lock, every kind.
     cancel_missile_lock(ctx, attacker, tick, "shot")
 
@@ -280,7 +300,7 @@ def resolve_shot(
             ),
         ),
     )
-    hit = random.randint(1, 100) < hit_chance
+    hit = random.randint(1, 100) < hit_chance and not barred
 
     # ── Phase 4. Kind-specific counter ───────────────────────────────
     if kind == SHOT_KIND_FOLLOW_UP:
@@ -312,6 +332,7 @@ def resolve_shot(
             )
         attacker.counters.points_scored += 100
         attacker.last_tagged_id = defender.tag_id
+        defender.last_hit_by = attacker.tag_id
         defender.counters.times_tagged += 1
         note_tag(defender, tick)  # MECH-25: the Tag streak, before the Down
         defender.counters.points_scored -= 20

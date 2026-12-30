@@ -274,6 +274,19 @@ describe('LineChart', () => {
       expect(title([{ parsed: { x: 7, y: 0 } } as TooltipItem<'line'>])).toBe('7');
     });
 
+    it('starts the y-axis at 0 unless told to fit the values', async () => {
+      const zero = await render({ datasets: [TREND], maxSec: 2, xAxis: 'count' });
+      expect(zero.config().options?.scales?.['y']).toMatchObject({ beginAtZero: true });
+      fixture.destroy();
+      const fit = await render({
+        datasets: [TREND],
+        maxSec: 2,
+        xAxis: 'count',
+        yFromZero: false,
+      });
+      expect(fit.config().options?.scales?.['y']).toMatchObject({ beginAtZero: false });
+    });
+
     it('names each count with [xLabel], in the tooltip title and on the ticks', async () => {
       const names = ['Spring 2025', 'Fall 2025'];
       const chart = await render({
