@@ -182,26 +182,28 @@ class TestNotAChase(_Hallway):
         self.assertFalse(may_tag(self.chaser, self.downed, 110))
 
 
-class TestPersonCrossingABentTrail(_Hallway):
-    def test_one_step_between_the_two_arms_is_no_chase(self) -> None:
-        """LIVE-06: the Trail runs out along row 12 and back along row 16, so a step
-        across the middle goes from the start of the path to its end."""
+class TestCrossingABentTrail(_Hallway):
+    """The Trail runs out along row 12 and back along row 16, so a step across the
+    middle goes from the start of the path to its end: one square, not fifty."""
+
+    def setUp(self) -> None:
+        super().setUp()
         back = [(r, 30) for r in range(13, 17)] + _row(16, 29, 0)
         _walk(self.downed, back, 102, self.everyone, self.adj)
-        person = _ps("red_scout_2", "red", (13, 5))
-        person.is_live = True
-        self.everyone.append(person)
-        _walk(person, [(14, 5), (15, 5)], 103, self.everyone, self.adj)
-        self.assertTrue(may_tag(person, self.downed, 110))
-        _walk(person, _row(15, 4, 0), 104, self.everyone, self.adj)
-        self.assertTrue(may_tag(person, self.downed, 110))
+        self.crosser = _ps("red_scout_2", "red", (13, 5))
+        self.everyone.append(self.crosser)
 
-    def test_a_person_who_follows_ten_feet_is_barred(self) -> None:
-        self.chaser.is_live = True
-        _walk(self.chaser, _row(12, 1, 9), 102, self.everyone, self.adj)
-        self.assertTrue(may_tag(self.chaser, self.downed, 110))
-        _walk(self.chaser, [(12, 10)], 103, self.everyone, self.adj)
-        self.assertFalse(may_tag(self.chaser, self.downed, 110))
+    def test_a_step_between_the_two_arms_is_no_chase(self) -> None:
+        _walk(self.crosser, [(14, 5), (15, 5)], 103, self.everyone, self.adj)
+        self.assertTrue(may_tag(self.crosser, self.downed, 110))
+        _walk(self.crosser, _row(15, 4, 0), 104, self.everyone, self.adj)
+        self.assertTrue(may_tag(self.crosser, self.downed, 110))
+
+    def test_following_the_way_back_still_is(self) -> None:
+        _walk(self.crosser, [(14, 5), (15, 5)], 103, self.everyone, self.adj)
+        self.crosser.cell_row, self.crosser.cell_col = 16, 25
+        _walk(self.crosser, _row(16, 24, 14), 104, self.everyone, self.adj)
+        self.assertFalse(may_tag(self.crosser, self.downed, 110))
 
 
 class TestWalls(_Hallway):

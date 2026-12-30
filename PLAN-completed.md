@@ -10551,6 +10551,10 @@ Draws no new RNG; every replay and parallel path runs the same `_simulate_round`
 **Changes seeded outcomes**, so it folds into the `CAL-01` re-baseline and
 `lfstats_calibrate` is re-run after it.
 
+**Fixed (owner, 2026-12-30).** Crossing a bent Trail counted the whole bend as walked, so players were
+barred from Tagging someone they had not followed. One step now counts as one step: bans 53 -> 23 a
+Round, scores unchanged within luck (`docs/lfstats-import.md`, "The Follow rule's false bans").
+
 ### MOVE-08 · [DONE] Downed players move off
 
 Spec: #536

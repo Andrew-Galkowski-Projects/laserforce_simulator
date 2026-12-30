@@ -36,8 +36,8 @@ is the person's planned actions for the next tick; it is empty in every other Ro
 - Each player row in `frame()` has `barred`, the rule that keeps a Shot at them from tagging:
   `"chased"` (Follow rule, `may_tag`, until 2 s after they are up), `"last"` (`same_target_barred`)
   or `None`.
-- A person's Chase counts at most a foot a cell walked (`record_step`). For the simulator's own
-  players one step can count for ten where a Trail bends back; changing that moves the score tables.
+- A Chase counts at most one square a square walked (`record_step`), for people and the simulator's
+  own players alike.
 - `call` sets `called_by` on the Medic and the Ammo the caller needs. They walk to the caller until
   they gave a Resupply, or for `CALL_TICKS`.
 - `LiveRound(..., shared=True)` takes several people (`play`, `frame(tag_id)`) and checks what they

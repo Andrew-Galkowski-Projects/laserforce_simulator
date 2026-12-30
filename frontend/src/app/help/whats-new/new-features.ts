@@ -24,6 +24,14 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-30',
+    title: 'Fairer chase rule',
+    text:
+      'Simulated players are no longer barred from tagging someone they only crossed paths with. ' +
+      'The rule still applies after following a downed player for ten feet.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Play a new game from the start',
     text:
       'Play It Yourself starts a new game without a saved Round: pick two teams and a map, take one ' +

@@ -7,7 +7,7 @@ RESPAWN_TICKS``), widened to every cell within
 The walk uses the map's 4-connected movement adjacency, so the band never
 passes through a wall.
 
-An enemy who advances ``FOLLOW_LIMIT_FEET`` along the path while inside
+An enemy who walks ``FOLLOW_LIMIT_FEET`` forward along the path while inside
 the band has **Chased** that player and may not Tag them until
 ``FOLLOW_GRACE_TICKS`` after they are Active again. Moving through the
 area is never blocked, and the Chaser may Tag anyone else. MOVE-08: the
@@ -196,11 +196,9 @@ def record_step(
                 continue
             index = covered.path_index
             if previous is not None and index > previous:
-                # LIVE-06: the nearest path cell can jump where a Trail bends back, so a
-                # person's Chase counts a foot walked as one. The simulator's own
-                # players keep the jump: without it every score table would move.
-                gained = index - previous
-                chase.progress += min(gained, 1) if player.is_live else gained
+                # A square walked is one square of Chase at most: the nearest path
+                # cell can jump far ahead where a Trail bends back on itself.
+                chase.progress += 1
             previous = index
         if chase.progress >= limit and not chase.banned:
             chase.banned = True

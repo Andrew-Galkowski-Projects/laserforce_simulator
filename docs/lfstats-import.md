@@ -1122,6 +1122,24 @@ difference and were dropped: hunting from three players left, and remembering a 
 **What it does not fix.** A lone player still lasts more than twice as long as a real one. At full strength a Commander is
 hit 3.4 times a minute against a real 5.1, while Heavies match (4.2 against 4.3). That is CAL-11.
 
+### The Follow rule's false bans (2026-12-30)
+
+Crossing a **Trail** that bends back on itself counted as walking the whole bend, so players were barred from
+Tagging someone they had not followed. One step now counts as one step. The same 128 games, one Round each, average per player:
+
+| | Before | Now | Change |
+|---|---|---|---|
+| Bans a Round | 53.4 | 23.3 | -30.1 +/- 1.5 |
+| Commander score | 8,991 | 9,191 | +201 +/- 209 |
+| Heavy score | 6,389 | 6,172 | -217 +/- 193 |
+| Scout score | 4,653 | 4,579 | -73 +/- 107 |
+| Ammo score | 2,953 | 2,879 | -74 +/- 98 |
+| Medic score | 2,014 | 2,034 | +20 +/- 81 |
+| Average win | 9,035 | 9,906 | +871 +/- 651 |
+| Games that end in a team wipe | 62% | 63% | +2 +/- 6 |
+
+Only the bans moved by more than luck.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.
