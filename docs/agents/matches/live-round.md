@@ -1,4 +1,4 @@
-# matches: Live round (LIVE-01 to LIVE-04)
+# matches: Live round (LIVE-01 to LIVE-04, LIVE-06, LIVE-07)
 
 A **Live round** is a simulated Round in which a person plays one slot. The other eleven are the
 engine's own players. Plan: `PLAN.md` Phase 3.7.
@@ -58,12 +58,20 @@ Tests: `matches/tests/test_live_round.py`.
 - numpy is optional in `goal_scoring.py` and `map_context.py`, with a plain-Python path that picks
   the same goal. A change to one path needs the other; `test_goal_scoring.py` runs both.
 - `live_payload(game_round)` raises `NotPlayableError` with a reason the page shows.
+- `new_game_payload(team_red, team_blue, arena_map)` (LIVE-07) is the same for a game with no Round
+  behind it, plus the names and the twelve to pick from. Its `seed` is `None`: the worker draws one
+  at every join, so "Play again" is another game. A player on both teams is refused, because the
+  page tells players apart by id.
 - `desktop/laserforce.spec` ships the engine's `.py` files as data, because the Desktop App serves
   them too.
 
 ## The Play screen (`frontend/src/app/matches/drop-in/`)
 
 `/rounds/:id/play?t=<seconds>`. Nothing is saved.
+
+`/rounds/new-game/play?team_red=&team_blue=&arena_map=` (LIVE-07) is the same page with the route's
+`data.newGame`: tick 0, starting lives, no Playback to compare with, and both teams' scores on the
+result card. `/rounds/new-game` picks the setup: the shared setup form, kind `'play'`, map required.
 
 | File | What it holds |
 |---|---|

@@ -1,6 +1,6 @@
 // What the page and the simulator's worker say to each other (LIVE-03). The frame and the action
 // are `LiveRound.frame()` and `LiveRound.step()` in `matches/live_round.py`.
-import { RoundLive } from '../../api/rounds.models';
+import { LiveSetup } from '../../api/rounds.models';
 
 /** `[row, col]`. */
 export type Square = [number, number];
@@ -71,7 +71,7 @@ export type ToWorker =
   | {
       type: 'load';
       files: Record<string, string>;
-      round: RoundLive;
+      round: LiveSetup;
       tick: number;
       runtimeUrl: string;
     }

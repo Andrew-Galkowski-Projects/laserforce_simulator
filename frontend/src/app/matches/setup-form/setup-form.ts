@@ -29,7 +29,8 @@ const MATCH_TYPES: readonly { value: MatchType; label: string }[] = [
 ];
 
 /**
- * `/matches/new` and `/rounds/new`: one setup form, configured by the route's `data.kind`.
+ * `/matches/new`, `/rounds/new` and `/rounds/new-game`: one setup form, configured by the route's
+ * `data.kind`. The last one simulates nothing: it opens the game to play.
  */
 @Component({
   selector: 'app-setup-form',
@@ -54,7 +55,18 @@ export class SetupForm {
   private readonly router = inject(Router);
   private readonly notify = injectNotify();
 
-  protected readonly kind = inject(ActivatedRoute).snapshot.data['kind'] as SetupKind;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly kind = this.route.data['kind'] as SetupKind;
+  protected readonly heading = {
+    match: 'New Match',
+    round: 'New Single Round',
+    play: 'Play It Yourself',
+  }[this.kind];
+  protected readonly submitLabel = {
+    match: 'Simulate Match',
+    round: 'Simulate Round',
+    play: 'Pick a Player',
+  }[this.kind];
 
   /** The Account's Teams; null until loaded. */
   protected readonly teams = signal<TeamListItem[] | null>(null);
@@ -65,14 +77,20 @@ export class SetupForm {
     return teams !== null && !teams.some((team) => team.is_valid_roster);
   });
 
+  /** A game to play needs a map, and the Account has none to offer. */
+  protected readonly noMaps = signal(false);
+
   /** Control names match the API's `MatchForm` / `GameRoundForm`, so field errors map onto them. */
   protected readonly form = this.fb.group({
     // `required` as on Django's `MatchForm` / `GameRoundForm`; cross-field rules stay server-side.
     team_red: new FormControl<number | null>(null, Validators.required),
     team_blue: new FormControl<number | null>(null, Validators.required),
     match_type: ['friendly' as MatchType],
-    /** null is the 3-zone fallback. */
-    arena_map: new FormControl<number | null>(null),
+    /** null is the 3-zone fallback, which nobody can walk around in. */
+    arena_map: new FormControl<number | null>(
+      null,
+      this.kind === 'play' ? Validators.required : null,
+    ),
   });
 
   protected readonly matchTypes = MATCH_TYPES;
@@ -90,7 +108,15 @@ export class SetupForm {
     );
     listAll((page) =>
       maps.list({ ...page, has_confirmed_config: true, ordering: 'name' }),
-    ).subscribe((items) => this.maps.set(items));
+    ).subscribe((items) => {
+      this.maps.set(items);
+      this.noMaps.set(this.kind === 'play' && items.length === 0);
+    });
+    // Back from the game's "Change teams or map".
+    const asked = this.route.queryParamMap;
+    for (const name of ['team_red', 'team_blue', 'arena_map'] as const) {
+      if (asked.has(name)) this.form.controls[name].setValue(Number(asked.get(name)) || null);
+    }
   }
 
   /**
@@ -105,6 +131,12 @@ export class SetupForm {
       return;
     }
     const { team_red, team_blue, match_type, arena_map } = this.form.getRawValue();
+    if (this.kind === 'play') {
+      void this.router.navigate(['/rounds/new-game/play'], {
+        queryParams: { team_red, team_blue, arena_map },
+      });
+      return;
+    }
     // `required` passed, so both sides are picked.
     const sides = { team_red, team_blue } as { team_red: number; team_blue: number };
     const created: Observable<{ id: number; winner_name: string | null }> =

@@ -3,14 +3,20 @@
 import type { PyodideInterface } from 'pyodide';
 import { FromWorker, ToWorker } from './live-protocol';
 
-/** Holds the untouched Round at the moment to join, and the one being played. */
+/** Holds the untouched Round at the moment to join, and the one being played. A setup with no
+ * seed (LIVE-07) is a new game at every join. */
 const DRIVER = `
-import json, sys
+import json, random, sys
 sys.path.insert(0, '/simulator')
 from matches.live_round import LiveRound, unpack_map
 
 data = json.loads(ROUND)
-untouched = LiveRound(data['red'], data['blue'], unpack_map(data['map']), int(data['seed']))
+arena = unpack_map(data['map'])
+
+def deal(seed):
+    return LiveRound(data['red'], data['blue'], arena, seed)
+
+untouched = deal(int(data['seed'] or 0))
 moment = game = None
 
 def advance(tick):
@@ -22,7 +28,10 @@ def advance(tick):
 
 def join(player_id):
     global game
-    game = LiveRound.load(moment)
+    if data['seed'] is None:
+        game = deal(random.SystemRandom().getrandbits(63))
+    else:
+        game = LiveRound.load(moment)
     game.take_over(next(p.tag_id for p in game.players if p.player_id == player_id))
     return json.dumps(game.frame())
 

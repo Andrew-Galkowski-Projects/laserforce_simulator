@@ -9,7 +9,7 @@ import { signIn } from '../../api/testing/auth-fixtures';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { stubCanvasContext } from '../testing/fake-canvas';
-import { LIVE_MAP_PLAYERS, liveFrame, liveRow, roundLive } from '../testing/live-fixtures';
+import { LIVE_MAP_PLAYERS, liveFrame, liveRow, newGame, roundLive } from '../testing/live-fixtures';
 import { roundDetail } from '../testing/match-fixtures';
 import {
   PLAYBACK_PLAYERS,
@@ -52,8 +52,8 @@ describe('Drop in (/rounds/:id/play)', () => {
     await harness.fixture.whenStable();
   }
 
-  /** Opens the page; `players` are the Playback's, and `failure` the reason `live/` refuses. */
-  async function open(query = '?t=60', players = PLAYBACK_PLAYERS, failure = ''): Promise<void> {
+  /** Opens `url` signed in, with a stand-in for the simulator. */
+  async function visit(url: string): Promise<void> {
     worker = new FakeWorker();
     TestBed.configureTestingModule({
       providers: [
@@ -66,7 +66,28 @@ describe('Drop in (/rounds/:id/play)', () => {
     http = TestBed.inject(HttpTestingController);
     await signIn();
     harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(`/rounds/9/play${query}`);
+    await harness.navigateByUrl(url);
+  }
+
+  /** Opens a new game (LIVE-07); `failure` is the reason it is refused. */
+  async function openNewGame(failure = ''): Promise<void> {
+    await visit('/rounds/new-game/play?team_red=3&team_blue=4&arena_map=12');
+    const engine = http.expectOne(`${BASE}/rounds/live-engine/`);
+    const game = http.expectOne((r) => r.url === `${BASE}/rounds/new-game/`);
+    expect(game.request.params.toString()).toBe('team_red=3&team_blue=4&arena_map=12');
+    engine.flush({ data: { files: { 'a.py': '' } }, meta: {} });
+    if (failure) {
+      game.flush(
+        { errors: [{ code: 'invalid', message: failure, field: null }], meta: {} },
+        { status: 400, statusText: 'Bad' },
+      );
+    } else game.flush({ data: newGame(), meta: {} });
+    await harness.fixture.whenStable();
+  }
+
+  /** Opens the page; `players` are the Playback's, and `failure` the reason `live/` refuses. */
+  async function open(query = '?t=60', players = PLAYBACK_PLAYERS, failure = ''): Promise<void> {
+    await visit(`/rounds/9/play${query}`);
     http
       .expectOne(`${BASE}/rounds/9/`)
       .flush({ data: roundDetail({ id: 9, team_red_name: 'Comets', team_blue_name: 'Vipers' }) });
@@ -188,5 +209,45 @@ describe('Drop in (/rounds/:id/play)', () => {
     await harness.fixture.whenStable();
     expect(text(page().querySelector('[role="alert"]'))).toContain('The Live round stopped');
     expect(button('Drop in as Ace').disabled).toBe(true);
+  });
+
+  it('offers the twelve of a new game with the lives they start on', async () => {
+    await openNewGame();
+    expect(worker.sent[0]).toMatchObject({ type: 'load', tick: 0, round: { seed: null } });
+    expect(text(page().querySelector('.dr-kicker'))).toBe('New game on Warehouse');
+    expect(text(page().querySelector('h1'))).toBe('Comets vs Vipers');
+    expect(text(button('Ace'))).toContain('10 lives');
+    expect(text(page())).not.toContain('Playback');
+    const change = [...page().querySelectorAll('a')].find((a) => text(a) === 'Change teams or map');
+    expect(change?.getAttribute('href')).toBe(
+      '/rounds/new-game?team_red=3&team_blue=4&arena_map=12',
+    );
+  });
+
+  it('plays a new game, sums up both teams, and plays another', async () => {
+    await openNewGame();
+    await click('Play as Ace');
+    await join({ tick: 0 });
+    expect(page().querySelector('.dr-note')).toBeNull();
+    const stage = harness.routeDebugElement!.query(By.directive(DropInStage));
+    const game = (stage.componentInstance as DropInStage).game();
+    game.receive(
+      liveFrame({ tick: 1, players: [liveRow(101, { score: 300 }), ...SAME.slice(1)], over: true }),
+    );
+    (stage.componentInstance as DropInStage).finished.emit();
+    await harness.fixture.whenStable();
+    const card = text(page().querySelector('.dr-card'));
+    expect(card).toContain('Comets (red)300');
+    expect(card).toContain('Vipers (blue)0');
+    expect(card).not.toContain('dropped in');
+    await click('Play again');
+    expect(worker.sent.at(-1)).toMatchObject({ type: 'join', playerId: 101 });
+  });
+
+  it('says why a new game cannot be played, with the way back', async () => {
+    await openNewGame('A team cannot play against itself!');
+    const alert = page().querySelector('[role="alert"]');
+    expect(text(alert)).toContain('A team cannot play against itself!');
+    expect(alert?.querySelector('a')?.getAttribute('href')).toBe('/rounds/new-game');
   });
 });

@@ -17,6 +17,11 @@ const STARTS = [
     path: '/matches/new',
   },
   {
+    title: 'Play it yourself',
+    text: 'Take one player in a new game and play it live.',
+    path: '/rounds/new-game',
+  },
+  {
     title: 'Start a League',
     text: 'Run a team over many Seasons against the CPU.',
     path: '/leagues/new',

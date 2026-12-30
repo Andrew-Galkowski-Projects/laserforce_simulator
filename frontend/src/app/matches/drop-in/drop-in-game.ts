@@ -1,6 +1,6 @@
 // A Live round as the person plays it: their movement, aim and Shots, and the other eleven as the
 // simulator moves them. No DOM: the page feeds it keys and frames, and draws what it holds.
-import { RoundLive, Side } from '../../api/rounds.models';
+import { LiveSetup, Side } from '../../api/rounds.models';
 import { TICKS_PER_SECOND } from '../shared/clock';
 import { Arena, Spot, bearing, clamp, distance, turn } from './arena';
 import { DropInSettings } from './drop-in-settings';
@@ -193,7 +193,7 @@ const capital = (word: string): string => word.charAt(0).toUpperCase() + word.sl
 
 export class DropInGame {
   readonly arena: Arena;
-  readonly bases: RoundLive['bases'];
+  readonly bases: LiveSetup['bases'];
   readonly feet: number;
   /** A player's radius in squares: about a foot, never too small to see. */
   readonly body: number;
@@ -249,7 +249,7 @@ export class DropInGame {
   private lastSquare: string;
 
   constructor(
-    round: RoundLive,
+    round: LiveSetup,
     cards: ReadonlyMap<number, PlayerCard>,
     frame: LiveFrame,
     playerId: number,
@@ -765,7 +765,7 @@ export class DropInGame {
   }
 
   /** The Base the person can capture from here, when they aim at it. A Base can sit in a wall. */
-  private baseInLine(wall: number): RoundLive['bases'][number] | null {
+  private baseInLine(wall: number): LiveSetup['bases'][number] | null {
     if (this.frame.base === null) return null;
     return (
       this.bases.find((base) => {
@@ -776,7 +776,7 @@ export class DropInGame {
   }
 
   /** Counts a Shot at a Base; the simulator spends them all when it is captured. */
-  private shootBase(base: RoundLive['bases'][number]): void {
+  private shootBase(base: LiveSetup['bases'][number]): void {
     const hits = (this.baseShots.get(base.type) ?? 0) + 1;
     this.baseShots.set(base.type, hits % BASE_SHOTS);
     this.mark = { kind: 'shield', at: this.time };

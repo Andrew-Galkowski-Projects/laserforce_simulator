@@ -331,6 +331,7 @@ The SPA's screens (served at `/` by Django in the Docker image, or at http://loc
 | `/leagues/<id>/new-team` | New Team picker shown after a firing — choose from the five worst-performing eligible teams |
 | `/matches` | Match History, New Match (`/matches/new`) and Batch Simulate (`/matches/batch`) |
 | `/rounds/new` | Create a standalone game round |
+| `/rounds/new-game` | Play one player of a new game yourself |
 | `/rounds/import` | Upload a real game's `.tdf` log and watch it in Playback |
 | `/rounds/<id>` | Per-player round stats, with each player's score, shots, lives and SP over time, and its Event log, Playback, Missile log and Heatmap screens |
 | `/teams/<id>/history` | Team match history |

@@ -1,7 +1,7 @@
 // The page's side of the simulator's worker (LIVE-03): starts it, and drops answers to a game the
 // person already left.
 import { DOCUMENT, DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
-import { RoundLive } from '../../api/rounds.models';
+import { LiveSetup } from '../../api/rounds.models';
 import { FromWorker, LiveAction, LiveFrame, ToWorker } from './live-protocol';
 
 /** Starts the worker. A spec gives a stand-in: jsdom has no `Worker`. */
@@ -33,7 +33,7 @@ export class LiveSimulator {
   }
 
   /** Loads the simulator and plays the Round up to `tick`. */
-  start(files: Record<string, string>, round: RoundLive, tick: number): void {
+  start(files: Record<string, string>, round: LiveSetup, tick: number): void {
     this.stop();
     this.progress.set(0);
     this.error.set(null);

@@ -11581,4 +11581,16 @@ A Shot answers at the click, and one that cannot tag says why. Players show shie
 missiles and special as in Playback. Being down shows a clock without a number. A nuke has a siren, a
 flash and a wave. The sounds come from the fps_sm5 generator. See `docs/agents/matches/live-round.md`.
 
+### LIVE-07 · [DONE] Start a new game on a map (owner, 2026-12-29: "eventually")
+
+**[DONE] Shipped (2026-12-30).** Play It Yourself (`/rounds/new-game`) picks two teams and a map;
+the Play screen then plays the Round from tick 0. `GET /api/rounds/new-game/` sends the rosters and
+the map; the browser draws the seed, a new one each game. The result card shows both teams' scores.
+See `docs/agents/matches/live-round.md`.
+
+Pick a map, two teams and a slot, and play from tick 0, with no saved Round. `LiveRound` already
+plays from tick 0 with a person in a slot. Left: a New game screen, an endpoint that sends two
+rosters, `pack_map` and a fresh seed (`live_payload` takes a saved `GameRound` only), and a result
+card with no saved Round to compare with. Still in the browser. Needs LIVE-03.
+
 ---

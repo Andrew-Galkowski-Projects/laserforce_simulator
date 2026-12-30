@@ -501,4 +501,38 @@ describe('Setup form (/matches/new, /rounds/new)', () => {
     expect(routerUrl()).toBe('/matches');
     releaseMatchesLoads();
   });
+
+  describe('a game to play (/rounds/new-game, LIVE-07)', () => {
+    it('needs a map, and offers no way to go without one', async () => {
+      await open('/rounds/new-game');
+      expect(text(page().querySelector('h1'))).toBe('Play It Yourself');
+      expect((await optionsOf('Arena Map')).map((o) => o.text)).toEqual([
+        'Classic Arena',
+        'Warehouse',
+      ]);
+      await (await select('Red Team')).clickOptions({ text: 'Alpha' });
+      await (await select('Blue Team')).clickOptions({ text: 'Bravo' });
+      button('Pick a Player').click();
+      await harness.fixture.whenStable();
+      expect(await (await field('Arena Map')).getTextErrors()).toEqual(['This field is required.']);
+      expect(routerUrl()).toBe('/rounds/new-game');
+    });
+
+    it('opens the game with the setup in its address, and posts nothing', async () => {
+      await open('/rounds/new-game?team_red=3&team_blue=4&arena_map=11');
+      await (await select('Arena Map')).clickOptions({ text: 'Warehouse' });
+      button('Pick a Player').click();
+      await harness.fixture.whenStable();
+      expect(routerUrl()).toBe('/rounds/new-game/play?team_red=3&team_blue=4&arena_map=12');
+      http.expectOne(`${BASE}/rounds/live-engine/`);
+      http.expectOne((req) => req.url === `${BASE}/rounds/new-game/`);
+    });
+
+    it('shows a link to Maps when there is no map to play on', async () => {
+      await open('/rounds/new-game', TEAMS, []);
+      expect(page().querySelector('form')).toBeNull();
+      const link = [...page().querySelectorAll('a')].find((a) => text(a) === 'Go to Maps');
+      expect(link?.getAttribute('href')).toBe('/maps');
+    });
+  });
 });

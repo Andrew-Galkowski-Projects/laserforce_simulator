@@ -215,7 +215,8 @@ src/
     matches/              matches.routes.ts: /matches (match-list: Match History, server-paged
                           tables, each row's teams-cell <a> stretched over the row; IMPORT-07's
                           Imported Games table between them, a link per round, hidden at 0), /matches/new +
-                          /rounds/new (setup-form, route data kind 'match' | 'round'; also uses
+                          /rounds/new + /rounds/new-game (LIVE-07: pick what to play yourself)
+                          (setup-form, route data kind 'match' | 'round' | 'play'; also uses
                           shared/form-errors; pickers via listAll; on success a notify.ts
                           "Match simulated! / Round complete! <winner> won!" or "Tie game.",
                           ANG-06-11), /matches/batch (batch-simulate/: ANG-06-12, the
@@ -242,7 +243,8 @@ src/
                           from `rounds/:id/playback/` + the
                           timeline),
                           /rounds/:id/play (drop-in/: LIVE-03, play a slot live; its worker
-                          runs the Python engine, docs/agents/matches/live-round.md),
+                          runs the Python engine, docs/agents/matches/live-round.md; also
+                          /rounds/new-game/play, a game with no saved Round),
                           /rounds/:id/momentum
                           (round-momentum/: HX-05, momentum.ts, pure: the Momentum line, the
                           team scores and the Nuke / Elimination marks), /rounds/:id/missile-log

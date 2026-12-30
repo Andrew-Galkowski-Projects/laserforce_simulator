@@ -812,12 +812,7 @@ LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
 The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
 never counts in career stats.
 
-### LIVE-07 · Start a new game on a map (owner, 2026-12-29: "eventually")
-
-Pick a map, two teams and a slot, and play from tick 0, with no saved Round. `LiveRound` already
-plays from tick 0 with a person in a slot. Left: a New game screen, an endpoint that sends two
-rosters, `pack_map` and a fresh seed (`live_payload` takes a saved `GameRound` only), and a result
-card with no saved Round to compare with. Still in the browser. Needs LIVE-03.
+LIVE-07 (Start a new game on a map) is **[DONE]**; see `PLAN-completed.md`.
 
 ### LIVE-08 · Several people in one game (owner, 2026-12-29: "eventually")
 

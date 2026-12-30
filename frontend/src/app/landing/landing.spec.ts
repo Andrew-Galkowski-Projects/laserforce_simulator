@@ -80,6 +80,7 @@ describe('Landing (/, spec #460)', () => {
     await open([]);
     expect(startCards().map((c) => [text(c.querySelector('h3')), c.getAttribute('href')])).toEqual([
       ['Play a Match', '/matches/new'],
+      ['Play it yourself', '/rounds/new-game'],
       ['Start a League', '/leagues/new'],
       ['Run a Tournament', '/tournaments/new'],
       ['Batch Simulate', '/matches/batch'],
@@ -147,7 +148,7 @@ describe('Landing (/, spec #460)', () => {
     await harness.fixture.whenStable();
     expect(text(errorBox())).toBe('Boom. Retry');
     expect(inProgress()).toBeNull();
-    expect(startCards()).toHaveLength(6);
+    expect(startCards()).toHaveLength(7);
 
     errorBox()?.querySelector('button')?.click();
     await harness.fixture.whenStable();

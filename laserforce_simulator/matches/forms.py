@@ -148,6 +148,14 @@ class SingleRoundSetupForm(forms.Form):
         self.fields["arena_map"].queryset = _maps_with_confirmed_config()
 
 
+class NewGameForm(SingleRoundSetupForm):
+    """LIVE-07: a game a person plays needs somewhere to walk, so the map is required."""
+
+    def __init__(self, *args, user: "AbstractBaseUser | None" = None, **kwargs) -> None:
+        super().__init__(*args, user=user, **kwargs)
+        self.fields["arena_map"].required = True
+
+
 class TdfUploadForm(forms.Form):
     """IMPORT-04: one ``.tdf`` game log. ``import_tdf`` checks what is in it."""
 

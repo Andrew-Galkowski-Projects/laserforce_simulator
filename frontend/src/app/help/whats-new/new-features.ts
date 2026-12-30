@@ -16,6 +16,14 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Play a new game from the start',
+    text:
+      'Play It Yourself starts a new game without a saved Round: pick two teams and a map, take one ' +
+      'of the twelve players and play the whole Round. Every game is different, and none is saved.',
+    links: [{ label: 'Play It Yourself', path: '/rounds/new-game' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Drop in and play a slot yourself',
     text:
       "On a Round's Playback, press Drop in, pick one of the twelve players and play on from that " +

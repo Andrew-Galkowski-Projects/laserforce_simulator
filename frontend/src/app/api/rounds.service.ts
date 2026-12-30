@@ -8,6 +8,8 @@ import {
   GameRoundListItem,
   ImportedGame,
   LiveEngine,
+  NewGame,
+  NewGameParams,
   RoundImportResult,
   RoundInput,
   RoundHeatmap,
@@ -85,6 +87,11 @@ export class RoundsService {
   /** What the browser needs to play the Round live (LIVE-03); 400 says why it cannot. */
   live(roundId: number): Observable<RoundLive> {
     return this.api.get<RoundLive>(`rounds/${roundId}/live/`);
+  }
+
+  /** Two Teams and a map to play from the start (LIVE-07); saves nothing. */
+  newGame(params: NewGameParams): Observable<NewGame> {
+    return this.api.get<NewGame>('rounds/new-game/', { ...params });
   }
 
   /** The simulator's source, for the browser to run. */

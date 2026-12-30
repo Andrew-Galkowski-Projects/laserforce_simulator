@@ -34,7 +34,8 @@ export const MATCHES_ROUTES: Routes = [
 
 /**
  * Single Rounds, lazily loaded under `/rounds` from this same module (one chunk for the area).
- * There is no `/rounds` list: Single Rounds are a section of Match History. `import` (Import
+ * There is no `/rounds` list: Single Rounds are a section of Match History. `new-game` (pick what to
+ * play yourself) and `new-game/play` (play it: Drop in with no Round behind it), `import` (Import
  * Game Log), `compare` (Compare Rounds), `:id/events` (the Event log), `:id/playback` (Playback),
  * `:id/play` (Drop in: play a slot of the Round live), `:id/momentum` (who had the upper hand), `:id/missile-log` (the Missile log), `:id/heatmap` (the Movement heatmap) and
  * `:id/players/:playerId` (one player in the Round) come before `:id`.
@@ -45,6 +46,18 @@ export const ROUNDS_ROUTES: Routes = [
     component: SetupForm,
     data: { kind: 'round' satisfies SetupKind },
     title: `New Single Round - ${APP_TITLE}`,
+  },
+  {
+    path: 'new-game',
+    component: SetupForm,
+    data: { kind: 'play' satisfies SetupKind },
+    title: `Play It Yourself - ${APP_TITLE}`,
+  },
+  {
+    path: 'new-game/play',
+    component: DropIn,
+    data: { newGame: true },
+    title: `New Game - ${APP_TITLE}`,
   },
   { path: 'import', component: RoundImport, title: `Import Game Log - ${APP_TITLE}` },
   { path: 'compare', component: CompareRounds, title: `Compare Rounds - ${APP_TITLE}` },
