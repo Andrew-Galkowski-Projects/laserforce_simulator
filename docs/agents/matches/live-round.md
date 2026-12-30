@@ -21,8 +21,9 @@ is the person's planned actions for the next tick; it is empty in every other Ro
 | Call | What it does |
 |---|---|
 | `run_to(tick)` | Plays with nobody in a slot: exactly the saved Round of that seed |
-| `take_over(tag_id)` | Hands the slot to the person as it stands; `ValueError` for an unknown, eliminated or second player |
+| `take_over(tag_id)` | Hands the slot to the person as it stands; `ValueError` for an unknown or eliminated player, a taken slot, or a second one unless `shared` |
 | `step(action)` | Plays one tick with the person's action, returns `frame()` |
+| `give_back(tag_id)` | The simulator plays the slot again |
 | `frame()` | All twelve players and the events since the last frame, as JSON values |
 | `save()` / `LiveRound.load(saved)` | A moment to play on from, RNG state included |
 
@@ -39,6 +40,8 @@ is the person's planned actions for the next tick; it is empty in every other Ro
   players one step can count for ten where a Trail bends back; changing that moves the score tables.
 - `call` sets `called_by` on the Medic and the Ammo the caller needs. They walk to the caller until
   they gave a Resupply, or for `CALL_TICKS`.
+- `LiveRound(..., shared=True)` takes several people (`play`, `frame(tag_id)`) and checks what they
+  claim: `shared-games.md`.
 - `random` is module-level, so two `LiveRound`s in one process may not take turns without `save` /
   `load`.
 - The client decides movement and hits, so a Live round is never evidence for a score table.
@@ -84,6 +87,7 @@ result card. `/rounds/new-game` picks the setup: the shared setup form, kind `'p
 | `drop-in-sounds.ts` | Plays `public/sounds/drop-in/*.mp3` |
 | `drop-in-stage.ts` | Mouse, keys, thumbs, the frame loop, the numbers under the arena |
 | `drop-in-settings.ts` | Settings and keys, in `localStorage` (`lf-drop-in`) |
+| `slot-picker.ts`, `drop-in-play.ts` | The twelve players to pick from, the result card, the key help; shared games use them too |
 | `drop-in.ts` | The page: pick a player, wait, play, result card |
 
 - Every 0.5 s the page sends what the person did and gets the next frame. When the answer is late

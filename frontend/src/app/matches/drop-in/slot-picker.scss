@@ -1,0 +1,65 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  color: var(--side-text);
+  font: 700 1rem var(--lf-font-heading);
+}
+
+.dr-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.dr-slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 0.5rem;
+  min-height: 3rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface-alt);
+  color: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+
+  app-role-icon {
+    grid-row: span 2;
+    font-size: 1.3rem;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    color: var(--lf-text-muted);
+  }
+
+  &.is-picked {
+    border-color: var(--lf-accent);
+    box-shadow: inset 0 0 0 1px var(--lf-accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lf-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

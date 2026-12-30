@@ -316,7 +316,7 @@ describe('DropInGame', () => {
       const { game } = start(bolt({ reset: 4, barred: 'last' }));
       const last = game.standing.find((f) => f.row.id === 201)!;
       expect(game.canTag(last)).toBe(false);
-      game['claims'].push({ target: game.me, down: true, sent: false });
+      game['claims'].push({ target: game.me, down: true, sent: null });
       expect(game.canTag(last)).toBe(true);
     });
 
@@ -443,5 +443,94 @@ describe('DropInGame', () => {
     expect(heard).toContain('cancel');
     expect(says()).toEqual(['Enemy nuke cancelled']);
     expect(game.blast).toBeNull();
+  });
+});
+
+describe('DropInGame shared with other people (LIVE-08)', () => {
+  function shared(frame = liveFrame()) {
+    const sent: { action: LiveAction; number: number }[] = [];
+    const spots: number[][] = [];
+    const heard: string[] = [];
+    const game = new DropInGame(roundLive(), CARDS, frame, 101, () => DEFAULT_SETTINGS, {
+      send: (action, number) => sent.push({ action, number }),
+      at: (...spot) => spots.push(spot),
+      sound: (kind) => heard.push(kind),
+    });
+    const play = (seconds: number, hands: Partial<Hands> = {}): void => {
+      for (let i = 0; i < Math.round(seconds * 60); i++) game.step(1 / 60, { ...IDLE, ...hands });
+    };
+    return { game, sent, spots, heard, play };
+  }
+  /** Bolt (201) is out of sight. */
+  const without = (overrides: Partial<LiveFrame> = {}): LiveFrame =>
+    liveFrame({
+      players: liveFrame().players.map((p) => (p.id === 201 ? { ...p, cell: null } : p)),
+      ...overrides,
+    });
+
+  it('plays on without an answer and says where the person is ten times a second', () => {
+    const { game, sent, spots, play } = shared();
+    play(2, { x: 1, aim: { x: 40, y: 10.5 } });
+    expect(game.time).toBeCloseTo(52);
+    expect(spots.length).toBeGreaterThan(15);
+    expect(sent.flatMap((s) => s.action.path).length).toBeGreaterThan(15);
+    expect(sent.map((s) => s.number)).toEqual(sent.map((_, i) => i + 1));
+  });
+
+  it('sends nothing but the spot while the person does nothing', () => {
+    const { sent, spots, play } = shared();
+    play(1);
+    expect([sent.length, spots.length > 5]).toEqual([0, true]);
+  });
+
+  it('waits for the answer to the message a tag went in', () => {
+    const { game, sent, play } = shared();
+    play(0.2, { shoot: true, aim: { x: 20.5, y: 10.5 } });
+    const { number } = sent.find((s) => s.action.shots.length)!;
+    const bolt = other(game, 201);
+    game.receive(liveFrame({ tick: 101 }), number - 1);
+    expect(game.shieldsOf(bolt) < bolt.row.shields || game.isDown(bolt)).toBe(true);
+    expect(game.notes.map((n) => n.text)).not.toContain('Someone else got them first');
+    game.receive(liveFrame({ tick: 102 }), number);
+    expect(game.notes.map((n) => n.text)).toContain('Someone else got them first');
+  });
+
+  it('neither draws nor tags someone the server keeps hidden, until they come into sight', () => {
+    const { game, sent, play } = shared(without());
+    const bolt = other(game, 201);
+    play(0.3, { shoot: true, aim: { x: 20.5, y: 10.5 } });
+    expect(game.sees(bolt)).toBe(false);
+    expect(sent.flatMap((s) => s.action.shots)).toEqual([null]);
+    game.receive(liveFrame({ tick: 101 }), 9);
+    expect([bolt.hidden, bolt.x, game.sees(bolt)]).toEqual([false, 20.5, true]);
+    game.receive(without({ tick: 102 }), 9);
+    expect(game.sees(bolt)).toBe(false);
+  });
+
+  it('points at what the server says was heard', () => {
+    const { game, heard } = shared(without());
+    game.receive(without({ tick: 101, heard: [{ type: 'steps', cell: [10, 20] }] }), 0);
+    expect(game.heard).toMatchObject([{ kind: 'steps', x: 20.5, y: 10.5 }]);
+    expect(heard).toContain('steps');
+  });
+
+  it('draws another person at the spots they send', () => {
+    const { game, play } = shared();
+    const bolt = other(game, 201);
+    game.place([[201, 22, 12, 1]]);
+    play(0.5);
+    expect(bolt.x).toBeCloseTo(22, 1);
+    expect(bolt.y).toBeCloseTo(12, 1);
+  });
+
+  it("takes the server's word for the clock and for a spot far off", () => {
+    const { game, play } = shared();
+    play(1, { x: 1 });
+    const near = game.me.x;
+    game.receive(liveFrame({ tick: 102 }), 9);
+    expect(game.me.x).toBe(near);
+    game.me.x = 28;
+    game.receive(liveFrame({ tick: 140 }), 9);
+    expect([game.me.x, game.time]).toEqual([10.5, 70]);
   });
 });

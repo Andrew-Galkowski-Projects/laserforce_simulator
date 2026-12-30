@@ -48,6 +48,7 @@ from matches.serializers import (
     MatchDetailSerializer,
     MatchSerializer,
 )
+from matches.live_server.tickets import make_ticket
 from matches.services import (
     MatchSetupError,
     build_heatmap,
@@ -55,6 +56,7 @@ from matches.services import (
     build_round_comparison,
     build_round_player_report_data,
     build_round_report_data,
+    check_matchup,
     create_sandbox_match,
     create_sandbox_round,
     resolve_batch_teams,
@@ -310,6 +312,23 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
             )
         except (MatchSetupError, NotPlayableError) as exc:
             raise ValidationError(str(exc))
+
+    @action(detail=False, methods=["post"], url_path="shared-ticket", url_name="ticket")
+    def shared_ticket(self, request: Request) -> Response:
+        """LIVE-08: a ticket to host two teams on a map on the game server, which
+        trusts it instead of a login. 400 for a setup that cannot be played."""
+        form = NewGameForm(
+            data=plain_form_data(NewGameForm, request.data), user=request.user
+        )
+        validate_form_or_raise(form)
+        red, blue = form.cleaned_data["team_red"], form.cleaned_data["team_blue"]
+        try:
+            check_matchup(red, blue)
+        except MatchSetupError as exc:
+            raise ValidationError(str(exc))
+        public = request.data.get("public") is True
+        ticket = make_ticket(red.pk, blue.pk, form.cleaned_data["arena_map"].pk, public)
+        return Response({"ticket": ticket})
 
     @action(detail=False, methods=["get"], url_path="live-engine", url_name="engine")
     def live_engine(self, request: Request) -> Response:

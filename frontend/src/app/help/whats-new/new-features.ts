@@ -16,6 +16,14 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Play a game with other people',
+    text:
+      'Host a game and send the link, or list it for everyone. Each person picks a player, without an ' +
+      'account, and the simulator plays the rest. You can drop in while a game is on. Nothing is saved yet.',
+    links: [{ label: 'Play with others', path: '/play' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Play a new game from the start',
     text:
       'Play It Yourself starts a new game without a saved Round: pick two teams and a map, take one ' +

@@ -535,4 +535,40 @@ describe('Setup form (/matches/new, /rounds/new)', () => {
       expect(link?.getAttribute('href')).toBe('/maps');
     });
   });
+
+  describe('a game to host (/rounds/host-game, LIVE-08)', () => {
+    async function openLobby(): Promise<TestRequest> {
+      await open('/rounds/host-game?team_red=3&team_blue=4&arena_map=11');
+      page().querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+      button('Open the Lobby').click();
+      await harness.fixture.whenStable();
+      return http.expectOne(`${BASE}/rounds/shared-ticket/`);
+    }
+
+    it('gets a ticket and takes it to the lobby, not in the address', async () => {
+      const request = await openLobby();
+      expect(request.request.body).toEqual({
+        team_red: 3,
+        team_blue: 4,
+        arena_map: 11,
+        public: false,
+      });
+      request.flush({ data: { ticket: 'signed' }, meta: {} });
+      await harness.fixture.whenStable();
+      expect(routerUrl()).toBe('/play/new');
+      expect(TestBed.inject(Router).lastSuccessfulNavigation()?.extras.state).toEqual({
+        ticket: 'signed',
+      });
+    });
+
+    it('shows why the setup was refused', async () => {
+      (await openLobby()).flush(
+        { errors: [{ code: 'invalid', message: 'Pick two teams.', field: null }], meta: {} },
+        { status: 400, statusText: 'Bad' },
+      );
+      await harness.fixture.whenStable();
+      expect(text(page())).toContain('Pick two teams.');
+      expect(routerUrl()).toContain('/rounds/host-game');
+    });
+  });
 });

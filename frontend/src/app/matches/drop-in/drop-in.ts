@@ -23,15 +23,16 @@ import { RoundsService } from '../../api/rounds.service';
 import { snapshotAt } from '../playback/snapshot-at';
 import { TICKS_PER_SECOND, tickClock } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
-import { RoleIcon } from '../shared/role-icon-img';
 import { loadRecord, loadRouteRecord } from '../shared/route-record';
-import { DropInGame, PlayerCard, SPECIAL_NAMES } from './drop-in-game';
-import { DropInSettings, keyLabel, loadSettings, saveSettings } from './drop-in-settings';
+import { DropInGame } from './drop-in-game';
+import { Result, cardsOf, keyHelp, resultOf } from './drop-in-play';
+import { DropInSettings, loadSettings, saveSettings } from './drop-in-settings';
 import { DropInSettingsPanel } from './drop-in-settings-panel';
 import { DropInSounds } from './drop-in-sounds';
 import { DropInStage } from './drop-in-stage';
 import { LiveFrame } from './live-protocol';
 import { LiveSimulator } from './live-simulator';
+import { SlotPicker, SlotSide } from './slot-picker';
 
 /** Nobody drops in to the last seconds: there is nothing left to play. */
 const LAST_SECONDS = 15;
@@ -53,22 +54,6 @@ interface Playable {
   ticks: number;
 }
 
-/** One of the twelve to choose from, as they stand at the moment. */
-interface Slot {
-  id: number;
-  name: string;
-  side: Side;
-  role: string;
-  lives: number;
-  out: boolean;
-}
-
-/** How the person's stretch of the Round went. */
-interface Result {
-  title: string;
-  lines: { label: string; value: string }[];
-}
-
 /**
  * `/rounds/:id/play?t=<seconds>`: **Drop in** (LIVE-03). Replays the Round in the browser up to
  * the moment, lets the person take one player over, and plays the rest live. Nothing is saved.
@@ -85,8 +70,8 @@ interface Result {
     MatButton,
     MatProgressBar,
     RecordNotFound,
-    RoleIcon,
     RouterLink,
+    SlotPicker,
   ],
   providers: [LiveSimulator],
   templateUrl: './drop-in.html',
@@ -133,47 +118,28 @@ export class DropIn {
   protected readonly moment = computed(() => tickClock(this.tick()));
   protected readonly seconds = computed(() => this.tick() / TICKS_PER_SECOND);
 
-  protected readonly slots = computed<Slot[]>(() =>
+  protected readonly slots = computed(() =>
     this.players().map((p) => {
       const lives =
         this.recorded(p.id)?.lives ?? this.load.record()?.startLives.get(p.id) ?? p.max_lives;
-      return { id: p.id, name: p.name, side: p.team, role: p.role, lives, out: lives <= 0 };
+      const out = lives <= 0;
+      const note = out ? 'out' : `${lives} lives`;
+      return { id: p.id, name: p.name, side: p.team, role: p.role, note, disabled: out };
     }),
   );
-  protected readonly sides = computed(() =>
-    (['red', 'blue'] as const).map((side) => {
-      const name = this.load.record()?.names[side];
-      return { side, name, slots: this.slots().filter((s) => s.side === side) };
-    }),
+  protected readonly sides = computed<SlotSide[]>(() =>
+    (['red', 'blue'] as const).map((side) => ({
+      side,
+      name: this.load.record()?.names[side] ?? '',
+      slots: this.slots().filter((s) => s.side === side),
+    })),
   );
   protected readonly pickedSlot = computed(() => this.slots().find((s) => s.id === this.picked()));
 
   /** What each key does for the picked player. */
-  protected readonly help = computed(() => {
-    const { keys } = this.settings();
-    const role = this.pickedSlot()?.role.toLowerCase() ?? '';
-    const key = (name: keyof typeof keys): string => keyLabel(keys[name]);
-    const gives = role === 'medic' || role === 'ammo';
-    const special = SPECIAL_NAMES[role];
-    return [
-      { key: [key('up'), key('left'), key('down'), key('right')].join(' '), does: 'Move' },
-      { key: 'Mouse', does: 'Aim' },
-      {
-        key: key('shoot'),
-        does: `Hold to shoot${gives ? ', or resupply a teammate you aim at' : ''}`,
-      },
-      { key: key('sprint'), does: 'Sprint: faster, with a narrower cone' },
-      { key: key('sneak'), does: 'Sneak: slow and quiet' },
-      { key: key('resupply'), does: 'Call your Medic and Ammo over' },
-      ...(special ? [{ key: key('special'), does: `Special: ${special.toLowerCase()}` }] : []),
-      ...(role === 'commander' || role === 'heavy'
-        ? [{ key: key('lock'), does: 'Hold on an enemy to send a missile' }]
-        : []),
-      { key: key('ping'), does: 'Ping what you point at' },
-      { key: key('pause'), does: 'Pause' },
-      { key: 'Touch', does: 'Left thumb moves, right thumb aims and shoots' },
-    ];
-  });
+  protected readonly help = computed(() =>
+    keyHelp(this.settings().keys, this.pickedSlot()?.role ?? ''),
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.sounds.close());
@@ -183,7 +149,7 @@ export class DropIn {
       if (!record) return;
       untracked(() => {
         this.leave();
-        this.picked.set(this.slots().find((s) => !s.out)?.id ?? null);
+        this.picked.set(this.slots().find((s) => !s.disabled)?.id ?? null);
         this.simulator.start(record.files, record.live, this.tick());
       });
     });
@@ -197,7 +163,7 @@ export class DropIn {
   /** Takes the picked player over, once the Round is at its moment. */
   protected dropIn(): void {
     const player = this.pickedSlot();
-    if (!player || player.out) return;
+    if (!player || player.disabled) return;
     this.sounds.unlock();
     this.leave();
     this.waiting.set(true);
@@ -226,24 +192,7 @@ export class DropIn {
   protected ended(): void {
     const game = this.game();
     if (!game) return;
-    const { row } = game.me;
-    const { start } = game;
-    this.result.set({
-      title: row.lives <= 0 ? 'You are out' : 'The Round is over',
-      lines: [
-        { label: 'Your score', value: (row.score - start.score).toLocaleString('en-US') },
-        { label: 'Tags', value: String(row.tags - start.tags) },
-        { label: 'Shots fired', value: String(game.fired) },
-        { label: 'Players downed', value: String(game.downs) },
-        { label: 'You played', value: tickClock((game.time - this.seconds()) * TICKS_PER_SECOND) },
-        ...(this.setup
-          ? this.sides().map(({ side, name }) => ({
-              label: `${name} (${side})`,
-              value: game.score[side].toLocaleString('en-US'),
-            }))
-          : []),
-      ],
-    });
+    this.result.set(resultOf(game, this.seconds(), this.setup ? this.sides() : []));
   }
 
   private savedRound(id: number): Observable<Playable> {
@@ -297,7 +246,7 @@ export class DropIn {
       }),
     );
     this.game.set(
-      new DropInGame(live, this.cards(), frame, playerId, this.settings, {
+      new DropInGame(live, cardsOf(this.players()), frame, playerId, this.settings, {
         send: (action) => this.simulator.step(action),
         sound: (kind, loudness, pan, seconds) => {
           if (this.settings().audio) this.sounds.play(kind, loudness, pan, seconds);
@@ -314,23 +263,5 @@ export class DropIn {
 
   private players(): Playable['players'] {
     return this.load.record()?.players ?? [];
-  }
-
-  private cards(): Map<number, PlayerCard> {
-    return new Map(
-      this.players().map((p) => [
-        p.id,
-        {
-          id: p.id,
-          name: p.name,
-          side: p.team,
-          role: p.role.toLowerCase(),
-          maxLives: p.max_lives,
-          maxShots: p.max_shots,
-          maxMissiles: p.max_missiles,
-          specialCost: p.special_cost,
-        },
-      ]),
-    );
   }
 }

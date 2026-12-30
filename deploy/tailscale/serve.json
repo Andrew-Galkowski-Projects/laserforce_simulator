@@ -9,6 +9,9 @@
       "Handlers": {
         "/": {
           "Proxy": "http://app:8000"
+        },
+        "/live/": {
+          "Proxy": "http://live:8001"
         }
       }
     }

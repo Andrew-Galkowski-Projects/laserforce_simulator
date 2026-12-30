@@ -245,6 +245,9 @@ src/
                           /rounds/:id/play (drop-in/: LIVE-03, play a slot live; its worker
                           runs the Python engine, docs/agents/matches/live-round.md; also
                           /rounds/new-game/play, a game with no saved Round),
+                          /play + /play/:code (shared-play/: LIVE-08, games with other people;
+                          outside the Shell, open to guests, off in the Desktop App; hosted from
+                          /rounds/host-game, setup-form kind 'host'; docs/agents/matches/shared-games.md),
                           /rounds/:id/momentum
                           (round-momentum/: HX-05, momentum.ts, pure: the Momentum line, the
                           team scores and the Nuke / Elimination marks), /rounds/:id/missile-log

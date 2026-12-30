@@ -149,6 +149,14 @@ describe('Login page', () => {
     expect(link?.getAttribute('href')).toBe('/register');
   });
 
+  it('lets someone without an account go to the shared games', async () => {
+    await harness.navigateByUrl('/login');
+    const link = [...page().querySelectorAll('a')].find(
+      (a) => a.textContent?.trim() === 'Join a game without an account',
+    );
+    expect(link?.getAttribute('href')).toBe('/play');
+  });
+
   it('shows no "Account created" notice on a plain visit', async () => {
     await harness.navigateByUrl('/login');
     expect(page().textContent).not.toContain('Account created');

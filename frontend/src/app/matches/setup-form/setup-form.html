@@ -3,7 +3,7 @@
   @if (noValidTeams()) {
     <p>
       You need at least one Team with a valid roster before you can
-      {{ kind === 'play' ? 'play' : 'simulate' }}.
+      {{ needsMap ? 'play' : 'simulate' }}.
     </p>
     <a mat-flat-button routerLink="/teams">Go to Teams</a>
   } @else if (noMaps()) {
@@ -13,7 +13,13 @@
     @if (kind === 'play') {
       <p>
         Pick two teams and a map. Next you choose the player you take, and the simulator plays the
-        other eleven. Nothing is saved.
+        other eleven. Nothing is saved. To play with other people,
+        <a routerLink="/play">join or host a game</a>.
+      </p>
+    } @else if (kind === 'host') {
+      <p>
+        Pick two teams and a map. You get a link to send to others, everyone picks a player, and the
+        simulator plays the rest.
       </p>
     }
     <form [formGroup]="form" (ngSubmit)="simulate()" novalidate>
@@ -70,7 +76,7 @@
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Arena Map</mat-label>
           <mat-select formControlName="arena_map" canSelectNullableOptions>
-            @if (kind !== 'play') {
+            @if (!needsMap) {
               <mat-option [value]="null">No map (3-zone fallback)</mat-option>
             }
             @for (arenaMap of maps(); track arenaMap.id) {
@@ -85,10 +91,15 @@
           }
         </mat-form-field>
       </div>
+      @if (kind === 'host') {
+        <mat-checkbox [checked]="listed()" (change)="listed.set($event.checked)">
+          Show it in the public list, so anyone can join
+        </mat-checkbox>
+      }
       <div class="setup__actions">
         <button mat-flat-button type="submit" [disabled]="busy()">
           @if (busy()) {
-            Simulating...
+            {{ kind === 'host' ? 'Opening...' : 'Simulating...' }}
           } @else {
             {{ submitLabel }}
           }

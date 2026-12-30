@@ -3,7 +3,7 @@ import { APP_TITLE } from './app-title';
 import { authGuard, hostedOnlyGuard, signedOutGuard } from './auth/auth.guard';
 
 /**
- * `/login`, `/register` and `/signup/complete` are the only open routes; everything else is a child of the layout-B `Shell`
+ * `/login`, `/register`, `/signup/complete` and `/play` are the only open routes; everything else is a child of the layout-B `Shell`
  * behind `authGuard`. The Shell and every feature area are lazily loaded, so the initial
  * bundle carries no Material layout code.
  */
@@ -26,6 +26,12 @@ export const routes: Routes = [
     loadComponent: () => import('./signup/signup-complete').then((m) => m.SignupComplete),
     canActivate: [signedOutGuard],
     title: `Complete account setup - ${APP_TITLE}`,
+  },
+  {
+    // LIVE-09: a guest with a link plays without an Account.
+    path: 'play',
+    loadChildren: () => import('./matches/matches.routes').then((m) => m.PLAY_ROUTES),
+    canActivate: [hostedOnlyGuard],
   },
   {
     path: '',

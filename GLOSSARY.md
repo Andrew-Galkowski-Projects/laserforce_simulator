@@ -25,6 +25,10 @@ _Avoid_: inferring simulated-vs-real from `rng_seed` presence (a null seed means
 A **Simulated round** a person **drops in** to: from the tick they join, they play one slot and the **Simulator** plays the other eleven. It is never saved and never counts in anyone's stats.
 _Avoid_: "live game" for an **Imported round** or a Round shown on Playback
 
+**Shared game**:
+A **Live round** several people play at once, each in their own slot, from a lobby one of them hosts. Joining needs no **Account**; hosting does.
+_Avoid_: "multiplayer match", "Match" (a Shared game is one Round)
+
 **Actual game log**:
 The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`. It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).

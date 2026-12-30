@@ -94,6 +94,11 @@ export class RoundsService {
     return this.api.get<NewGame>('rounds/new-game/', { ...params });
   }
 
+  /** A ticket to host a game on the game server (LIVE-08). */
+  sharedTicket(setup: NewGameParams & { public: boolean }): Observable<{ ticket: string }> {
+    return this.api.post<{ ticket: string }>('rounds/shared-ticket/', setup);
+  }
+
   /** The simulator's source, for the browser to run. */
   liveEngine(): Observable<LiveEngine> {
     return this.api.get<LiveEngine>('rounds/live-engine/');

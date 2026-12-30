@@ -14,6 +14,7 @@ from django.test import SimpleTestCase
 from laserforce_simulator.testing import assert_owner_only
 from matches.live_bundle import simulator_files
 from matches.live_round import LiveRound, pack_map, unpack_map
+from matches.live_server.tickets import read_ticket
 from matches.models import GameRound
 from matches.tests.conftest import make_team_with_slots
 from matches.tests.test_api_round_playback import _PlaybackApiCase
@@ -193,3 +194,35 @@ class NewGameApiTests(_PlaybackApiCase):
     def test_it_needs_a_sign_in(self) -> None:
         self.api.logout()
         self.assertEqual(self.ask().status_code, 401)
+
+
+class SharedTicketApiTests(NewGameApiTests):
+    """LIVE-08: ``POST /api/rounds/shared-ticket/`` refuses what a new game refuses."""
+
+    def ask(self, **changes: Any) -> Any:
+        setup = {
+            "team_red": self.red.pk,
+            "team_blue": self.blue.pk,
+            "arena_map": self.arena_map.pk,
+            **changes,
+        }
+        return self.api.post("/api/rounds/shared-ticket/", setup, format="json")
+
+    def test_it_sends_two_teams_a_map_and_everyone_to_pick_from(self) -> None:
+        ticket = read_ticket(self.ask(public=True).json()["data"]["ticket"])
+        self.assertEqual(
+            ticket,
+            {
+                "red": self.red.pk,
+                "blue": self.blue.pk,
+                "map": self.arena_map.pk,
+                "public": True,
+            },
+        )
+        ticket = read_ticket(self.ask().json()["data"]["ticket"])
+        self.assertFalse(ticket["public"])
+
+    # The game server tests these when it loads the ticket.
+    test_a_person_can_play_it_from_the_first_tick = None
+    test_one_player_cannot_be_on_both_sides = None
+    test_it_leaves_the_seed_to_the_browser_and_saves_nothing = None

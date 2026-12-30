@@ -135,7 +135,7 @@ class TakeOverTests(SimpleTestCase):
         before = _player(live, "red_scout_1")
         had = (before.final_lives, before.final_shots, before.cell_row)
         me = live.take_over("red_scout_1")
-        self.assertIs(live.live, me)
+        self.assertTrue(me.is_live)
         self.assertEqual((me.final_lives, me.final_shots, me.cell_row), had)
 
     def test_an_unknown_an_eliminated_or_a_second_player_is_refused(self) -> None:
@@ -307,6 +307,163 @@ class CallTests(SimpleTestCase):
             ammo.last_downed_time = live.tick  # never Active, so never gives
             frame = live.step()
         self.assertEqual(frame["called"], [])
+
+
+class SharedRoundTests(SimpleTestCase):
+    """LIVE-08: several people in one round, on a server."""
+
+    def _shared(
+        self, *tags: str, wall: bool = False, only: bool = True
+    ) -> tuple[LiveRound, list[Any]]:
+        live = LiveRound(_side(1), _side(101), _open_map(wall=wall), SEED, shared=True)
+        if only:
+            _alone(live, *tags)
+        return live, [live.take_over(tag) for tag in tags]
+
+    @staticmethod
+    def _row(frame: dict[str, Any], tag: str) -> dict[str, Any]:
+        return next(p for p in frame["players"] if p["tag"] == tag)
+
+    def test_each_person_plays_their_own_slot(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1")
+        _put(red, (5, 5))
+        _put(blue, (5, 9))
+        live.play(
+            {
+                "red_scout_1": {"path": [[5, 6]], "shots": ["blue_scout_1"]},
+                "blue_scout_1": {"path": [[6, 9]]},
+            }
+        )
+        self.assertEqual((red.cell_row, red.cell_col), (5, 6))
+        self.assertEqual((blue.cell_row, blue.cell_col), (6, 9))
+        self.assertEqual((red.counters.tags_made, blue.counters.tags_made), (1, 0))
+        barred = [
+            self._row(live.frame(mine), theirs)["barred"]
+            for mine, theirs in (
+                ("red_scout_1", "blue_scout_1"),
+                ("blue_scout_1", "red_scout_1"),
+            )
+        ]
+        self.assertEqual(barred, ["last", None])
+
+    def test_both_get_the_same_tag_and_someone_silent_stands_still(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1")
+        _put(red, (5, 5))
+        _put(blue, (5, 9))
+        live.play({"red_scout_1": {"shots": ["blue_scout_1"]}})
+        self.assertEqual((blue.cell_row, blue.cell_col), (5, 9))
+        for tag in ("red_scout_1", "blue_scout_1"):
+            kinds = [e["type"] for e in live.frame(tag)["events"]]
+            self.assertIn("tag", kinds)
+
+    def test_a_slot_has_one_person_and_can_be_given_back(self) -> None:
+        live, (red, _) = self._shared("red_scout_1", "blue_scout_1", only=False)
+        with self.assertRaises(ValueError):
+            live.take_over("red_scout_1")
+        cell = (red.cell_row, red.cell_col)
+        for _ in range(20):
+            live.play({})
+        self.assertEqual((red.cell_row, red.cell_col), cell)
+        live.give_back("red_scout_1")
+        for _ in range(40):
+            live.play({})
+        self.assertNotEqual((red.cell_row, red.cell_col), cell)
+        live.give_back("red_scout_1")  # twice is harmless
+        self.assertIs(live.take_over("red_scout_1"), red)
+
+    def test_nobody_outruns_a_sprint_or_walks_through_a_wall(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1", wall=True)
+        _put(red, (5, 2))
+        _put(blue, (5, 11))
+        live.play(
+            {
+                "red_scout_1": {"path": [[5, c] for c in range(3, 23)]},
+                "blue_scout_1": {"path": [[5, 13]]},  # over the wall at column 12
+            }
+        )
+        self.assertEqual(red.cell_col, 5)  # 16 ft saved up, at 5 ft a square
+        live.play({"red_scout_1": {"path": [[5, c] for c in range(6, 12)]}})
+        self.assertEqual(red.cell_col, 6)  # then 8 ft a tick
+        self.assertEqual((blue.cell_row, blue.cell_col), (5, 11))
+
+    def test_a_square_skipped_at_a_corner_is_still_a_walk(self) -> None:
+        live, (red, _) = self._shared("red_scout_1", "blue_scout_1", wall=True)
+        _put(red, (3, 11))
+        live.play({"red_scout_1": {"path": [[2, 12]]}})  # (3, 12) is the wall
+        self.assertEqual((red.cell_row, red.cell_col), (2, 12))
+
+    def test_a_shot_through_a_wall_is_a_miss(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1", wall=True)
+        _put(red, (5, 11))
+        _put(blue, (5, 13))
+        live.play({"red_scout_1": {"shots": ["blue_scout_1"]}})
+        self.assertEqual((red.counters.tags_made, red.counters.shots_missed), (0, 1))
+
+    def test_two_people_on_one_square_see_and_tag_each_other(self) -> None:
+        """A square is not in its own list of squares in sight."""
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1")
+        _put(red, (5, 5))
+        _put(blue, (5, 5))
+        for _ in range(3):  # past the walks from where they started
+            live.play({})
+        frame = live.frame("red_scout_1")
+        self.assertEqual(self._row(frame, "blue_scout_1")["cell"], [5, 5])
+        live.play({"red_scout_1": {"shots": ["blue_scout_1"]}})
+        self.assertEqual(red.counters.tags_made, 1)
+
+    def test_a_shot_at_someone_who_just_turned_the_corner_counts(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1", wall=True)
+        _put(red, (2, 5))
+        _put(blue, (2, 13))
+        live.play({})
+        live.play({"blue_scout_1": {"path": [[3, 13], [4, 13], [5, 13], [6, 13]]}})
+        self.assertFalse(live._map.can_see((2, 5), (6, 13)))
+        live.play({"red_scout_1": {"shots": ["blue_scout_1"]}})
+        self.assertEqual(red.counters.tags_made, 1)
+
+    def test_a_burst_is_cut_to_what_a_phaser_fires(self) -> None:
+        live, (red, _) = self._shared("red_scout_1", "blue_scout_1")
+        for _ in range(4):
+            live.play({"red_scout_1": {"shots": [None] * 50}})
+        self.assertEqual(red.counters.shots_missed, 2 + 1 + 1 + 1)
+
+    def test_the_frame_leaves_out_who_is_out_of_sight(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_heavy", wall=True)
+        _put(red, (5, 6))
+        _put(blue, (5, 20))
+        live.play({})
+        hidden = self._row(live.frame("red_scout_1"), "blue_heavy")
+        self.assertEqual(
+            (hidden["cell"], hidden["path"], hidden["lives"]), (None, [], 1)
+        )
+        self.assertEqual(
+            self._row(live.frame("red_scout_1"), "red_scout_1")["cell"], [5, 6]
+        )
+        _put(blue, (2, 6))
+        live.play({})
+        shown = self._row(live.frame("red_scout_1"), "blue_heavy")
+        self.assertEqual((shown["cell"], shown["lives"]), ([2, 6], blue.final_lives))
+        # Never what the page does not show of someone else.
+        self.assertEqual((shown["shots"], shown["missiles"], shown["sp"]), (0, 0, 0))
+
+    def test_steps_behind_a_wall_are_heard_roughly(self) -> None:
+        live, (red, blue) = self._shared("red_scout_1", "blue_scout_1", wall=True)
+        _put(red, (5, 10))
+        _put(blue, (5, 15))
+        live.play({"blue_scout_1": {"path": [[5, 14]]}})
+        frame = live.frame("red_scout_1")
+        self.assertIsNone(self._row(frame, "blue_scout_1")["cell"])
+        self.assertEqual([h["type"] for h in frame["heard"]], ["steps"])
+        self.assertNotEqual(frame["heard"][0]["cell"], [5, 14])
+        live.play({})
+        self.assertEqual(live.frame("red_scout_1")["heard"], [])
+
+    def test_a_round_that_is_not_shared_hides_nothing(self) -> None:
+        live = _round()
+        live.take_over("red_scout_1")
+        frame = live.step()
+        self.assertNotIn("heard", frame)
+        self.assertTrue(all(p["cell"] for p in frame["players"]))
 
 
 class PackedMapTests(SimpleTestCase):

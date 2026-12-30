@@ -1,0 +1,163 @@
+<header class="sh-top">
+  <a routerLink="/">{{ title }}</a>
+  <a mat-button routerLink="/play">All games</a>
+</header>
+<main class="sh-main">
+  @if (line.error(); as message) {
+    <p class="dr-error" role="alert">{{ message }}</p>
+  }
+  @if (line.lost()) {
+    <p class="dr-note" role="status">
+      The connection broke. Getting you back in; the simulator plays for you until then.
+    </p>
+  }
+  @if (line.welcome(); as w) {
+    @let lobby = line.lobby();
+    <div class="dr-head">
+      <div>
+        <p class="dr-kicker">
+          {{ lobby?.public ? 'Public game' : 'Private game' }} on {{ w.setup.arena_map_name }}
+        </p>
+        <h1>{{ w.setup.team_red_name }} vs {{ w.setup.team_blue_name }}</h1>
+      </div>
+      @if (game()) {
+        <button mat-stroked-button type="button" (click)="showSettings.set(!showSettings())">
+          Settings
+        </button>
+      }
+    </div>
+
+    @if (game(); as g) {
+      @for (current of [g]; track current) {
+        <app-drop-in-stage
+          [game]="current"
+          [(settings)]="settings"
+          [covered]="showSettings() || !!result()"
+          (left)="letGo()"
+          (finished)="ended()"
+        >
+          @if (result(); as r) {
+            <section class="dr-card" aria-labelledby="sh-result">
+              <h2 id="sh-result">{{ r.title }}</h2>
+              <dl>
+                @for (row of r.lines; track row.label) {
+                  <dt>{{ row.label }}</dt>
+                  <dd>{{ row.value }}</dd>
+                }
+              </dl>
+              <div class="dr-actions">
+                @if (lobby?.state !== 'over') {
+                  <button mat-flat-button type="button" (click)="letGo()">
+                    Pick another player
+                  </button>
+                } @else if (isHost()) {
+                  <button mat-flat-button type="button" (click)="again()">Play another game</button>
+                } @else {
+                  <p>{{ hostName() }} can start another game.</p>
+                }
+              </div>
+            </section>
+          }
+          @if (showSettings()) {
+            <app-drop-in-settings-panel
+              class="dr-settings"
+              [(settings)]="settings"
+              (closed)="closeSettings()"
+            />
+          }
+        </app-drop-in-stage>
+      }
+    } @else {
+      <section class="dr-panel sh-invite" aria-labelledby="sh-invite">
+        <h2 id="sh-invite">Bring others in</h2>
+        <p>
+          Send them this link, or the code <b>{{ w.code }}</b
+          >. They need no account.
+        </p>
+        <div class="dr-actions">
+          <code>{{ link() }}</code>
+          <button mat-stroked-button type="button" (click)="copyLink()">
+            {{ copied() ? 'Copied' : 'Copy link' }}
+          </button>
+        </div>
+      </section>
+      <section class="dr-panel" aria-labelledby="sh-pick">
+        <h2 id="sh-pick">
+          {{ lobby?.state === 'playing' ? 'Pick a player to drop in' : 'Pick your player' }}
+        </h2>
+        <p>The simulator plays everyone nobody picks.</p>
+        <app-slot-picker [sides]="sides()" [picked]="picked()" (pick)="pick($event)" />
+        @if (watching().length) {
+          <p class="sh-watching">No player yet: {{ watching().join(', ') }}</p>
+        }
+        @if (lobby?.state === 'playing') {
+          @if (line.watch(); as score) {
+            <p role="status">
+              The game is on: red {{ score.score.red.toLocaleString('en-US') }}, blue
+              {{ score.score.blue.toLocaleString('en-US') }}.
+            </p>
+          }
+        } @else if (lobby?.state === 'over') {
+          <div class="dr-actions">
+            @if (isHost()) {
+              <button mat-flat-button type="button" (click)="again()">Play another game</button>
+            } @else {
+              <p>This game is over. {{ hostName() }} can start another one.</p>
+            }
+          </div>
+        } @else {
+          <div class="dr-actions">
+            @if (isHost()) {
+              <button mat-flat-button type="button" [disabled]="!picked()" (click)="start()">
+                Start the game
+              </button>
+              @if (!picked()) {
+                <span>Pick a player first.</span>
+              }
+            } @else {
+              <p role="status">Waiting for {{ hostName() }} to start the game.</p>
+            }
+          </div>
+        }
+        @if (help().length) {
+          <dl class="dr-keys">
+            @for (row of help(); track row.does) {
+              <dt>{{ row.key }}</dt>
+              <dd>{{ row.does }}</dd>
+            }
+          </dl>
+        }
+      </section>
+    }
+  } @else if (nothingToHost) {
+    <section class="dr-panel">
+      <h1>Set the game up first</h1>
+      <p>Pick two teams and a map to host a game.</p>
+      <a mat-flat-button routerLink="/rounds/host-game">Host a game</a>
+    </section>
+  } @else {
+    <section class="dr-panel sh-join">
+      <h1>{{ code === 'NEW' ? 'Host a game' : 'Join game ' + code }}</h1>
+      <form (ngSubmit)="join()">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Your name</mat-label>
+          <input
+            matInput
+            name="name"
+            maxlength="24"
+            required
+            autocomplete="nickname"
+            [ngModel]="name()"
+            (ngModelChange)="name.set($event)"
+          />
+        </mat-form-field>
+        <button mat-flat-button type="submit" [disabled]="!name().trim()">
+          {{ code === 'NEW' ? 'Open the lobby' : 'Join' }}
+        </button>
+      </form>
+      @if (!signedIn && code !== 'NEW') {
+        <p>You need no account to play.</p>
+      }
+    </section>
+  }
+</main>

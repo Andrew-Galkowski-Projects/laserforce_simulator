@@ -9,7 +9,8 @@ export type Square = [number, number];
 export interface LivePlayerRow {
   id: number;
   tag: string;
-  cell: Square;
+  /** `null` in a shared game when the person cannot see them. */
+  cell: Square | null;
   /** The squares walked in the tick, the last one standing. */
   path: Square[];
   lives: number;
@@ -52,7 +53,12 @@ export interface LiveFrame {
   /** The roles on their way with a Resupply. */
   called: string[];
   events: LiveEvent[];
+  /** A shared game only: what was heard and not seen, and roughly where. */
+  heard?: { type: string; cell: Square }[];
 }
+
+/** Another person between two ticks of a shared game: id, x, y and the way they face. */
+export type LiveSpot = [number, number, number, number];
 
 /** What the person did in half a second. */
 export interface LiveAction {

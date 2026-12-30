@@ -79,6 +79,7 @@ Paths below are relative to the repo root.
 
 - Engine, `BatchSimulator`, models' field history, TIME-01 ticks, roles, shot resolver, EventLog, Score Calibration, GEN-01 fidelity tiers — `docs/agents/matches/simulation-engine.md`
 - Live round / Drop in: a person plays one slot in the browser (`matches/live_round.py`, `live_bundle.py`, `/rounds/:id/play`), the tick-by-tick engine seam `_begin_round` / `_step_round` / `_finish_round` + `RoundRun` — `docs/agents/matches/live-round.md`
+- Shared games: several people in one Live round, the game server process (`matches/live_server/`, `manage.py live_server`), tickets, lobbies, `/play` — `docs/agents/matches/shared-games.md`
 - REST API: request bodies for a script that drives the API end to end; endpoints, serializer fields and filters for matches, rounds (scoreboard), leagues, league screens and tournaments; round actions and analytics; League delete-summary / nav endpoints and the extra League dashboard keys (ANG-06-14); roster bio fields, team-screen `meta.team_options`, `can_link_self_insert` (ANG-06-16); nav `finance_enabled`, Team Finances `meta.team_options` + budget bounds (ANG-06-17); CORS; JWT auth and token endpoints; the full API conventions — `docs/agents/matches/api.md`
 - `/api/` route table — `docs/agents/matches/urls.md`
 - Celery, batch jobs, Job status, polling a job until it settles, the status payloads (API-03, `job_status.py`), task connection cleanup + close-in-transaction test guard (CI-01), the Angular Batch Simulate screen (ANG-06-12) — `docs/agents/matches/async-celery.md`

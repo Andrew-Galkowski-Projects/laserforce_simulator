@@ -4,9 +4,25 @@ import { LiveSetup, Side } from '../../api/rounds.models';
 import { TICKS_PER_SECOND } from '../shared/clock';
 import { Arena, Spot, bearing, clamp, distance, turn } from './arena';
 import { DropInSettings } from './drop-in-settings';
-import { LiveAction, LiveEvent, LiveFrame, LivePlayerRow } from './live-protocol';
+import { LiveAction, LiveEvent, LiveFrame, LivePlayerRow, LiveSpot, Square } from './live-protocol';
 
 export const TICK_SECONDS = 1 / TICKS_PER_SECOND;
+/** A shared game (LIVE-08): seconds between two messages to the server. */
+const PART_SECONDS = 0.1;
+/** A shared game: how far the clocks, and the person's spot, may part before the server's counts. */
+const CLOCK_SLACK = 0.3;
+const STRAY_FEET = 14;
+/** Seconds a person's reported spot is good for. */
+const SPOT_SECONDS = 0.6;
+/** The sound of each thing the server says was heard. */
+const HEARD_KINDS: Readonly<Record<string, SoundKind>> = {
+  steps: 'steps',
+  tag: 'shot',
+  miss: 'shot',
+  resupply_lives: 'resupply',
+  resupply_ammo: 'resupply',
+  missiled: 'missile',
+};
 /** Seconds a downed player stays down, and the first part in which nobody can tag them. */
 const RESET_SECONDS = 8;
 const SAFE_SECONDS = 4;
@@ -98,6 +114,10 @@ export interface Fighter extends Spot {
   heading: number;
   /** The way walked in the last tick, drawn over the next half second. */
   way: { spots: Spot[]; length: number; from: number } | null;
+  /** The server does not say where they are: out of sight in a shared game. */
+  hidden: boolean;
+  /** Another person's own spot, newer than the last tick. */
+  spot: { x: number; y: number; heading: number; at: number } | null;
   /** Someone they turn to for a moment: the player they shot at or resupplied. */
   facing: { at: Spot; until: number } | null;
   stepped: number;
@@ -122,7 +142,8 @@ export interface HitMark {
 interface Claim {
   target: Fighter;
   down: boolean;
-  sent: boolean;
+  /** The message it went in; `null` while it waits. */
+  sent: number | null;
 }
 
 /** A nuke that went off. */
@@ -179,8 +200,13 @@ export interface Hands {
 }
 
 export interface GameHooks {
-  /** Sends half a second of play to the simulator. */
-  send: (action: LiveAction) => void;
+  /** Sends a stretch of play to the simulator, numbered from 1. */
+  send: (action: LiveAction, number: number) => void;
+  /**
+   * Only in a shared game (LIVE-08): sends where the person is. The game then runs on the
+   * server's clock: it never waits for an answer and sends every tenth of a second.
+   */
+  at?: (x: number, y: number, heading: number) => void;
   /** Plays a sound: `loudness` 0 to 1, `pan` -1 (left) to 1. A fuse burns `seconds`. */
   sound: (kind: SoundKind, loudness: number, pan: number, seconds?: number) => void;
 }
@@ -229,8 +255,11 @@ export class DropInGame {
   /** When the last frame came in. */
   private frameAt: number;
   private action = emptyAction();
-  /** Shots sent and not answered yet, so the counter does not jump back. */
-  private pendingShots = 0;
+  /** Shots sent and not answered yet, by message, so the counter does not jump back. */
+  private pending: { sent: number; shots: number }[] = [];
+  /** The number of the last message. */
+  private sent = 0;
+  private lockSent: string | null = null;
   private waiting = false;
   private nextTick: number;
   private nextShot = 0;
@@ -268,7 +297,9 @@ export class DropInGame {
       const card = cards.get(row.id);
       if (!card) continue;
       const fighter: Fighter = {
-        ...middle(row.cell),
+        ...middle(row.cell ?? [-1, -1]),
+        hidden: !row.cell,
+        spot: null,
         card,
         row,
         heading: card.side === 'red' ? 0 : Math.PI,
@@ -286,6 +317,11 @@ export class DropInGame {
     this.start = me.row;
     this.lastSquare = String(me.row.cell);
     this.wasDown = me.row.reset > 0;
+  }
+
+  /** Whether others play too, on a server's clock: nobody can pause it. */
+  get shared(): boolean {
+    return this.hooks.at !== undefined;
   }
 
   // --- what the page shows -------------------------------------------------
@@ -376,7 +412,8 @@ export class DropInGame {
   }
 
   get shots(): number {
-    return Math.max(0, this.me.row.shots - this.pendingShots - this.action.shots.length);
+    const pending = this.pending.reduce((sum, p) => sum + p.shots, 0);
+    return Math.max(0, this.me.row.shots - pending - this.action.shots.length);
   }
 
   get score(): Record<Side, number> {
@@ -417,7 +454,8 @@ export class DropInGame {
     return feet / this.feet;
   }
 
-  sees(target: Spot): boolean {
+  sees(target: Spot | Fighter): boolean {
+    if ('hidden' in target && target.hidden) return false;
     const { fog, near } = this.settings();
     if (!fog) return true;
     const far = distance(this.me, target);
@@ -495,7 +533,7 @@ export class DropInGame {
     this.wasShooting = hands.shoot;
     if (this.time + seconds >= this.nextTick) {
       if (this.waiting) return;
-      this.sendTick(hands);
+      this.sendPart(hands);
     }
     this.time += seconds;
     const { time } = this;
@@ -512,11 +550,12 @@ export class DropInGame {
     if (hands.shoot || this.clicked) this.shoot();
   }
 
-  /** Takes in the simulator's answer to the last half second. */
-  receive(frame: LiveFrame): void {
+  /** Takes in the simulator's answer, which counts every message up to number `answered`. */
+  receive(frame: LiveFrame, answered = this.sent): void {
     this.waiting = false;
-    this.pendingShots = 0;
+    this.pending = this.pending.filter((p) => p.sent > answered);
     this.frame = frame;
+    if (this.shared) this.followServer(frame);
     this.frameAt = this.time;
     const livesBefore = this.me.row.lives;
     for (const row of frame.players) {
@@ -527,14 +566,14 @@ export class DropInGame {
       fighter.justDowned = row.reset > 0 && before.reset < row.reset;
       fighter.row = row;
       if (fighter !== this.me) {
-        fighter.way = this.wayTo(fighter, row);
+        this.showWay(fighter, row);
         if (fighter.justDowned && !this.claimed(fighter)) this.light(fighter, 'down');
       }
       this.noteNuke(row);
       const locked = (row.locking === this.me.row.tag || fighter === this.me) && row.locking;
       if (locked && locked !== before.locking) this.hooks.sound('locked', 0.9, 0);
     }
-    this.settleClaims(frame.events);
+    this.settleClaims(frame.events, answered);
     if (this.asked !== null && !frame.called.length && this.time - this.asked > 0.6) {
       const came = frame.events.some(
         (e) => e.target === this.me.row.id && e.type.includes('resupply'),
@@ -548,13 +587,46 @@ export class DropInGame {
       this.due.push({ at: this.time + (now ? 0 : this.random() * 0.35), event });
       if (isDetonation(event)) this.detonate(event, livesBefore - this.me.row.lives);
     }
+    for (const { type, cell } of frame.heard ?? []) {
+      const kind = HEARD_KINDS[type];
+      if (kind) this.hear(kind, middle(cell), `${type}${cell}`, true);
+    }
     if (frame.over || this.me.row.lives <= 0) {
       this.showDue(Infinity);
       this.over = true;
     }
   }
 
+  /** Where other people are now, between two ticks of a shared game. */
+  place(spots: readonly LiveSpot[]): void {
+    for (const [id, x, y, heading] of spots) {
+      const fighter = this.others.find((f) => f.row.id === id);
+      if (!fighter) continue;
+      fighter.spot = { x, y, heading, at: this.time };
+      if (fighter.hidden) Object.assign(fighter, { x, y, heading, hidden: false });
+    }
+  }
+
   // --- inside a tick -------------------------------------------------------
+
+  /** The server's clock and its word on where the person stands win. */
+  private followServer(frame: LiveFrame): void {
+    const late = frame.tick * TICK_SECONDS - this.time;
+    if (Math.abs(late) > CLOCK_SLACK) {
+      this.time += late;
+      this.nextTick = Math.min(this.nextTick, this.time + PART_SECONDS);
+      this.nextShot = Math.min(this.nextShot, this.time + HEAVY_SHOT_GAP);
+      this.nextBeep = Math.min(this.nextBeep, this.time + AIM_BEEP);
+    }
+    const cell = frame.players.find((row) => row.id === this.me.row.id)?.cell;
+    if (!cell) return;
+    const spot = middle(cell);
+    if (distance(spot, this.me) > Math.max(2, this.squares(STRAY_FEET))) {
+      Object.assign(this.me, spot);
+      this.lastSquare = String(cell);
+      this.action.path = [];
+    }
+  }
 
   /** A burning fuse sounds once, for as long as it burns. */
   private noteNuke(row: LivePlayerRow): void {
@@ -578,9 +650,10 @@ export class DropInGame {
   }
 
   /** Checks the tags shown at the click against what the simulator says happened. */
-  private settleClaims(events: LiveEvent[]): void {
+  private settleClaims(events: LiveEvent[], answered: number): void {
     const landed = events.filter((e) => e.type === 'tag' && e.actor === this.me.row.id);
-    for (const { target } of this.claims.filter((c) => c.sent)) {
+    const isAnswered = (c: Claim): boolean => c.sent !== null && c.sent <= answered;
+    for (const { target } of this.claims.filter(isAnswered)) {
       const at = landed.findIndex((e) => e.target === target.row.id);
       if (at >= 0) landed.splice(at, 1);
       else {
@@ -592,7 +665,7 @@ export class DropInGame {
         this.say(word, 'plain', target);
       }
     }
-    this.claims = this.claims.filter((c) => !c.sent);
+    this.claims = this.claims.filter((c) => !isAnswered(c));
   }
 
   private light(f: Fighter, kind: FlashKind): void {
@@ -610,17 +683,29 @@ export class DropInGame {
     this.wasDown = down;
   }
 
-  private sendTick(hands: Hands): void {
-    if (hands.lock && !this.action.shots.length) {
-      this.action.lock = this.lockTarget(hands.aim)?.row.tag ?? null;
+  private sendPart(hands: Hands): void {
+    const lock = hands.lock && !this.action.shots.length;
+    const locked = (lock && this.lockTarget(hands.aim)?.row.tag) || null;
+    if (this.hooks.at) {
+      // The server holds a lock until it hears otherwise.
+      if (locked !== this.lockSent) this.action.lock = this.lockSent = locked;
+      this.nextTick = this.time + PART_SECONDS;
+      this.hooks.at(this.me.x, this.me.y, this.me.heading);
+      const { path, shots, ...rest } = this.action;
+      if (!path.length && !shots.length && !Object.keys(rest).length) return;
+    } else {
+      if (lock) this.action.lock = locked;
+      this.waiting = true;
+      this.nextTick += TICK_SECONDS;
     }
-    this.pendingShots = this.action.shots.length;
-    for (const claim of this.claims) claim.sent = true;
-    this.waiting = true;
-    this.nextTick += TICK_SECONDS;
+    this.sent++;
+    if (this.action.shots.length) {
+      this.pending.push({ sent: this.sent, shots: this.action.shots.length });
+    }
+    for (const claim of this.claims) claim.sent ??= this.sent;
     const action = this.action;
     this.action = emptyAction();
-    this.hooks.send(action);
+    this.hooks.send(action, this.sent);
   }
 
   private lockTarget(aim: Spot | null): Fighter | null {
@@ -646,7 +731,7 @@ export class DropInGame {
   /** Whether the person's aim is on a player, `reach` bodies wide or as wide as the cone. */
   private onLine(f: Fighter, bodies: number, cone: number): number | null {
     const line = this.offLine(f);
-    if (!line || line.along > this.squares(90)) return null;
+    if (!line || f.hidden || line.along > this.squares(90)) return null;
     const width = Math.max(bodies * this.body, line.along * Math.tan(cone));
     return line.off < width && this.inView(f) ? line.along : null;
   }
@@ -739,7 +824,7 @@ export class DropInGame {
   private claim(target: Fighter): void {
     const left = this.shieldsOf(target) - this.power;
     const down = left <= 0;
-    this.claims.push({ target, down, sent: false });
+    this.claims.push({ target, down, sent: null });
     this.mark = { kind: down ? 'tag' : 'shield', at: this.time };
     this.light(target, down ? 'tag' : 'shield');
     this.hooks.sound(down ? 'tag' : 'shield', 1, 0);
@@ -806,22 +891,54 @@ export class DropInGame {
     }
   }
 
-  private wayTo(fighter: Fighter, row: LivePlayerRow): Fighter['way'] {
-    const spots = [{ x: fighter.x, y: fighter.y }, ...row.path.map(middle)];
-    if (!row.path.length) spots.push(middle(row.cell));
+  /** The way they walked in the tick, or that they went out of sight or came into it. */
+  private showWay(fighter: Fighter, row: LivePlayerRow): void {
+    const wasHidden = fighter.hidden;
+    fighter.hidden = !row.cell;
+    if (!row.cell) {
+      fighter.way = fighter.spot = null;
+      return;
+    }
+    if (wasHidden) Object.assign(fighter, middle(row.path[0] ?? row.cell));
+    fighter.way = this.wayTo(fighter, row.path, row.cell);
+  }
+
+  private wayTo(fighter: Fighter, path: Square[], cell: Square): Fighter['way'] {
+    const spots = [{ x: fighter.x, y: fighter.y }, ...path.map(middle)];
+    if (!path.length) spots.push(middle(cell));
     let length = 0;
     for (let i = 1; i < spots.length; i++) length += distance(spots[i - 1], spots[i]);
     return { spots, length, from: this.time };
   }
 
+  /** Draws a person after their own spots, which come several times a tick. */
+  private moveSpotted(f: Fighter, spot: Spot & { heading: number }, seconds: number): void {
+    const share = Math.min(1, seconds * 14);
+    const to = { x: f.x + (spot.x - f.x) * share, y: f.y + (spot.y - f.y) * share };
+    f.stepped += distance(f, to);
+    Object.assign(f, to);
+    f.heading += turn(spot.heading - f.heading) * share;
+    f.way = null;
+  }
+
   private moveOther(f: Fighter, seconds: number): void {
-    if (!f.way) return;
-    let left = f.way.length * clamp((this.time - f.way.from) / TICK_SECONDS, 0, 1);
+    if (f.spot && this.time - f.spot.at < SPOT_SECONDS) this.moveSpotted(f, f.spot, seconds);
+    else if (f.way) this.moveAlong(f, f.way, seconds);
+    else return;
+    if (f.stepped > this.squares(5)) {
+      f.stepped = 0;
+      this.hear('steps', f, `steps${f.row.id}`);
+    }
+    if (this.sees(f)) this.lastSeen.set(f.row.id, { x: f.x, y: f.y, at: this.time });
+  }
+
+  private moveAlong(f: Fighter, way: NonNullable<Fighter['way']>, seconds: number): void {
+    let left = way.length * clamp((this.time - way.from) / TICK_SECONDS, 0, 1);
     let ahead = f.heading;
-    for (let i = 1; i < f.way.spots.length; i++) {
-      const [a, b] = [f.way.spots[i - 1], f.way.spots[i]];
+    for (let i = 1; i < way.spots.length; i++) {
+      const [a, b] = [way.spots[i - 1], way.spots[i]];
       const part = distance(a, b);
-      if (left > part && i < f.way.spots.length - 1) {
+      if (left > part && i < way.spots.length - 1) {
         left -= part;
         continue;
       }
@@ -833,20 +950,16 @@ export class DropInGame {
     }
     if (f.facing && f.facing.until > this.time) ahead = bearing(f, f.facing.at);
     f.heading += turn(ahead - f.heading) * Math.min(1, seconds * 9);
-    if (this.time - f.way.from < TICK_SECONDS) {
-      f.stepped += (f.way.length / TICK_SECONDS) * seconds;
+    if (this.time - way.from < TICK_SECONDS) {
+      f.stepped += (way.length / TICK_SECONDS) * seconds;
     }
-    if (f.stepped > this.squares(5)) {
-      f.stepped = 0;
-      this.hear('steps', f, `steps${f.row.id}`);
-    }
-    if (this.sees(f)) this.lastSeen.set(f.row.id, { x: f.x, y: f.y, at: this.time });
   }
 
   // --- what the simulator said happened ------------------------------------
 
   private showDue(until: number): void {
-    const now = this.due.filter((d) => d.at <= until);
+    // A page that was in the background does not play an old minute at once.
+    const now = this.due.filter((d) => d.at <= until && d.at > this.time - 2);
     this.due = this.due.filter((d) => d.at > until);
     for (const { event } of now) this.show(event);
   }
@@ -881,7 +994,7 @@ export class DropInGame {
   private showShot(event: LiveEvent, actor: Fighter, target: Fighter): void {
     const missile = event.type === 'missiled';
     const mine = actor === this.me;
-    if (!mine || missile) {
+    if ((!mine || missile) && !actor.hidden && !target.hidden) {
       const miss = event.type === 'miss';
       const wide = miss ? (this.random() < 0.5 ? -1 : 1) * (0.05 + this.random() * 0.08) : 0;
       const angle = bearing(actor, target) + wide;
@@ -933,13 +1046,13 @@ export class DropInGame {
   }
 
   /** A sound at a spot: an arrow when the person cannot see where it came from. */
-  private hear(kind: SoundKind, from: Spot, id: string): void {
+  private hear(kind: SoundKind, from: Spot, id: string, unseen = false): void {
     const far = distance(this.me, from) / this.squares(HEARD_FEET[kind] ?? 50);
     if (far > 1) return;
     const pan = far === 0 ? 0 : Math.cos(bearing(this.me, from)) * 0.9;
     const muffled = this.arena.clear(this.me, from) ? 1 : 0.6;
     this.hooks.sound(kind, (1 - far * 0.85) * muffled, pan);
-    if (from === this.me || this.sees(from)) return;
+    if (from === this.me || (!unseen && this.sees(from))) return;
     const known = this.heard.find((h) => h.id === id);
     const spot = { x: from.x, y: from.y, at: this.time, far };
     if (known) Object.assign(known, spot);

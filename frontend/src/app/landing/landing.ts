@@ -6,11 +6,20 @@ import { APP_TITLE } from '../app-title';
 import { listAll } from '../api/list-all';
 import { LEAGUE_STATE_LABELS, League } from '../api/leagues.models';
 import { LeaguesService } from '../api/leagues.service';
+import { AuthService } from '../auth/auth.service';
 import { apiMessage } from '../shared/api-message';
 import { GENERIC_ERROR_MESSAGE } from '../shared/form-errors';
 
+interface Start {
+  title: string;
+  text: string;
+  path: string;
+  /** Needs the game server, which the Desktop App has not got. */
+  hostedOnly?: boolean;
+}
+
 /** What there is to do, each opening its own form. */
-const STARTS = [
+const STARTS: readonly Start[] = [
   {
     title: 'Play a Match',
     text: 'Pick two teams and simulate two Rounds.',
@@ -20,6 +29,12 @@ const STARTS = [
     title: 'Play it yourself',
     text: 'Take one player in a new game and play it live.',
     path: '/rounds/new-game',
+  },
+  {
+    title: 'Play with others',
+    text: 'Join a public game, or host one and send the link.',
+    path: '/play',
+    hostedOnly: true,
   },
   {
     title: 'Start a League',
@@ -46,7 +61,7 @@ const STARTS = [
     text: 'Generate full teams in one go, or build your own.',
     path: '/teams',
   },
-] as const;
+];
 
 /**
  * `/`: a Continue card per active League (every page, newest first; hidden when there is none),
@@ -64,7 +79,9 @@ export class Landing {
 
   protected readonly title = APP_TITLE;
   protected readonly inProgress = signal<League[]>([]);
-  protected readonly starts = STARTS;
+  protected readonly starts = inject(AuthService).currentUser()?.desktop
+    ? STARTS.filter((start) => !start.hostedOnly)
+    : STARTS;
   /** The Leagues have loaded, or failed to. */
   protected readonly settled = signal(false);
   protected readonly loadError = signal<string | null>(null);

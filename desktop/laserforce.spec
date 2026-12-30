@@ -99,6 +99,8 @@ a = Analysis(
         "storages",
         "redis",
         "gunicorn",
+        # LIVE-08: the game server, which nothing in the App imports or starts.
+        "websockets",
     ],
 )
 pyz = PYZ(a.pure)

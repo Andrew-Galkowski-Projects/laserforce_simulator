@@ -6,6 +6,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatOption, MatSelect } from '@angular/material/select';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -15,6 +16,7 @@ import { ArenaMap } from '../../api/maps.models';
 import { MapsService } from '../../api/maps.service';
 import { MatchType } from '../../api/matches.models';
 import { MatchesService } from '../../api/matches.service';
+import { NewGameParams } from '../../api/rounds.models';
 import { RoundsService } from '../../api/rounds.service';
 import { TeamListItem } from '../../api/teams.models';
 import { TeamsService } from '../../api/teams.service';
@@ -38,6 +40,7 @@ const MATCH_TYPES: readonly { value: MatchType; label: string }[] = [
     ReactiveFormsModule,
     RouterLink,
     MatButton,
+    MatCheckbox,
     MatError,
     MatFormField,
     MatHint,
@@ -61,11 +64,15 @@ export class SetupForm {
     match: 'New Match',
     round: 'New Single Round',
     play: 'Play It Yourself',
+    host: 'Host a Game',
   }[this.kind];
+  /** A person walks around in the game, so it needs a map. */
+  protected readonly needsMap = this.kind === 'play' || this.kind === 'host';
   protected readonly submitLabel = {
     match: 'Simulate Match',
     round: 'Simulate Round',
     play: 'Pick a Player',
+    host: 'Open the Lobby',
   }[this.kind];
 
   /** The Account's Teams; null until loaded. */
@@ -87,11 +94,11 @@ export class SetupForm {
     team_blue: new FormControl<number | null>(null, Validators.required),
     match_type: ['friendly' as MatchType],
     /** null is the 3-zone fallback, which nobody can walk around in. */
-    arena_map: new FormControl<number | null>(
-      null,
-      this.kind === 'play' ? Validators.required : null,
-    ),
+    arena_map: new FormControl<number | null>(null, this.needsMap ? Validators.required : null),
   });
+
+  /** Hosting: whether the game shows in the public list. */
+  protected readonly listed = signal(true);
 
   protected readonly matchTypes = MATCH_TYPES;
   protected readonly requiredMessage = REQUIRED_MESSAGE;
@@ -110,7 +117,7 @@ export class SetupForm {
       maps.list({ ...page, has_confirmed_config: true, ordering: 'name' }),
     ).subscribe((items) => {
       this.maps.set(items);
-      this.noMaps.set(this.kind === 'play' && items.length === 0);
+      this.noMaps.set(this.needsMap && items.length === 0);
     });
     // Back from the game's "Change teams or map".
     const asked = this.route.queryParamMap;
@@ -139,6 +146,7 @@ export class SetupForm {
     }
     // `required` passed, so both sides are picked.
     const sides = { team_red, team_blue } as { team_red: number; team_blue: number };
+    if (this.kind === 'host') return this.openLobby({ ...sides, arena_map: arena_map! });
     const created: Observable<{ id: number; winner_name: string | null }> =
       this.kind === 'match'
         ? this.matches.create({ ...sides, match_type, arena_map })
@@ -153,6 +161,18 @@ export class SetupForm {
         const outcome = result.winner_name !== null ? `${result.winner_name} won!` : 'Tie game.';
         this.notify(`${headline} ${outcome}`);
       },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.nonFieldErrors.set(applyApiErrors(this.form, error));
+      },
+    });
+  }
+
+  /** The lobby takes the ticket from the navigation state, so it is never in an address. */
+  private openLobby(setup: NewGameParams): void {
+    this.busy.set(true);
+    this.rounds.sharedTicket({ ...setup, public: this.listed() }).subscribe({
+      next: (state) => void this.router.navigate(['/play/new'], { state }),
       error: (error: unknown) => {
         this.busy.set(false);
         this.nonFieldErrors.set(applyApiErrors(this.form, error));

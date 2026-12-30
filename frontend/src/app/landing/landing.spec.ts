@@ -11,7 +11,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { By } from '@angular/platform-browser';
 import { environment } from '../../environments/environment';
 import { League } from '../api/leagues.models';
-import { signIn } from '../api/testing/auth-fixtures';
+import { DESKTOP_USER, signIn } from '../api/testing/auth-fixtures';
 import { routes } from '../app.routes';
 import { authInterceptor } from '../auth/auth.interceptor';
 import { league, pageEnvelope } from '../leagues/testing/league-fixtures';
@@ -81,12 +81,20 @@ describe('Landing (/, spec #460)', () => {
     expect(startCards().map((c) => [text(c.querySelector('h3')), c.getAttribute('href')])).toEqual([
       ['Play a Match', '/matches/new'],
       ['Play it yourself', '/rounds/new-game'],
+      ['Play with others', '/play'],
       ['Start a League', '/leagues/new'],
       ['Run a Tournament', '/tournaments/new'],
       ['Batch Simulate', '/matches/batch'],
       ['Import a real game', '/rounds/import'],
       ['Make teams', '/teams'],
     ]);
+  });
+
+  it('leaves out Play with others in the Desktop App, which has no game server', async () => {
+    await signIn(DESKTOP_USER);
+    await open([]);
+    expect(startCards().map((c) => c.getAttribute('href'))).not.toContain('/play');
+    http.expectOne((r) => r.url.endsWith('/accounts/desktop-update/'));
   });
 
   it('puts the Leagues to continue above the start cards, which wait for them', async () => {
@@ -148,7 +156,7 @@ describe('Landing (/, spec #460)', () => {
     await harness.fixture.whenStable();
     expect(text(errorBox())).toBe('Boom. Retry');
     expect(inProgress()).toBeNull();
-    expect(startCards()).toHaveLength(7);
+    expect(startCards()).toHaveLength(8);
 
     errorBox()?.querySelector('button')?.click();
     await harness.fixture.whenStable();

@@ -154,8 +154,10 @@ export class DropInStage {
     const game = this.game();
     const { painter } = this;
     if (!painter) return;
-    const going = !this.paused() && !this.covered() && !game.over;
-    if (going) {
+    // A shared game goes on without the person: a panel only takes their hands off it.
+    const still = this.paused() || this.covered();
+    if (still && game.shared) this.letGo();
+    if ((!still || game.shared) && !game.over) {
       this.turnWithKeys(game, seconds);
       painter.follow(this.cursor, seconds);
       game.step(seconds, this.hands(painter));
@@ -240,7 +242,10 @@ export class DropInStage {
 
   /** The commands that happen once a press; the rest are held. */
   protected command(command: Command): void {
-    if (command === 'pause') return this.paused.update((paused) => !paused);
+    if (command === 'pause') {
+      if (!this.game().shared) this.paused.update((paused) => !paused);
+      return;
+    }
     if (this.paused() || this.covered()) return;
     const game = this.game();
     if (command === 'resupply') game.callResupply();
@@ -263,10 +268,14 @@ export class DropInStage {
 
   /** The window lost the keys: nothing stays held, and the game waits. */
   protected stopHands(): void {
+    this.letGo();
+    if (!this.done && !this.game().shared) this.paused.set(true);
+  }
+
+  private letGo(): void {
     this.held.clear();
     this.tapped.clear();
     this.thumbs.clear();
-    if (!this.done) this.paused.set(true);
   }
 
   // --- the pointer ---------------------------------------------------------

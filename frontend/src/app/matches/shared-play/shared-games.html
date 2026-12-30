@@ -1,0 +1,61 @@
+<header class="sh-top">
+  <a routerLink="/">{{ title }}</a>
+  @if (!signedIn) {
+    <a mat-button routerLink="/login">Sign in</a>
+  }
+</header>
+<main class="sh-main">
+  <div class="dr-head">
+    <h1>Play with others</h1>
+    @if (signedIn) {
+      <a mat-flat-button routerLink="/rounds/host-game">Host a game</a>
+    }
+  </div>
+  <section class="dr-panel sh-join" aria-labelledby="sh-code">
+    <h2 id="sh-code">Join with a code</h2>
+    <form (ngSubmit)="join()">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Code or link</mat-label>
+        <input
+          matInput
+          name="code"
+          autocomplete="off"
+          [ngModel]="code()"
+          (ngModelChange)="code.set($event)"
+        />
+      </mat-form-field>
+      <button mat-stroked-button type="submit" [disabled]="!code().trim()">Join</button>
+    </form>
+  </section>
+  <section class="dr-panel" aria-labelledby="sh-public">
+    <h2 id="sh-public">Public games</h2>
+    @if (line.error(); as message) {
+      <p class="dr-error" role="alert">{{ message }}</p>
+    } @else if (line.games(); as games) {
+      <ul class="sh-games">
+        @for (g of games; track g.code) {
+          <li>
+            <div>
+              <b>{{ g.team_red_name }} vs {{ g.team_blue_name }}</b>
+              <small>
+                {{ g.arena_map_name }}, hosted by {{ g.host }}, {{ g.people }}
+                {{ g.people === 1 ? 'person' : 'people' }},
+                {{ g.state === 'lobby' ? 'not started' : 'playing now' }}
+              </small>
+            </div>
+            <a
+              mat-stroked-button
+              [routerLink]="['/play', g.code]"
+              [attr.aria-label]="'Join ' + g.host + '’s game'"
+              >{{ g.state === 'lobby' ? 'Join' : 'Drop in' }}</a
+            >
+          </li>
+        } @empty {
+          <li>No public games right now.{{ signedIn ? ' Host one.' : '' }}</li>
+        }
+      </ul>
+    } @else {
+      <p role="status">Looking for games.</p>
+    }
+  </section>
+</main>

@@ -25,7 +25,7 @@ class RoundRun:
     pending_nukes: list[PendingNuke]
     ctx: RoundContext
     event_log: list[dict[str, Any]] | None = None
-    #: LIVE-01: what the live player does this tick, as the AI's own plan dicts.
+    #: LIVE-01: what the live players do this tick, as the AI's own plan dicts.
     live_plans: list[dict[str, Any]] = field(default_factory=list)
     #: The tick a team went out, else ``SURVIVED_SENTINEL``.
     eliminated_at: int = SURVIVED_SENTINEL

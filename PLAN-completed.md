@@ -11593,4 +11593,26 @@ plays from tick 0 with a person in a slot. Left: a New game screen, an endpoint 
 rosters, `pack_map` and a fresh seed (`live_payload` takes a saved `GameRound` only), and a result
 card with no saved Round to compare with. Still in the browser. Needs LIVE-03.
 
+### LIVE-08 · [DONE] Several people in one game (owner, 2026-12-29: "eventually")
+
+**[DONE] Shipped (2026-12-30).** Host a game, send the link or list it, and up to twelve people play
+one simulated game, guests too. A game server process (`manage.py live_server`, ADR-0055) runs it
+and decides which tags count; each person is sent only what they can see or hear. People drop in and
+out while it runs. See `docs/agents/matches/shared-games.md`.
+
+The in-browser simulator serves one person: `LiveRound.live` is one slot, the page decides its own
+hits, gets all twelve positions and can pause. A shared game needs:
+
+- One place that runs it. Recommended: a game server process beside gunicorn (whose three sync
+  workers cannot hold a game or a constant connection), running the same `LiveRound`. A browser as
+  host saves the server, but the game ends with the host and the host could cheat.
+- Several person slots in `LiveRound`, an action for each a tick, and the simulator back in a slot
+  when its person leaves. No pause.
+- People's positions sent several times a second: a half-second tick would show them late.
+- Tags decided by the shared game, and each person sent only what they can see or hear.
+
+Shared games are saved, because guests keep their stats (LIVE-09). Ask the owner first: where the
+server runs; where these stats show (suggested: apart from the simulated career stats). Needs an
+ADR. Needs LIVE-07.
+
 ---

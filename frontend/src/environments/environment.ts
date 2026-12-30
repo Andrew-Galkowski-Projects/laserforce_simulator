@@ -4,4 +4,6 @@
 export const environment = {
   production: false,
   apiBaseUrl: 'http://localhost:8000/api',
+  /** The game server (LIVE-08): an address, or a path on this page's own host. */
+  liveUrl: 'ws://localhost:8010',
 };

@@ -84,6 +84,23 @@ services:
     depends_on:
       - app
 
+  # LIVE-08 (ADR-0055): holds the shared games in its memory, so run only one.
+  live:
+    build: .
+    restart: unless-stopped
+    environment: *app-env
+    entrypoint:
+      - python
+      - laserforce_simulator/manage.py
+      - live_server
+      - --host
+      - "0.0.0.0"
+    # Loopback only, as the app's; the public route is Funnel's /live/.
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      - app
+
   tailscale:
     image: tailscale/tailscale:stable
     restart: unless-stopped

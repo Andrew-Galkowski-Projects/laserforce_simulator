@@ -1450,7 +1450,8 @@ class BatchSimulator:
         plans = []
         for player in all_alive:
             if player.is_live:
-                plans.extend(run.live_plans)
+                # One entry a person: several may play (LIVE-08).
+                plans.extend(p for p in run.live_plans if p["actor"] is player)
                 continue
             plans.extend(
                 self._plan_action(

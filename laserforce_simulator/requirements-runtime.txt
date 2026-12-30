@@ -1,7 +1,7 @@
 # DESK-02: what the app imports at runtime, in either deploy. The Docker image
 # and the Desktop build install this file; requirements.txt adds the dev / test
 # tooling on top. The Desktop build's PyInstaller spec excludes the Hosted-only
-# packages (psycopg2, boto3, storages, redis, gunicorn).
+# packages (psycopg2, boto3, storages, redis, gunicorn, websockets).
 asgiref==3.9.2
 djangorestframework>=3.15
 djangorestframework-simplejwt>=5.3
@@ -20,6 +20,8 @@ django-filter>=25.1
 django-storages[s3]>=1.14
 gunicorn>=20.1.0
 waitress>=3.0
+# LIVE-08: the game server (`manage.py live_server`)
+websockets>=15.0
 whitenoise[brotli]>=6.0.0
 idna==3.10
 packaging==25.0
