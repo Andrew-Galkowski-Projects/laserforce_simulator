@@ -27,6 +27,7 @@ from laserforce_simulator.api.exceptions import (
     validate_form_or_raise,
 )
 from laserforce_simulator.api.forms import plain_form_data
+from matches.shared_results import claim_guest_results
 from teams.models import Player
 
 from .api_forms import SelfInsertParamsForm
@@ -127,6 +128,7 @@ class RegisterAPIView(views.APIView):
         form = RegisterForm(data=plain_form_data(RegisterForm, request.data))
         validate_form_or_raise(form)
         user = save_or_form_error(form, form.save)
+        claim_guest_results(request, user)
         return Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
 
 

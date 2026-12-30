@@ -19,8 +19,11 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     title: 'Play a game with other people',
     text:
       'Host a game and send the link, or list it for everyone. Each person picks a player, without an ' +
-      'account, and the simulator plays the rest. You can drop in while a game is on. Nothing is saved yet.',
-    links: [{ label: 'Play with others', path: '/play' }],
+      'account, and the simulator plays the rest. You can drop in while a game is on. Your results are kept.',
+    links: [
+      { label: 'Play with others', path: '/play' },
+      { label: 'Your results', path: '/play/results' },
+    ],
   },
   {
     date: '2026-12-30',

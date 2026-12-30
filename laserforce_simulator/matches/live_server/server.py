@@ -21,6 +21,7 @@ from asgiref.sync import sync_to_async
 from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
+from ..shared_results import read_pass
 from .game import GameError, Member, Message, SharedGame
 from .tickets import read_ticket
 
@@ -42,6 +43,7 @@ _MAX_RATE = 60
 _MAX_BEHIND = 60
 
 Loader = Callable[[Mapping[str, Any]], Mapping[str, Any]]
+Saver = Callable[[Mapping[str, Any]], None]
 
 
 def load_setup(ticket: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -76,6 +78,19 @@ def _load_setup_afresh(ticket: Mapping[str, Any]) -> Mapping[str, Any]:
         close_old_connections()
 
 
+def _save_afresh(record: Mapping[str, Any]) -> None:
+    """``save_shared_game``, with a connection of its own as above."""
+    from django.db import close_old_connections
+
+    from ..shared_results import save_shared_game
+
+    close_old_connections()
+    try:
+        save_shared_game(record)
+    finally:
+        close_old_connections()
+
+
 class _Line:
     """One person's connection. Sending never waits: who falls too far behind is cut."""
 
@@ -105,6 +120,10 @@ class _Line:
         return self._count > _MAX_RATE
 
 
+def _owner(message: Message) -> dict[str, Any] | None:
+    return read_pass(message["pass"]) if message.get("pass") else None
+
+
 class _Table:
     """A game, its code, the lines of its members and its clock."""
 
@@ -123,11 +142,16 @@ class _Table:
     def tell_all(self, message: Message) -> None:
         self.tell(dict.fromkeys(self.lines, message))
 
+    @property
+    def deserted(self) -> bool:
+        return not self.lines and time.monotonic() - self.quiet_since > EMPTY_SECONDS
+
     async def run(self) -> None:
-        """Plays the game out on the clock, whether the messages come or not."""
+        """Plays the game out on the clock, whether the messages come or not. It stops
+        early when everybody has been gone a while."""
         loop = asyncio.get_running_loop()
         due = loop.time()
-        while self.game.state == "playing":
+        while self.game.state == "playing" and not self.deserted:
             for _ in range(MOVES_A_TICK):
                 # A machine that fell behind plays on from now, not in a rush.
                 due = max(due + TICK_SECONDS / MOVES_A_TICK, loop.time() - TICK_SECONDS)
@@ -141,9 +165,12 @@ class _Table:
 class LiveServer:
     """Every game this process holds. Nothing outlives the process."""
 
-    def __init__(self, load: Loader = _load_setup_afresh) -> None:
+    def __init__(
+        self, load: Loader = _load_setup_afresh, save: Saver = _save_afresh
+    ) -> None:
         self.tables: dict[str, _Table] = {}
         self._load = load
+        self._save = save
 
     # --- connections --------------------------------------------------------
 
@@ -192,14 +219,16 @@ class LiveServer:
         game = SharedGame(setup, public=bool(ticket["public"]), seed=seed)
         table = _Table(self._new_code(), game)
         self.tables[table.code] = table
-        self._sit(line, table, game.join(message.get("name", "")))
+        self._sit(line, table, game.join(message.get("name", ""), _owner(message)))
 
     async def _on_join(self, line: _Line, message: Message) -> None:
         table = self.tables.get(str(message["code"]).strip().upper())
         if table is None:
             raise GameError("There is no game with that code. It may have ended.")
         member = table.game.come_back(str(message.get("key") or ""))
-        self._sit(line, table, member or table.game.join(message.get("name", "")))
+        if member is None:
+            member = table.game.join(message.get("name", ""), _owner(message))
+        self._sit(line, table, member)
 
     def _play(self, table: _Table, member: Member, kind: str, message: Message) -> None:
         game = table.game
@@ -249,13 +278,10 @@ class LiveServer:
         """Forgets the games nobody is in and those that are long over."""
         now = time.monotonic()
         for table in list(self.tables.values()):
+            if table.clock is not None and not table.clock.done():
+                continue  # it ends by itself
             over = table.game.state == "over"
-            quiet = now - table.quiet_since
-            if (not table.lines and quiet > EMPTY_SECONDS) or (
-                over and quiet > OVER_SECONDS
-            ):
-                if table.clock is not None:
-                    table.clock.cancel()
+            if table.deserted or (over and now - table.quiet_since > OVER_SECONDS):
                 del self.tables[table.code]
 
     async def _watch(self, table: _Table) -> None:
@@ -268,6 +294,15 @@ class LiveServer:
             logger.exception("shared game %s stopped", table.code)
             table.tell_all({"t": "ended", "message": "The game broke off, sorry."})
             self.tables.pop(table.code, None)
+            return
+        if table.game.state == "playing":  # deserted
+            self.tables.pop(table.code, None)
+        record = table.game.record()
+        if record["results"]:
+            try:
+                await sync_to_async(self._save)(record)
+            except Exception:
+                logger.exception("shared game %s was not saved", table.code)
 
     def _sit(self, line: _Line, table: _Table, member: Member) -> None:
         self._leave(line)

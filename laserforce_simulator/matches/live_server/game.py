@@ -48,6 +48,19 @@ class Member:
     ack: int = 0
     #: Where they say they are: x, y in squares and the way they face.
     spot: tuple[float, float, float] | None = None
+    #: Whose the results are (``shared_results.Owner``); without one, nobody keeps them.
+    owner: dict[str, Any] | None = None
+    #: The tick they got their slot and its counters then.
+    since: tuple[int, dict[str, int]] | None = None
+
+
+#: Of a result, by its field: the engine's counter.
+_COUNTED = {
+    "points": "points_scored",
+    "tags": "tags_made",
+    "shots_missed": "shots_missed",
+    "times_tagged": "times_tagged",
+}
 
 
 class SharedGame:
@@ -64,6 +77,8 @@ class SharedGame:
         self._map = unpack_map(setup["map"])
         self._dice: Any = None
         self._next_id = 1
+        #: What each person did with each slot, by (member id, slot).
+        self._done: dict[tuple[int, str], dict[str, Any]] = {}
         self.slots = {
             tag: player["id"] for tag, player in zip(_tags(setup), setup["players"])
         }
@@ -80,7 +95,7 @@ class SharedGame:
             return "lobby"
         return "over" if self.round.over else "playing"
 
-    def join(self, name: str) -> Member:
+    def join(self, name: str, owner: dict[str, Any] | None = None) -> Member:
         """A new member. The first one is the host."""
         if len(self.present) >= MAX_MEMBERS:
             raise GameError("This game is full.")
@@ -88,6 +103,7 @@ class SharedGame:
         for old in away[: max(0, len(away) - _MAX_AWAY)]:
             del self.members[old]
         member = Member(self._next_id, self._free_name(name), secrets.token_urlsafe(16))
+        member.owner = owner
         self._next_id += 1
         self.members[member.id] = member
         if self.host is None:
@@ -118,6 +134,7 @@ class SharedGame:
         member.connected = False
         member.action = {}
         member.spot = None
+        self._count(member)
         if self.round is not None and member.slot is not None:
             with self._own_dice():
                 self.round.give_back(member.slot)
@@ -139,10 +156,12 @@ class SharedGame:
                         self.round.take_over(slot)
                     except ValueError as exc:
                         raise GameError("That player is out.") from exc
+                self._count(member)
                 if member.slot is not None:
                     self.round.give_back(member.slot)
         member.slot = slot
         member.action, member.spot, member.ack = {}, None, 0
+        self._count_from_now(member)
 
     def again(self, member: Member, seed: int) -> None:
         """Back to the lobby after a game, with the same people and another *seed*."""
@@ -150,7 +169,7 @@ class SharedGame:
             raise GameError("Only the host can start another game.")
         if self.state != "over":
             raise GameError("This game is not over.")
-        self.round, self.seed = None, seed
+        self.round, self.seed, self._done = None, seed, {}
         for other in self.members.values():
             other.action, other.spot, other.ack = {}, None, 0
 
@@ -167,6 +186,7 @@ class SharedGame:
         for other in self.present:
             if other.slot is not None:
                 self.round.take_over(other.slot)
+                self._count_from_now(other)
         self._dice = random.getstate()
 
     # --- play ---------------------------------------------------------------
@@ -214,14 +234,11 @@ class SharedGame:
         """The last tick as *member* gets it. Without a slot: the score only."""
         assert self.round is not None
         if member.slot is None:
-            points = {"red": 0, "blue": 0}
-            for player in self.round.players:
-                points[player.team_color] += player.counters.points_scored
             return {
                 "t": "watch",
                 "tick": self.round.tick,
                 "over": self.round.over,
-                "score": points,
+                "score": self._score(),
             }
         return {"t": "frame", "ack": member.ack, "frame": self.round.frame(member.slot)}
 
@@ -246,6 +263,66 @@ class SharedGame:
             if seen:
                 out[member.id] = {"t": "moves", "players": seen}
         return out
+
+    # --- what is kept -------------------------------------------------------
+
+    def record(self) -> dict[str, Any]:
+        """The game and what each person did in it, for ``save_shared_game``."""
+        assert self.round is not None
+        for member in self.present:
+            self._count(member)
+        names = ("team_red_name", "team_blue_name", "arena_map_name")
+        score = self._score()
+        return {
+            "game": {
+                **{key: self.setup[key] for key in names},
+                "red_points": score["red"],
+                "blue_points": score["blue"],
+                "finished": self.round.over,
+            },
+            "results": list(self._done.values()),
+        }
+
+    def _count_from_now(self, member: Member) -> None:
+        player = self._player(member)
+        member.since = None
+        if self.round is not None and player is not None:
+            member.since = (self.round.tick, _counted(player))
+
+    def _count(self, member: Member) -> None:
+        """Adds what *member* did with their slot so far to what they did before."""
+        player = self._player(member)
+        if self.round is None or player is None or member.since is None:
+            return
+        tick, before = member.since
+        member.since = (self.round.tick, _counted(player))
+        if member.owner is None or self.round.tick == tick:
+            return
+        about = next(
+            p for p in self.setup["players"] if p["id"] == self.slots[player.tag_id]
+        )
+        done = self._done.setdefault(
+            (member.id, player.tag_id),
+            {
+                "owner": member.owner,
+                "name": member.name,
+                "player_name": about["name"],
+                "side": about["team"],
+                "role": about["role"],
+                "seconds": 0,
+                **dict.fromkeys(_COUNTED, 0),
+            },
+        )
+        done["seconds"] += (self.round.tick - tick) // 2
+        for key, now in member.since[1].items():
+            done[key] += now - before[key]
+
+    def _score(self) -> dict[str, int]:
+        assert self.round is not None
+        points = {"red": 0, "blue": 0}
+        for player in self.round.players:
+            points[player.team_color] += player.counters.points_scored
+        return points
 
     # --- what members are told ----------------------------------------------
 
@@ -296,6 +373,10 @@ class SharedGame:
             yield
         finally:
             self._dice = random.getstate()
+
+
+def _counted(player: Any) -> dict[str, int]:
+    return {key: getattr(player.counters, name) for key, name in _COUNTED.items()}
 
 
 def _tag(value: Any) -> str | None:

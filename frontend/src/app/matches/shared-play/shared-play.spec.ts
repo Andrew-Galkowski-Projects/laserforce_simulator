@@ -4,14 +4,16 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Location } from '@angular/common';
+import { SharedGameResult } from '../../api/shared-games.service';
 import { DESKTOP_USER, signIn } from '../../api/testing/auth-fixtures';
 import { releaseLeaguesLoads } from '../../leagues/testing/leagues-loads';
 import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { environment } from '../../../environments/environment';
+import { releaseMatchesLoads } from '../testing/matches-loads';
 import { liveFrame, newGame } from '../testing/live-fixtures';
 import { OPEN_SOCKET, UNREACHABLE, liveAddress } from './shared-line';
-import { FromServer, SharedLobby, SharedMember, ToServer } from './shared-protocol';
+import { FromServer, SharedGameRow, SharedLobby, SharedMember, ToServer } from './shared-protocol';
 
 /** The browser's end of a connection; the spec plays the server. */
 class FakeSocket {
@@ -121,12 +123,19 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
     await settle();
   }
 
+  function answerPass(): void {
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiBaseUrl}/shared-games/pass/`)
+      .flush({ data: { pass: 'mine' }, meta: {} });
+  }
+
   async function giveName(name: string): Promise<void> {
     const input = page().querySelector<HTMLInputElement>('input[name=name]')!;
     input.value = name;
     input.dispatchEvent(new Event('input'));
     await settle();
     page().querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    answerPass();
     socket().answer();
   }
 
@@ -173,7 +182,9 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
       socket().say({ t: 'list', games: [] });
       await settle();
       expect(page().querySelector('a[href="/rounds/host-game"]')).not.toBeNull();
-      expect(text(page().querySelector('.sh-games'))).toBe('No public games right now. Host one.');
+      expect(text(page().querySelector('.sh-games'))).toBe(
+        'No public games right now. Find a game lets you host the first one.',
+      );
     });
 
     it('is not there in the Desktop App', async () => {
@@ -186,6 +197,42 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
       TestBed.inject(HttpTestingController).expectOne((r) =>
         r.url.endsWith('/accounts/desktop-update/'),
       );
+    });
+
+    const row = (code: string, state: 'lobby' | 'playing', people: number): SharedGameRow => ({
+      code,
+      state,
+      host: 'Ann',
+      people,
+      team_red_name: 'Comets',
+      team_blue_name: 'Vipers',
+      arena_map_name: 'Warehouse',
+    });
+
+    it.each([
+      ['one waiting to start', [row('BUSY', 'playing', 5), row('WAIT', 'lobby', 2)], '/play/WAIT'],
+      ['one being played', [row('BUSY', 'playing', 5)], '/play/BUSY'],
+      ['one with room', [row('FULL', 'lobby', 12), row('BUSY', 'playing', 1)], '/play/BUSY'],
+      ['hosting when there is none', [], '/rounds/host-game'],
+    ])('Find a game goes to %s', async (_what, games, url) => {
+      await signIn();
+      await visit('/play');
+      expect(button('Find a game').disabled).toBe(true);
+      socket().answer();
+      socket().say({ t: 'list', games });
+      await settle();
+      button('Find a game').click();
+      await settle();
+      expect(TestBed.inject(Router).url).toBe(url);
+      releaseMatchesLoads();
+    });
+
+    it('has no game to find for a guest when there is none', async () => {
+      await visit('/play');
+      socket().answer();
+      socket().say({ t: 'list', games: [] });
+      await settle();
+      expect(button('Find a game').disabled).toBe(true);
     });
 
     it('opens the game of a pasted link', async () => {
@@ -210,7 +257,9 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
   describe('the lobby (/play/:code)', () => {
     it('lets a guest in with a name, and remembers the key for the way back', async () => {
       await joinAsBob();
-      expect(socket().sent).toEqual([{ t: 'join', code: 'ABCDEF', name: 'Bob', key: null }]);
+      expect(socket().sent).toEqual([
+        { t: 'join', code: 'ABCDEF', name: 'Bob', key: null, pass: 'mine' },
+      ]);
       expect(sessionStorage.getItem('lf-shared-ABCDEF')).toBe('secret');
       expect(text(page().querySelector('.sh-invite code'))).toContain('/play/ABCDEF');
       expect(text(page())).toContain('Waiting for Ann to start the game.');
@@ -221,15 +270,18 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
       sessionStorage.setItem('lf-shared-ABCDEF', 'secret');
       localStorage.setItem('lf-play-name', 'Bob');
       await visit('/play/ABCDEF');
+      answerPass();
       socket().answer();
-      expect(socket().sent).toEqual([{ t: 'join', code: 'ABCDEF', name: 'Bob', key: 'secret' }]);
+      expect(socket().sent).toEqual([
+        { t: 'join', code: 'ABCDEF', name: 'Bob', key: 'secret', pass: 'mine' },
+      ]);
     });
 
     it('hosts the game of the ticket and takes on its address', async () => {
       await signIn();
       await visit('/play/new', { ticket: 'signed' });
       await giveName('Ann');
-      expect(socket().sent).toEqual([{ t: 'host', ticket: 'signed', name: 'Ann' }]);
+      expect(socket().sent).toEqual([{ t: 'host', ticket: 'signed', name: 'Ann', pass: 'mine' }]);
       socket().say(welcome(1), lobby({ members: [ANN] }));
       await settle();
       expect(TestBed.inject(Location).path()).toBe('/play/ABCDEF');
@@ -297,7 +349,9 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
       vi.advanceTimersByTime(2000);
       expect(sockets).toHaveLength(2);
       socket().answer();
-      expect(socket().sent).toEqual([{ t: 'join', code: 'ABCDEF', name: 'Bob', key: 'secret' }]);
+      expect(socket().sent).toEqual([
+        { t: 'join', code: 'ABCDEF', name: 'Bob', key: 'secret', pass: 'mine' },
+      ]);
       socket().say(welcome(2), playing);
       harness.detectChanges();
       expect(text(page())).not.toContain('The connection broke.');
@@ -321,6 +375,77 @@ describe('Shared games (LIVE-08, LIVE-09)', () => {
       await joinAsBob(lobby({ state: 'over', host: 2 }));
       button('Play another game').click();
       expect(socket().sent.at(-1)).toEqual({ t: 'again' });
+    });
+  });
+
+  it('lets someone play whose results cannot be kept', async () => {
+    await visit('/play/ABCDEF');
+    const input = page().querySelector<HTMLInputElement>('input[name=name]')!;
+    input.value = 'Bob';
+    input.dispatchEvent(new Event('input'));
+    await settle();
+    button('Join').click();
+    TestBed.inject(HttpTestingController)
+      .expectOne(`${environment.apiBaseUrl}/shared-games/pass/`)
+      .flush(null, { status: 500, statusText: 'Broken' });
+    socket().answer();
+    expect(socket().sent[0]).toMatchObject({ t: 'join', pass: null });
+  });
+
+  describe('your results (/play/results)', () => {
+    const RESULT: SharedGameResult = {
+      id: 3,
+      ended_at: '2026-12-30T20:00:00Z',
+      team_red_name: 'Comets',
+      team_blue_name: 'Vipers',
+      arena_map_name: 'Warehouse',
+      red_points: 9000,
+      blue_points: 12000,
+      finished: true,
+      player_name: 'Bolt',
+      side: 'blue',
+      role: 'heavy',
+      seconds: 605,
+      points: 4200,
+      tags: 30,
+      shots_missed: 10,
+      times_tagged: 12,
+    };
+
+    async function show(...results: SharedGameResult[]): Promise<string[]> {
+      await visit('/play/results');
+      TestBed.inject(HttpTestingController)
+        .expectOne(`${environment.apiBaseUrl}/shared-games/`)
+        .flush({ data: results, meta: {} });
+      await settle();
+      return [...page().querySelectorAll('.sh-games li')].map(text);
+    }
+
+    it('shows a guest each player they played, and what an account changes', async () => {
+      const [row] = await show(RESULT);
+      expect(row).toContain('Won, red 9,000, blue 12,000');
+      expect(row).toContain('You were Bolt, blue Heavy');
+      expect(row).toContain('Accuracy75%');
+      expect(row).toContain('Played10:05');
+      expect(text(page())).toContain('kept for this browser');
+    });
+
+    it('tells a loss, a tie and a game nobody finished', async () => {
+      const rows = await show(
+        { ...RESULT, side: 'red' },
+        { ...RESULT, id: 4, blue_points: 9000 },
+        { ...RESULT, id: 5, finished: false, tags: 0, shots_missed: 0 },
+      );
+      expect(rows[0]).toContain('Lost');
+      expect(rows[1]).toContain('Tie');
+      expect(rows[2]).toContain('Not played to the end');
+      expect(rows[2]).toContain('Accuracy-');
+    });
+
+    it('says when there are none', async () => {
+      await signIn();
+      expect(await show()).toEqual(['No results yet. They appear when a game you played in ends.']);
+      expect(text(page())).not.toContain('kept for this browser');
     });
   });
 });

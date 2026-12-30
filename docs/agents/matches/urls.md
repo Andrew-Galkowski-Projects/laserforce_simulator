@@ -18,6 +18,8 @@ routes are in their apps' docs.
 /api/rounds/<id>/live/               → LIVE-03 seed, rosters, map and bases for Drop in ("gameround-live")
 /api/rounds/new-game/                → LIVE-07 two teams and a map to play from the start ("gameround-new-game")
 /api/rounds/shared-ticket/            → LIVE-08 a signed setup to host a Shared game with ("gameround-ticket")
+/api/shared-games/                    → LIVE-09 your results in Shared games, guests too ("api_shared_games")
+/api/shared-games/pass/               → LIVE-09 whose results a game's are ("api_shared_games_pass")
 /api/rounds/live-engine/             → LIVE-03 the simulator's source files, for the browser ("gameround-engine")
 /api/rounds/<id>/missile-log/        → ANG-01b RES-03 missile log ("gameround-missile-log")
 /api/rounds/<id>/heatmap/            → ANG-01b RES-04 heatmap data ("gameround-heatmap")

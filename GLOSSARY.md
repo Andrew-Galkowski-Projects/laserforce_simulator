@@ -22,11 +22,11 @@ A **Round** produced by the **Simulator**, carrying `GameRound.is_simulated = Tr
 _Avoid_: inferring simulated-vs-real from `rng_seed` presence (a null seed means "predates SIM-07", not "real game") — provenance is the explicit `is_simulated` flag.
 
 **Live round**:
-A **Simulated round** a person **drops in** to: from the tick they join, they play one slot and the **Simulator** plays the other eleven. It is never saved and never counts in anyone's stats.
+A **Simulated round** a person **drops in** to: from the tick they join, they play one slot and the **Simulator** plays the other eleven. It is never saved as a Round and never counts in career stats.
 _Avoid_: "live game" for an **Imported round** or a Round shown on Playback
 
 **Shared game**:
-A **Live round** several people play at once, each in their own slot, from a lobby one of them hosts. Joining needs no **Account**; hosting does.
+A **Live round** several people play at once, each in their own slot, from a lobby one of them hosts. Joining needs no **Account**; hosting does. The Round is not saved; each person's result is, apart from all career stats.
 _Avoid_: "multiplayer match", "Match" (a Shared game is one Round)
 
 **Actual game log**:

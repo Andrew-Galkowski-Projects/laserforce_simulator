@@ -11619,4 +11619,28 @@ Shared games are saved, because guests keep their stats (LIVE-09). Ask the owner
 server runs; where these stats show (suggested: apart from the simulated career stats). Needs an
 ADR. Needs LIVE-07.
 
+### LIVE-09 · [DONE] Keep a guest's stats from shared games
+
+**[DONE] Shipped (2026-12-30).** Each person's result in a shared game is saved when it ends and
+shown at `/play/results`, apart from all career stats. A guest is known by a cookie; signing up in
+that browser, still with an Invite, moves their results to the new Account. See
+`docs/agents/matches/shared-games.md`.
+
+The lobbies shipped with LIVE-08: a code link for every game, a public list, joining without an
+Account. Left: saving shared games and their stats.
+
+A guest's stats are kept and linked if they make a profile later (owner, 2026-12-29): a cookie holds
+only a private, unguessable guest ID, the server saves the stats under it, and signing up in that
+browser moves them to the new Account. A cleared cookie or another device loses the link. Ask the
+owner: whether a guest may sign up without an **Invite**, which they need today; where these stats
+show (suggested: apart from the simulated career stats).
+
+### LIVE-10 · [DONE] Matchmaking
+
+**[DONE] Shipped (2026-12-30).** Find a game on `/play` opens a public game with room, one still in
+its lobby first; with none, an Account goes to the hosting form. No waiting queue.
+
+A Find a game button that picks a lobby. Only worth it once enough people are online at the same
+time. Needs LIVE-09.
+
 ---

@@ -120,7 +120,7 @@ describe('AuthService', () => {
     const req = http.expectOne(`${BASE}/accounts/register/`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(body);
-    expect(req.request.withCredentials).toBe(false);
+    expect(req.request.withCredentials).toBe(true);
     const created = { ...USER, id: 2, email: 'new@example.com' };
     req.flush({ data: created, meta: {} }, { status: 201, statusText: 'Created' });
     expect(await result).toEqual(created);

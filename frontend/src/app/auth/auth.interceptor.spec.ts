@@ -90,6 +90,17 @@ describe('authInterceptor', () => {
       await result;
     });
 
+    it.each(['shared-games/pass/', 'accounts/register/'])(
+      'sends %s with credentials, for the cookie that knows a guest',
+      async (path) => {
+        const result = firstValueFrom(api.post(path, {}));
+        const req = http.expectOne(`${BASE}/${path}`);
+        expect(req.request.withCredentials).toBe(true);
+        req.flush({ data: {}, meta: {} });
+        await result;
+      },
+    );
+
     it('is never sent to the token endpoints', async () => {
       await holdToken('acc-1');
       const result = firstValueFrom(auth.refresh());

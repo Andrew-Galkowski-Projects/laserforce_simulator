@@ -14,3 +14,6 @@ export const OAUTH_PATH = 'accounts/oauth/';
  * refresh, no replay, no redirect to `/login`. The Bearer is still attached.
  */
 export const SKIP_AUTH_REFRESH = new HttpContextToken<boolean>(() => false);
+
+/** LIVE-09: sets or reads the `lf_guest` cookie; signing up reads it as well. */
+export const GUEST_PATHS = ['shared-games/', 'accounts/register/'];

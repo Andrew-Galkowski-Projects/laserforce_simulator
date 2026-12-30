@@ -76,3 +76,20 @@
     color: var(--lf-text-muted);
   }
 }
+
+.sh-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+
+  dt {
+    color: var(--lf-text-muted);
+    font-size: 0.75rem;
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+  }
+}

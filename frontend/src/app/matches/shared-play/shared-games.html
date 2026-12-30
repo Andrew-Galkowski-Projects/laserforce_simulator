@@ -7,9 +7,20 @@
 <main class="sh-main">
   <div class="dr-head">
     <h1>Play with others</h1>
-    @if (signedIn) {
-      <a mat-flat-button routerLink="/rounds/host-game">Host a game</a>
-    }
+    <div class="dr-actions">
+      <a mat-stroked-button routerLink="/play/results">Your results</a>
+      @if (signedIn) {
+        <a mat-stroked-button routerLink="/rounds/host-game">Host a game</a>
+      }
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!line.games() || (!best() && !signedIn)"
+        (click)="findGame()"
+      >
+        Find a game
+      </button>
+    </div>
   </div>
   <section class="dr-panel sh-join" aria-labelledby="sh-code">
     <h2 id="sh-code">Join with a code</h2>
@@ -51,7 +62,11 @@
             >
           </li>
         } @empty {
-          <li>No public games right now.{{ signedIn ? ' Host one.' : '' }}</li>
+          <li>
+            No public games right now.{{
+              signedIn ? ' Find a game lets you host the first one.' : ''
+            }}
+          </li>
         }
       </ul>
     } @else {

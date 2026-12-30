@@ -15,7 +15,7 @@ A game costs about 12 ms a tick and 3 KB a tick for each person.
 - **One more process, beside the app** (the owner's choice, 2026-12-30): `manage.py live_server`,
   the same image and settings, port 8001. It speaks JSON over WebSockets (`websockets`). Tailscale
   sends `/live/` to it, so the page needs no other address.
-- **Lobbies and games live in its memory only.** A restart ends them. There is exactly one such
+- **Lobbies and games live in its memory only.** A restart ends them. Only each person's result is saved, when a game ends (LIVE-09). There is exactly one such
   process, and it takes at most 20 games.
 - **A signed ticket carries the setup.** Hosting needs an Account: the API checks the teams and the
   map as for any new game and signs them for five minutes. The game server trusts the signature, so

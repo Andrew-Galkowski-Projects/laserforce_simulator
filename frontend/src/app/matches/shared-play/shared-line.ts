@@ -1,5 +1,8 @@
 // A page's connection to the game server (LIVE-08). It comes back by itself after a break.
 import { DOCUMENT, DestroyRef, Injectable, InjectionToken, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
+import { SharedGamesService } from '../../api/shared-games.service';
 import { environment } from '../../../environments/environment';
 import { FromServer, SharedGameRow, SharedLobby, SharedWelcome, ToServer } from './shared-protocol';
 
@@ -53,21 +56,25 @@ export class SharedLine {
   private tries = 0;
   private retry: number | undefined;
   private name = '';
+  private pass: string | null = null;
+  private readonly shared = inject(SharedGamesService);
+  private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.close());
+    this.destroyRef.onDestroy(() => this.close());
   }
 
   host(ticket: string, name: string): void {
     this.name = name;
     this.error.set(null);
-    this.open({ t: 'host', ticket, name });
+    this.withPass((pass) => this.open({ t: 'host', ticket, name, pass }));
   }
 
   join(code: string, name: string): void {
     this.name = name;
     this.error.set(null);
-    this.open({ t: 'join', code, name, key: this.window.sessionStorage.getItem(keyName(code)) });
+    const key = this.window.sessionStorage.getItem(keyName(code));
+    this.withPass((pass) => this.open({ t: 'join', code, name, key, pass }));
   }
 
   /** Whether this browser tab was in the game before, so it needs no name to go back in. */
@@ -96,6 +103,18 @@ export class SharedLine {
     const { socket } = this;
     this.socket = null;
     socket?.close();
+  }
+
+  /** Asks once whose results the game's are. With no answer they play all the same, unsaved. */
+  private withPass(next: (pass: string | null) => void): void {
+    if (this.pass) return next(this.pass);
+    this.shared
+      .pass()
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((pass) => next((this.pass = pass)));
   }
 
   private open(first: ToServer): void {

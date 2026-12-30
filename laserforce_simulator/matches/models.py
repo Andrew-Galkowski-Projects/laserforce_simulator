@@ -4229,3 +4229,50 @@ def _node_to_dict(node: "BracketNode") -> dict:
         "loser_advances_to": loser_advances_to,
         "loser_advances_to_slot": node.loser_advances_to_slot,
     }
+
+
+class SharedGameRecord(models.Model):
+    """LIVE-09: a Shared game that was played. The Teams and the map are names only, as
+    it is not a Round: it cannot be replayed and counts in no career stats."""
+
+    ended_at = models.DateTimeField(auto_now_add=True)
+    team_red_name = models.CharField(max_length=200)
+    team_blue_name = models.CharField(max_length=200)
+    arena_map_name = models.CharField(max_length=200)
+    red_points = models.IntegerField()
+    blue_points = models.IntegerField()
+    #: False when everybody left before the end.
+    finished = models.BooleanField()
+
+    def __str__(self) -> str:
+        return f"{self.team_red_name} vs {self.team_blue_name}"
+
+
+class SharedGameResult(models.Model):
+    """What one person did with one slot of a Shared game. It belongs to an Account, or
+    to a guest by the hash of their browser's id (``matches/shared_results.py``)."""
+
+    game = models.ForeignKey(
+        SharedGameRecord, on_delete=models.CASCADE, related_name="results"
+    )
+    account = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="shared_game_results",
+    )
+    guest = models.CharField(max_length=64, blank=True, db_index=True)
+    #: The name they played under.
+    name = models.CharField(max_length=24)
+    player_name = models.CharField(max_length=200)
+    side = models.CharField(max_length=4)
+    role = models.CharField(max_length=20)
+    seconds = models.PositiveIntegerField()
+    points = models.IntegerField()
+    tags = models.PositiveIntegerField()
+    shots_missed = models.PositiveIntegerField()
+    times_tagged = models.PositiveIntegerField()
+
+    def __str__(self) -> str:
+        return f"{self.name} as {self.player_name}"

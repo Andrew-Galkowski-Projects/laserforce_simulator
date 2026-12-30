@@ -40,8 +40,8 @@ export interface SharedWelcome {
 }
 
 export type ToServer =
-  | { t: 'host'; ticket: string; name: string }
-  | { t: 'join'; code: string; name: string; key: string | null }
+  | { t: 'host'; ticket: string; name: string; pass: string | null }
+  | { t: 'join'; code: string; name: string; key: string | null; pass: string | null }
   | { t: 'list' }
   | { t: 'pick'; slot: string | null }
   | { t: 'start' }

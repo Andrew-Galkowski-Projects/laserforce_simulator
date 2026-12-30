@@ -17,6 +17,7 @@ import { RoundPlayer } from './round-player/round-player';
 import { SetupForm } from './setup-form/setup-form';
 import { SetupKind } from './shared/setup-kind';
 import { SharedGames } from './shared-play/shared-games';
+import { SharedResults } from './shared-play/shared-results';
 import { SharedPlay } from './shared-play/shared-play';
 
 /**
@@ -88,5 +89,6 @@ export const ROUNDS_ROUTES: Routes = [
 /** Shared games (LIVE-08, LIVE-09) under `/play`, open to guests and outside the Shell. */
 export const PLAY_ROUTES: Routes = [
   { path: '', component: SharedGames, title: `Play with Others - ${APP_TITLE}` },
+  { path: 'results', component: SharedResults, title: `Your Results - ${APP_TITLE}` },
   { path: ':code', component: SharedPlay, title: `Shared Game - ${APP_TITLE}` },
 ];

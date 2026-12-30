@@ -816,21 +816,9 @@ LIVE-07 (Start a new game on a map) is **[DONE]**; see `PLAN-completed.md`.
 
 LIVE-08 (Several people in one game) is **[DONE]**; see `PLAN-completed.md`.
 
-### LIVE-09 · Keep a guest's stats from shared games
+LIVE-09 (Keep a guest's stats from shared games) is **[DONE]**; see `PLAN-completed.md`.
 
-The lobbies shipped with LIVE-08: a code link for every game, a public list, joining without an
-Account. Left: saving shared games and their stats.
-
-A guest's stats are kept and linked if they make a profile later (owner, 2026-12-29): a cookie holds
-only a private, unguessable guest ID, the server saves the stats under it, and signing up in that
-browser moves them to the new Account. A cleared cookie or another device loses the link. Ask the
-owner: whether a guest may sign up without an **Invite**, which they need today; where these stats
-show (suggested: apart from the simulated career stats).
-
-### LIVE-10 · Matchmaking
-
-A Find a game button that picks a lobby. Only worth it once enough people are online at the same
-time. Needs LIVE-09.
+LIVE-10 (Matchmaking) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 

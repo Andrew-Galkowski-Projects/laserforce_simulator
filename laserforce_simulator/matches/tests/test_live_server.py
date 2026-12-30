@@ -18,6 +18,7 @@ from matches.live_server.errors import GameError
 from matches.live_server.game import Member, SharedGame
 from matches.live_server.server import LiveServer, load_setup
 from matches.live_server.tickets import make_ticket, read_ticket
+from matches.shared_results import make_pass
 from matches.tests.conftest import make_team_with_slots
 from matches.tests.test_live_round import _open_map, _put, _side
 from matches.tests.test_playback_map import _make_arena_map
@@ -192,12 +193,78 @@ class SharedGameTests(SimpleTestCase):
         self.assertEqual(self.game.about()["map"].keys(), {"zones", "feet_per_square"})
 
 
+class SharedGameRecordTests(SimpleTestCase):
+    """LIVE-09: what is kept of a game."""
+
+    def setUp(self) -> None:
+        self.game = SharedGame(SETUP, public=True, seed=7)
+        self.ann = self.game.join("Ann", {"account": 5})
+        self.bob = self.game.join("Bob", {"guest": "b"})
+        self.cat = self.game.join("Cat")
+        self.game.pick(self.ann, "red_scout_1")
+        self.game.pick(self.bob, "blue_scout_1")
+        self.game.pick(self.cat, "red_medic")
+        self.game.start(self.ann)
+
+    def _play(self, ticks: int, member: Member, tags: int = 0) -> None:
+        for _ in range(ticks):
+            self.game.tick()
+        counters = self.game._player(member).counters
+        counters.tags_made += tags
+        counters.points_scored += 100 * tags
+
+    def _results(self) -> dict[tuple[str, str], dict[str, Any]]:
+        return {
+            (r["name"], f"{r['side']} {r['role']}"): r
+            for r in self.game.record()["results"]
+        }
+
+    def test_each_known_person_has_a_result(self) -> None:
+        self._play(10, self.ann, tags=3)
+        results = self._results()
+        self.assertEqual(set(results), {("Ann", "red scout"), ("Bob", "blue scout")})
+        mine = results["Ann", "red scout"]
+        self.assertEqual((mine["owner"], mine["seconds"]), ({"account": 5}, 5))
+        self.assertGreaterEqual(mine["tags"], 3)
+
+    def test_what_the_simulator_did_in_the_slot_is_not_theirs(self) -> None:
+        self._play(4, self.bob, tags=1)
+        mine = self._results()["Bob", "blue scout"]["tags"]
+        self.game.leave(self.bob)
+        player = next(p for p in self.game.round.players if p.tag_id == "blue_scout_1")
+        player.counters.tags_made += 50
+        self.game.come_back(self.bob.key)
+        self._play(4, self.bob, tags=2)
+        result = self._results()["Bob", "blue scout"]
+        self.assertLess(result["tags"], 50)
+        self.assertGreaterEqual(result["tags"], mine + 2)
+        self.assertEqual(result["seconds"], 4)
+
+    def test_two_players_are_two_results(self) -> None:
+        self._play(4, self.ann, tags=1)
+        self.game.pick(self.ann, "red_heavy")
+        self._play(4, self.ann)
+        self.assertLessEqual(
+            {("Ann", "red scout"), ("Ann", "red heavy")}, set(self._results())
+        )
+
+    def test_the_game_has_its_names_and_score(self) -> None:
+        self._play(2, self.ann, tags=2)
+        game = self.game.record()["game"]
+        self.assertEqual(
+            (game["team_red_name"], game["arena_map_name"], game["finished"]),
+            ("Comets", "Hall", False),
+        )
+        self.assertGreaterEqual(game["red_points"], 200)
+
+
 class LiveServerTests(SimpleTestCase):
     """Real sockets on this machine, with a fast clock."""
 
     def _run(self, story: Callable[[LiveServer, str], Awaitable[None]]) -> None:
         async def run() -> None:
-            live = LiveServer(load=lambda ticket: SETUP)
+            self.saved: list[Any] = []
+            live = LiveServer(load=lambda ticket: SETUP, save=self.saved.append)
             server = await live.listen("127.0.0.1", 0)
             port = server.sockets[0].getsockname()[1]
             try:
@@ -221,7 +288,9 @@ class LiveServerTests(SimpleTestCase):
                 return message
 
     async def _host(self, line: ClientConnection, public: bool = True) -> str:
-        await self._say(line, "host", ticket=make_ticket(1, 2, 3, public), name="Ann")
+        ticket = make_ticket(1, 2, 3, public)
+        mine = make_pass({"account": 1})
+        await self._say(line, "host", ticket=ticket, name="Ann", **{"pass": mine})
         return (await self._hear(line, "welcome"))["code"]
 
     def test_two_people_play_one_game(self) -> None:
@@ -258,13 +327,15 @@ class LiveServerTests(SimpleTestCase):
                     await self._hear(bob, "watch")
                 while len((await self._hear(ann, "lobby"))["members"]) > 1:
                     pass
-                await self._hear(ann, "frame")
-            table = live.tables[code]
-            while table.lines:
-                await asyncio.sleep(0.01)
+                while not (await self._hear(ann, "frame"))["frame"]["tick"]:
+                    pass
+            self.assertIn(code, live.tables)
             with patch.object(server_module, "EMPTY_SECONDS", -1):
-                live.clean_up()
-            self.assertEqual(live.tables, {})
+                while live.tables or not self.saved:
+                    await asyncio.sleep(0.01)
+            [record] = self.saved
+            self.assertFalse(record["game"]["finished"])
+            self.assertEqual([r["name"] for r in record["results"]], ["Ann"])
 
         self._run(story)
 

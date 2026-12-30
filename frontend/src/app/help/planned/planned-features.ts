@@ -149,16 +149,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         title: 'Players that learn',
         text: 'Train computer players by having them play the simulator many times.',
       },
-      {
-        plan: 'LIVE-09',
-        title: 'Keep your results from games with others',
-        text: 'Your results are saved, also without an account, and move over when you make one.',
-      },
-      {
-        plan: 'LIVE-10',
-        title: 'Find a game',
-        text: 'One button that puts you in a game with other people.',
-      },
     ],
   },
 ];

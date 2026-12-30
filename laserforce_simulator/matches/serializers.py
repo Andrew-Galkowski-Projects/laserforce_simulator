@@ -10,6 +10,7 @@ from matches.models import (
     PlayerRoundState,
     Season,
     SeasonPhase,
+    SharedGameResult,
     Tournament,
 )
 from matches.services import round_scoreboard
@@ -323,3 +324,37 @@ class TournamentSerializer(serializers.ModelSerializer):
         # The one builder the detail payload uses too (byte-identical keys /
         # values, in ``Meta.fields`` order).
         return tournament_fields(instance)
+
+
+class SharedGameResultSerializer(serializers.ModelSerializer):
+    """LIVE-09: one slot someone played, with its game."""
+
+    ended_at = serializers.DateTimeField(source="game.ended_at")
+    team_red_name = serializers.CharField(source="game.team_red_name")
+    team_blue_name = serializers.CharField(source="game.team_blue_name")
+    arena_map_name = serializers.CharField(source="game.arena_map_name")
+    red_points = serializers.IntegerField(source="game.red_points")
+    blue_points = serializers.IntegerField(source="game.blue_points")
+    finished = serializers.BooleanField(source="game.finished")
+
+    class Meta:
+        model = SharedGameResult
+        fields = [
+            "id",
+            "ended_at",
+            "team_red_name",
+            "team_blue_name",
+            "arena_map_name",
+            "red_points",
+            "blue_points",
+            "finished",
+            "player_name",
+            "side",
+            "role",
+            "seconds",
+            "points",
+            "tags",
+            "shots_missed",
+            "times_tagged",
+        ]
+        read_only_fields = fields
