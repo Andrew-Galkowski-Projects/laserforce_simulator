@@ -2727,7 +2727,9 @@ class TestSm502DownedPackIsDark:
         real_resolve = shot_mod.resolve_shot
 
         def spy_resolve(attacker, defender, tick, **kwargs):
-            invalid = not attacker.is_active_at(tick) or (
+            # CAL-11: a Crossed shot left its gun in the instant its shooter went Down.
+            dark = not kwargs.get("crossed") and not attacker.is_active_at(tick)
+            invalid = dark or (
                 defender.final_lives > 0 and not defender.is_taggable_at(tick)
             )
             stats["entries"] += 1

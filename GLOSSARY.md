@@ -250,6 +250,10 @@ An extra shot the attacker may fire after a **Hit** that did *not* **Down** the 
 **Reaction shot**:
 A shot the defender may fire back after being **Tagged** or **Missed** — it *requires a prior enemy **Shot** at the defender*. Distinct from an **Overwatch shot** (pre-emptive, no prior Shot).
 
+**Crossed shot**:
+A **Reaction shot** fired in the same instant as the **Tag** that **Down**ed the shooter: both players faced each other and both pulled the trigger, so both can go Down.
+_Avoid_: "trade" for it (a trade is any exchange of Shots)
+
 **Overwatch shot**:
 The shot a player in **Overwatch** (a **Hold**ing player) fires automatically the moment an enemy enters its **Line of sight**, *with no prior enemy **Shot** against the holder* — a pre-emptive trigger, the inverse of a **Reaction shot**. A full **Shot** in every other respect: consumes one **Shot**, rolls the normal hit chance, can **Tag**/**Down**, chains a **Follow-up shot**, and provokes a **Reaction shot** from its victim.
 _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* being shot at; an Overwatch shot fires *first*).
@@ -276,7 +280,7 @@ The player who last hit someone cannot **Tag** them again in their **Reset windo
 _Avoid_: "lock" (a **Lock** is a missile's)
 
 **Re-tag**:
-Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
+Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. Not everybody who could go does. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
 _Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
 
 **Hunt**:

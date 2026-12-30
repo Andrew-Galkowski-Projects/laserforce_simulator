@@ -762,7 +762,7 @@ def choose_goal_cell(
        ``resupply_visit``) — always trumps role/action logic. A low Ammo walks to
        its Medic (rule 3). After 1a, a support joins a visitor its partner sees
        (CAL-04c Join), then an Ammo away from its Medic goes back (rule 9).
-    1c. A Commander with 3+ Shots and a Base left: ``modes.base_goal``, held until
+    1c. A player on a ``base_trip`` with 3+ Shots: ``modes.base_goal``, held until
        reached. It does not stop the Commander shooting.
     1d. ``hunt.hunt_goal`` (CAL-10): the last two enemies are hunted.
     2. Action-driven movement: based on the action chosen last tick (intended_action):

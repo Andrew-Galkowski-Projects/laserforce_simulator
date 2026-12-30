@@ -376,11 +376,11 @@ def base_goal(
     movement_ctx: MapContext,
     tick: float,
 ) -> Cell | None:
-    """The goal of a Commander, or of a player on a ``base_trip`` (CAL-06), while it
+    """The goal of a player on a ``base_trip`` (CAL-06, Commanders since CAL-11), while it
     has 3+ Shots and a Base left: a drawn range cell of
     an uncaptured Base (spec #550). A goal it committed to on one of those cells stays
     until reached. None for anyone else, or with nothing to go for."""
-    if player.role != "commander" and not player.base_trip:
+    if not player.base_trip:
         return None
     if player.final_shots < BASE_CAPTURE_SHOTS:
         return None

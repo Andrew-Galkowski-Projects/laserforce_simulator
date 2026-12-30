@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from typing import Any
 
 from .board_flip import note_tag
 from .combat import _elevation_hit_modifier, _get_los_targets, cancel_missile_lock
@@ -228,6 +229,24 @@ def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool
 # ---------------------------------------------------------------------------
 
 
+#: CAL-11: the chance that a player Downed by an enemy it was facing, gun ready, had
+#: pulled the trigger in the same instant. Tuned to the real logs, where 7% of Downs
+#: are answered by the Downed player within 0.15 s. Map rounds only.
+CROSSED_SHOT_CHANCE: float = 0.3
+
+
+def _can_cross(defender: Any, attacker: Any, tick: int, ctx: RoundContext) -> bool:
+    """Whether *defender*, about to be Hit, could be firing at *attacker* right now."""
+    return (
+        ctx.movement_ctx is not None
+        and not defender.is_live
+        and defender.is_active_at(tick)
+        and (defender.final_shots > 0 or defender.role == "ammo")
+        and tick - defender.last_shot_time >= cooldown_ticks(defender, tick)
+        and field_of_view.has_spotted(defender, attacker, ctx.movement_ctx)
+    )
+
+
 def resolve_shot(
     attacker,
     defender,
@@ -237,12 +256,14 @@ def resolve_shot(
     ctx: RoundContext,
     chain_depth: int = 0,
     aimed: bool = False,
+    crossed: bool = False,
 ) -> ShotOutcome:
     """Resolve one Shot end-to-end. See the module docstring and the
     seam contract for the 10-phase spec.
 
     LIVE-01: *aimed* is a live player's Shot that was on target on their screen. It
     skips the sight check and the Hit roll (no RNG); every other rule holds.
+    CAL-11: *crossed* is a Crossed shot, whose shooter went Down this very instant.
 
     Returns ``ShotOutcome(hit, downed, eliminated)``. Invalid / miss
     both return ``(False, False, False)``.
@@ -254,7 +275,7 @@ def resolve_shot(
     # again, and a defender in its Not-targetable window cannot be shot.
     # Checked here (not only at planning) so a queued Follow-up / Reaction,
     # or a holder / target Downed earlier in the tick, is caught too.
-    if not attacker.is_active_at(tick):
+    if not crossed and not attacker.is_active_at(tick):
         return ShotOutcome(False, False, False)
     if attacker.final_shots <= 0 and attacker.role != "ammo":
         return ShotOutcome(False, False, False)
@@ -331,6 +352,7 @@ def resolve_shot(
     eliminated = False
     # MECH-27: read before the Hit turns the defender round.
     share = field_of_view.reaction_share(defender, attacker, hit, ctx.movement_ctx)
+    may_cross = hit and not crossed and _can_cross(defender, attacker, tick, ctx)
     if ctx.movement_ctx is not None:
         field_of_view.face(attacker, defender, tick)
         if hit:
@@ -420,5 +442,11 @@ def resolve_shot(
         and chain_depth < _MAX_CHAIN_DEPTH
     ):
         _maybe_schedule_followup(attacker, defender, tick, ctx, chain_depth + 1)
+
+    # ── CAL-11. Crossed shots: both fired at the same instant, both land. ──
+    if downed and may_cross and random.random() < CROSSED_SHOT_CHANCE:
+        resolve_shot(
+            defender, attacker, tick, kind=SHOT_KIND_REACTION, ctx=ctx, crossed=True
+        )
 
     return ShotOutcome(hit=hit, downed=downed, eliminated=eliminated)

@@ -89,6 +89,8 @@ class PlayerState:
     last_hit_by: Optional[str] = None
     last_hit_time: float = -99.0  # MECH-14: when, for ``engagement.under_fire``
     retag_rolls: dict[str, int] = field(default_factory=dict)
+    #: CAL-11: per enemy, the Down and whether the player goes for it (``retag._goes``).
+    retag_goes: dict[str, tuple[int, bool]] = field(default_factory=dict)
 
     # base bookkeeping
     neutral_base_destroyed: bool = False
@@ -265,7 +267,7 @@ class PlayerState:
     flips_started: int = 0
     # MECH-26: the live Base run (``base_run.BaseRun``), None without one.
     base_run: Optional["BaseRun"] = None
-    # CAL-06: a Heavy or Scout that has set out for its Bases (``modes.base_goal``).
+    # CAL-06: a Commander, Heavy or Scout that has set out for its Bases (``modes.base_goal``).
     base_trip: bool = False
 
     # CAL-10, managed by ``hunt``: where a hunter is sweeping to, and the tick of the

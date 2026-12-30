@@ -202,6 +202,27 @@ def test_no_map_and_switched_off_do_nothing(monkeypatch: pytest.MonkeyPatch) -> 
 # --- the goal -------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def everybody_goes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(retag, "GOAL_CHANCE", 1.0)
+
+
+def test_a_player_decides_once_a_down_whether_to_go(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CAL-11: with everybody going, whole teams stood guard over one player."""
+    shooter, enemy = _pair()
+    monkeypatch.setattr(retag, "GOAL_CHANCE", 0.5)
+    draws = iter([0.5, 0.49])
+    monkeypatch.setattr(retag.random, "random", lambda: next(draws))
+    for tick in (DOWN + 3, DOWN + 4):  # it stays home for the whole Down
+        assert retag_goal(shooter, [shooter, enemy], OPEN, tick) is None
+    enemy.last_downed_time = DOWN + 20
+    _remember(shooter, enemy, DOWN + 21)
+    for tick in (DOWN + 22, DOWN + 23):  # the next Down is a new roll
+        assert retag_goal(shooter, [shooter, enemy], OPEN, tick) == (7, 3)
+
+
 def test_a_player_who_sees_the_cell_stays_to_watch_it() -> None:
     shooter, enemy = _pair()
     assert retag_goal(shooter, [shooter, enemy], OPEN, DOWN + 3) == (7, 3)

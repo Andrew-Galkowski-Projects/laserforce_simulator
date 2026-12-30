@@ -10320,6 +10320,13 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-12 · [DONE] Wins are too big (owner, 2026-12-30)
+
+**[DONE] Shipped (2026-12-30).** Skirmishes were too one-sided: whole teams went for a Re-tag, and two players could not Down
+each other in the same instant. Now half go, for the first Reset only (`retag.GOAL_CHANCE`), a Downed player may land a Crossed
+shot (`shot.CROSSED_SHOT_CHANCE`), and everyone sets out for the Bases later (`base_run.OWN_START_FULL_TICK`). Average win
+10,172 -> 8,719 (real 7,902); team wipes 66 -> 55% (real 67). Full tables: `docs/lfstats-import.md`. What is left: CAL-11.
+
 ### MECH-27 · [DONE] Field of view: a heading and a sight cone (owner, 2026-11-12)
 
 **[DONE] Shipped (2026-12-30).** Every simulated player has a heading and a sight cone of 110

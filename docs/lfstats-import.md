@@ -1166,6 +1166,51 @@ the Follow rule fix above; *Now* has it.
 the faster trades left Commanders tagged as little as before, and without the call-outs and Focus fire the Heavy was tagged
 54 times.
 
+### Skirmishes less one-sided, and when players go for the Bases (CAL-11, CAL-12, 2026-12-30)
+
+The average win was still a quarter too big. In the real logs the gap in Tags between the teams changes little within ten seconds; in the simulator it
+swung 1.5 times as much, and three rules explain it:
+
+- **The Re-tag.** Everybody who saw an enemy go Down left what they were doing to watch it come back, up to three times in a
+  row. With the Re-tag off the swings matched the real ones, but only 13% of Downs were followed by a Reset Tag (real 29%). Now each
+  player goes with a chance of 0.5, once per Down, and for the first Reset only (`retag.GOAL_CHANCE`, `MAX_RESETS`): 21%.
+- **The Crossed shot.** In 7% of real Downs the Downed player Tags the shooter within 0.15 s. The simulator resolved one Shot first, and
+  the other never came (1 to 2%). Now a player Downed by an enemy it was facing, gun ready, fires with a chance of 0.3
+  (`shot.CROSSED_SHOT_CHANCE`).
+- **The Bases.** Commanders ran straight for them: 73% of their captures came in the first two minutes, against a real 33%. They
+  now set out by chance, as the others do, and the chance grows over the first four minutes
+  (`base_run.OWN_START_CHANCE`, `OWN_START_FULL_TICK`): 37%. A flat, lower chance matched the opening too, but fewer Bases were captured in all, so
+  a wipe awarded the winners more, and the average win was 10,200.
+
+Before: 128 games, one Round each, with the sight cones above. Now: the same 128 games, two Rounds each.
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Average win | 10,172 | 8,719 | 7,902 |
+| Gap in Tags between the teams | 57.7 | 49.9 | 44.6 |
+| Commander: times tagged | 53.5 | 57.1 | 58.5 |
+| Commander: tagged a minute, minutes 1 and 2 | 2.8, 3.9 | 3.5, 5.3 | 5.6, 6.2 |
+| Heavy: times tagged | 49.1 | 51.4 | 47.5 |
+| Scout: times tagged | 33.4 | 36.4 | 33.4 |
+| Ammo: times tagged | 27.6 | 29.1 | 23.0 |
+| Medic: times tagged | 12.9 | 12.7 | 10.1 |
+| Commander eliminated | 37% | 30% | 38% |
+| Heavy eliminated | 45% | 42% | 43% |
+| Scout eliminated | 49% | 49% | 44% |
+| Ammo eliminated | 46% | 45% | 44% |
+| Medic eliminated | 66% | 68% | 65% |
+| Games that end in a team wipe | 66% | 55% | 67% |
+| Team score | 30,085 | 31,505 | about 29,900 |
+
+On the same games the average win fell by 1,453 +/- 497.
+
+**What it does not fix.** Fewer games end in a team wipe, and Commanders are eliminated less often than before. Letting everybody go for the Re-tag
+against the last two enemies made no difference to that (56%). Commanders are still tagged too little in the first two minutes, and Ammos and
+Medics too often.
+
+**Tried, no clear effect on the swings** (40 games each): Focus fire off, quicker or slower trades, no skill edge, no Re-sighting, the
+tagged player not learning who hit it. Turning off the fresh call-outs did reduce them, by about half as much as the Re-tag.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

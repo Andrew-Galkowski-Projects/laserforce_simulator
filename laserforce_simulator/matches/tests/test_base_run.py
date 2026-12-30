@@ -13,6 +13,7 @@ import pytest
 from matches.sim_helpers import base_run, combat, pathfinding, support_survival
 from matches.sim_helpers.base_run import (
     OWN_START_CHANCE,
+    OWN_START_FULL_TICK,
     roll_own_start,
     BOTH_RUN_CHANCE,
     DRAW_AMMO_TO_MEDIC,
@@ -1196,6 +1197,9 @@ class TestAdvance:
         assert ends == ["not_arrived"]
 
 
+FULL = OWN_START_FULL_TICK
+
+
 class TestOwnStart:
     """CAL-06: ``roll_own_start``, a player setting out for its Bases unprompted."""
 
@@ -1205,19 +1209,19 @@ class TestOwnStart:
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, T, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events)
         run = player.base_run
         assert run is not None
         assert (run.trigger, run.bases) == ("own", ["red", "neutral_1"])
         assert [r["metadata"]["trigger"] for r in _rows(events)] == ["own"]
 
-    @pytest.mark.parametrize("role", ["heavy", "scout"])
-    def test_a_heavy_or_scout_sets_out_on_a_base_trip(
+    @pytest.mark.parametrize("role", ["commander", "heavy", "scout"])
+    def test_a_fighter_sets_out_on_a_base_trip(
         self, monkeypatch: pytest.MonkeyPatch, role: str
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, T, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events)
         assert player.base_trip and player.base_run is None and _rows(events) == []
 
     def test_a_draw_at_the_chance_does_nothing(
@@ -1225,8 +1229,18 @@ class TestOwnStart:
     ) -> None:
         player = _support("scout")
         _draws(monkeypatch, OWN_START_CHANCE["scout"])
-        roll_own_start(player, T, _bases(), EventLog())
+        roll_own_start(player, FULL, _bases(), EventLog())
         assert not player.base_trip
+
+    @pytest.mark.parametrize("draw, goes", [(0.49, True), (0.51, False)])
+    def test_the_chance_grows_from_the_start(
+        self, monkeypatch: pytest.MonkeyPatch, draw: float, goes: bool
+    ) -> None:
+        """CAL-11: real players fight first and go for the Bases later."""
+        player = _support("commander")
+        _draws(monkeypatch, OWN_START_CHANCE["commander"] * draw)
+        roll_own_start(player, FULL // 2, _bases(), EventLog())
+        assert player.base_trip is goes
 
     def test_no_draw_for_a_player_who_cannot_go(
         self, monkeypatch: pytest.MonkeyPatch
@@ -1234,14 +1248,14 @@ class TestOwnStart:
         _draws(monkeypatch)  # any draw fails
         done, down, going = (_support("scout") for _ in range(3))
         done.neutral_base_destroyed = done.opposing_base_destroyed = True
-        down.last_downed_time = T - 1
+        down.last_downed_time = FULL - 1
         going.base_trip = True
-        for player in (done, down, going, _support("commander")):
-            roll_own_start(player, T, _bases(), EventLog())
-        roll_own_start(_support("scout"), T, _map(["." * 5]), EventLog())
+        for player in (done, down, going):
+            roll_own_start(player, FULL, _bases(), EventLog())
+        roll_own_start(_support("scout"), FULL, _map(["." * 5]), EventLog())
 
     def test_the_advance_rolls_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setitem(OWN_START_CHANCE, "scout", 1.0)
+        monkeypatch.setitem(OWN_START_CHANCE, "scout", FULL / T)  # certain at T
         scout = _support("scout")
         _advance(scout, [scout])
         assert scout.base_trip
@@ -1774,11 +1788,10 @@ class TestReturnDraw:
         assert _resupplies(ctx) == [] and not lead.return_draw
 
 
-#: A Syracuse seed with a pair run whose draw lands (MECH-26b), and one with a streak
-#: run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them;
-#: last moved by MECH-27 (seeds 1-45 scanned; a landed pair draw is rare).
-PAIR_SEED = 19
-STREAK_SEED = 38
+#: Syracuse seeds that have, with ``often``, a pair run whose draw lands (MECH-26b) and a
+#: streak run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them.
+PAIR_SEED = 3
+STREAK_SEED = 8
 
 
 def _syracuse_round(seed: int) -> list[dict]:
@@ -1787,13 +1800,25 @@ def _syracuse_round(seed: int) -> list[dict]:
     return play(seed)
 
 
+@pytest.fixture
+def often(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Nuke, pair and streak runs whenever they can be, and no ``"own"`` runs, which
+    take the supports' Bases first (CAL-11 left the others rare)."""
+    for name in ("NUKE_RUN_CHANCE", "BOTH_RUN_CHANCE", "STREAK_RUN_CHANCE"):
+        monkeypatch.setattr(base_run, name, 1.0)
+    for role in ("medic", "ammo"):
+        monkeypatch.setitem(OWN_START_CHANCE, role, 0.0)
+
+
 @pytest.mark.django_db
 class TestSyracuseRounds:
     """Whole rounds on the fixture map: the dispatch hook, ``record_down``
     and the Advance are wired, and a seeded round replays its runs."""
 
     @pytest.mark.parametrize("seed", [STREAK_SEED, PAIR_SEED])
-    def test_every_nuke_run_starts_as_its_commander_fires(self, seed: int) -> None:
+    def test_every_nuke_run_starts_as_its_commander_fires(
+        self, seed: int, often: None
+    ) -> None:
         log = _syracuse_round(seed)
         fired = {
             e["timestamp"]
@@ -1820,7 +1845,7 @@ class TestSyracuseRounds:
         for phases in per_actor.values():
             assert "".join(p[0] for p in phases).replace("se", "") in ("", "s")
 
-    def test_a_tag_streak_starts_a_run_in_a_whole_round(self) -> None:
+    def test_a_tag_streak_starts_a_run_in_a_whole_round(self, often: None) -> None:
         """MECH-26c: the flip start's ``streak_roll`` is wired; STREAK_SEED
         has a streak run, and its Medic starts no flip in that tick."""
         log = _syracuse_round(STREAK_SEED)
@@ -1844,7 +1869,9 @@ class TestSyracuseRounds:
         assert any(e["event_type"] == "base_run" for e in first)
         assert first == _syracuse_round(6)
 
-    def test_a_pair_run_lands_a_draw(self, monkeypatch: pytest.MonkeyPatch) -> None:
+    def test_a_pair_run_lands_a_draw(
+        self, monkeypatch: pytest.MonkeyPatch, often: None
+    ) -> None:
         """MECH-26b: the engine calls ``tick_draws`` after the Advance; Syracuse
         seed PAIR_SEED has a pair run whose draw lands a Resupply."""
         given: list[tuple[str, str, int]] = []
@@ -1865,7 +1892,6 @@ class TestSyracuseRounds:
                 for e in log
             )
         # The replay below covers the same round with its landed draw.
-        monkeypatch.undo()
         assert log == _syracuse_round(PAIR_SEED)
 
     def test_serial_equals_parallel(self) -> None:
@@ -1873,5 +1899,5 @@ class TestSyracuseRounds:
         from matches.tests.test_dodge import _syracuse_ctx
 
         ctx = _syracuse_ctx()
-        seeds = sorted({6, STREAK_SEED, PAIR_SEED})  # PAIR_SEED: a landed pair draw
+        seeds = [3, 6, 7]  # with nuke and own runs
         assert run_probe(ctx, seeds, workers=1) == run_probe(ctx, seeds, workers=2)

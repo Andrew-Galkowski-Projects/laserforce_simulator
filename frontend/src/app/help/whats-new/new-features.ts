@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Closer fights between teams',
+    text:
+      'Two simulated players facing each other can now tag each other at the same moment. Only some ' +
+      'of a team waits for a downed player to come back, and Commanders fight before they go for ' +
+      'the bases. Wins are a little smaller, closer to real tournaments.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Players look somewhere, and work together',
     text:
       'Simulated players now face a direction. They notice what is in front of them, can be ' +
