@@ -945,7 +945,7 @@ def _probe_shots(*rounds: list[tuple]) -> ProbeResult:
     remaining = iter(rounds)
     landing: list[str] = []
 
-    def scripted_resolve(attacker, defender, tick, *, kind, ctx, chain_depth=0):
+    def scripted_resolve(attacker, defender, tick, *, kind, ctx, **options):
         landed = landing.pop()
         if landed == "miss":
             attacker.counters.shots_missed += 1

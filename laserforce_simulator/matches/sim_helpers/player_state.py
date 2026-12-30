@@ -99,6 +99,12 @@ class PlayerState:
     # None on map-less rounds, which is how the weights tell the two apart.
     known_threats: Optional[int] = None
 
+    # LIVE-01: a person plays this slot (``matches.live_round``). The simulator then
+    # plans, moves and rolls no Reaction or Follow-up for it. ``called_by`` is the live
+    # player who asked this Medic or Ammo over. Transient.
+    is_live: bool = False
+    called_by: Optional["PlayerState"] = None
+
     # DB identity — populated by _make_players so _flush_to_db can resolve FKs
     player_id: int = 0
 

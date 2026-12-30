@@ -145,6 +145,8 @@ def _maybe_schedule_reaction(attacker, defender, tick: int, ctx: RoundContext) -
     """
     if defender.final_lives <= 0 or attacker.final_lives <= 0:
         return
+    if getattr(defender, "is_live", False):  # LIVE-01: a person reacts themselves
+        return
     if not defender.is_active_at(tick):
         return
     if defender.final_shots <= 0 and defender.role != "ammo":
@@ -177,6 +179,8 @@ def _maybe_schedule_followup(
     defer to ``ctx.pending_followups``.
     """
     if defender.final_lives <= 0:
+        return
+    if getattr(attacker, "is_live", False):  # LIVE-01: a person fires every Shot
         return
     if attacker.final_shots <= 0 and attacker.role != "ammo":
         return
@@ -229,9 +233,13 @@ def resolve_shot(
     kind: str,
     ctx: RoundContext,
     chain_depth: int = 0,
+    aimed: bool = False,
 ) -> ShotOutcome:
     """Resolve one Shot end-to-end. See the module docstring and the
     seam contract for the 10-phase spec.
+
+    LIVE-01: *aimed* is a live player's Shot that was on target on their screen. It
+    skips the sight check and the Hit roll (no RNG); every other rule holds.
 
     Returns ``ShotOutcome(hit, downed, eliminated)``. Invalid / miss
     both return ``(False, False, False)``.
@@ -264,6 +272,7 @@ def resolve_shot(
     # may fire at a mover who only crossed its view, so it keeps its own check.
     if (
         SIGHT_WHEN_IT_LANDS
+        and not aimed
         and kind != SHOT_KIND_OVERWATCH
         and ctx.movement_ctx is not None
         and not _get_los_targets(attacker, [defender], ctx.movement_ctx)
@@ -300,7 +309,7 @@ def resolve_shot(
             ),
         ),
     )
-    hit = random.randint(1, 100) < hit_chance and not barred
+    hit = (aimed or random.randint(1, 100) < hit_chance) and not barred
 
     # ── Phase 4. Kind-specific counter ───────────────────────────────
     if kind == SHOT_KIND_FOLLOW_UP:

@@ -790,6 +790,40 @@ ADR.
 
 ---
 
+## Phase 3.7 — Drop-in play (owner, 2026-12-29)
+
+A person takes over one slot of a saved Round, at any moment, and plays it on: movement, aiming, a
+sight cone with fog of war, and arrows for sounds outside it. The simulator plays the other eleven,
+in the browser (Pyodide), so no server holds a live game. LIVE-01, the engine part, is built
+(`docs/agents/matches/live-round.md`).
+
+Settled by the owner: the map never turns; a wide cone; no accuracy loss with distance; keys can be
+rebound (Z sneak, E request resupply, Q special, F ping); the camera sits between the player and
+the cursor; Ammo never runs out of Shots.
+
+### LIVE-02 · The simulator in the browser
+
+A web worker runs `matches/live_round.py` with stand-ins for the Django imports, and the prototype's
+screen draws it. A playable prototype exists outside the repo; this task brings the worker and its
+build step into `frontend/`.
+
+### LIVE-03 · Drop in from Playback
+
+A **Drop in** button on Playback and a Play screen, for any Simulated round on any map. An endpoint
+serves the seed, the roster snapshot and `pack_map`. Compare the replay with the saved events and
+say so when they differ (the engine or the map changed since).
+
+### LIVE-04 · Full rules on screen
+
+Missile Locks both ways with a warning, enemy nukes, bases, eliminations.
+
+### LIVE-05 · The result screen
+
+Score, MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
+never counts in career stats.
+
+---
+
 ## Phase 4 — Individual Performance & PDF Graphs (added 2026-05-22)
 
 Three analytics/export follow-ons. They reuse data already persisted by earlier work (per-player

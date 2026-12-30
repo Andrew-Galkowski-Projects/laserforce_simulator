@@ -1,0 +1,310 @@
+"""LIVE-01: a round stepped a tick at a time, with one slot played by a person."""
+
+from __future__ import annotations
+
+import json
+import random
+from collections.abc import Callable
+from typing import Any
+
+from django.test import SimpleTestCase
+
+from matches.live_round import CALL_TICKS, LiveRound, pack_map, unpack_map
+from matches.sim_helpers.map_context import MapContext
+from matches.sim_helpers.pathfinding import build_movement_adjacency
+from matches.sim_helpers.role_constants import MAX_SHOTS
+from matches.simulation import BatchSimulator
+from matches.simulation.entrypoints import _SIMULATION_STATS, _roster_from_snapshot
+
+ROLES = ("commander", "heavy", "scout", "scout", "medic", "ammo")
+SEED = 42
+
+
+def _side(first_id: int) -> list[dict[str, Any]]:
+    return [
+        {
+            "player_id": first_id + i,
+            "name": f"{role} {first_id + i}",
+            "role": role,
+            "stats": dict.fromkeys(_SIMULATION_STATS, 50),
+        }
+        for i, role in enumerate(ROLES)
+    ]
+
+
+def _open_map(rows: int = 12, cols: int = 24, wall: bool = True) -> MapContext:
+    """A walled hall, with one wall across the middle that leaves two gaps."""
+    zones = [
+        [int(0 < r < rows - 1 and 0 < c < cols - 1) for c in range(cols)]
+        for r in range(rows)
+    ]
+    if wall:
+        for r in range(3, rows - 3):
+            zones[r][cols // 2] = 0
+    from core.map_processing import compute_sight_lines
+
+    sight = {k: frozenset(v) for k, v in compute_sight_lines({"zones": zones}).items()}
+    return MapContext(
+        adj=build_movement_adjacency(zones),
+        spawn_cells={"red": (5, 2), "blue": (5, cols - 3)},
+        zone_data=zones,
+        sight_data=sight,
+        base_sight_data={
+            "red": frozenset({"5,2", "5,3"}),
+            "blue": frozenset({f"5,{cols - 3}", f"5,{cols - 4}"}),
+            "neutral_1": frozenset({"1,12"}),
+        },
+        cell_los_counts={k: len(v) for k, v in sight.items()},
+        high_los_cells=[(2, 5), (2, 18)],
+        strong_spots=[(6, 5), (6, 18)],
+        wall_meta={},
+        team_spawn_pools={
+            "red": [(r, 2) for r in range(2, 9)],
+            "blue": [(r, cols - 3) for r in range(2, 9)],
+        },
+    )
+
+
+MAP = _open_map()
+
+
+def _round(movement_ctx: MapContext = MAP, seed: int = SEED) -> LiveRound:
+    return LiveRound(_side(1), _side(101), movement_ctx, seed)
+
+
+def _player(live: LiveRound, tag_id: str) -> Any:
+    return next(p for p in live.players if p.tag_id == tag_id)
+
+
+def _alone(live: LiveRound, *tags: str) -> None:
+    """Only *tags* are left in play, so nothing else decides the outcome."""
+    for p in live.players:
+        if p.tag_id not in tags:
+            p.final_lives = 0
+            p.was_eliminated_at = 0
+
+
+def _put(player: Any, cell: tuple[int, int]) -> None:
+    player.cell_row, player.cell_col = cell
+
+
+class SteppedRoundTests(SimpleTestCase):
+    def test_nobody_in_a_slot_plays_the_recorded_round(self) -> None:
+        random.seed(SEED)
+        events: list[dict[str, Any]] = []
+        result, red, blue = BatchSimulator()._simulate_round(
+            _roster_from_snapshot(_side(1)),
+            _roster_from_snapshot(_side(101)),
+            event_log=events,
+            movement_ctx=MAP,
+        )
+        live = _round()
+        live.run_to(1800)
+        self.assertEqual(live._events, events)
+        self.assertEqual(
+            [(p.tag_id, p.cell_row, p.cell_col, p.final_lives) for p in live.players],
+            [(p.tag_id, p.cell_row, p.cell_col, p.final_lives) for p in red + blue],
+        )
+        self.assertTrue(live.over)
+        self.assertGreater(result["red_points"] + result["blue_points"], 0)
+
+    def test_run_to_stops_at_the_tick_and_sends_no_old_events(self) -> None:
+        live = _round()
+        live.run_to(40)
+        frame = live.frame()
+        self.assertEqual((live.tick, frame["tick"], frame["events"]), (40, 40, []))
+        self.assertFalse(frame["over"])
+
+    def test_a_saved_moment_plays_on_the_same_every_time(self) -> None:
+        live = _round()
+        live.run_to(100)
+        saved = live.save()
+        live.run_to(300)
+        for _ in range(2):
+            again = LiveRound.load(saved)
+            self.assertEqual(again.tick, 100)
+            again.run_to(300)
+            self.assertEqual(again._events, live._events)
+
+
+class TakeOverTests(SimpleTestCase):
+    def test_the_slot_keeps_what_it_had(self) -> None:
+        live = _round()
+        live.run_to(30)
+        before = _player(live, "red_scout_1")
+        had = (before.final_lives, before.final_shots, before.cell_row)
+        me = live.take_over("red_scout_1")
+        self.assertIs(live.live, me)
+        self.assertEqual((me.final_lives, me.final_shots, me.cell_row), had)
+
+    def test_an_unknown_an_eliminated_or_a_second_player_is_refused(self) -> None:
+        live = _round()
+        _player(live, "red_heavy").final_lives = 0
+        for tag in ("red_wizard", "red_heavy"):
+            with self.assertRaises(ValueError):
+                live.take_over(tag)
+        live.take_over("red_medic")
+        with self.assertRaises(ValueError):
+            live.take_over("red_ammo")
+
+    def test_every_role_plays_a_long_stretch_and_only_moves_when_told(self) -> None:
+        for role in ("commander", "heavy", "scout_1", "medic", "ammo"):
+            with self.subTest(role=role):
+                live = _round()
+                live.run_to(20)
+                me = live.take_over(f"red_{role}")
+                cell = (me.cell_row, me.cell_col)
+                shots = me.counters.shots_missed + me.counters.tags_made
+                for _ in range(300):
+                    me.final_lives = max(me.final_lives, 5)
+                    live.step({"special": True, "base": True})
+                    if live.over:
+                        break
+                self.assertEqual((me.cell_row, me.cell_col), cell)
+                self.assertEqual(
+                    me.counters.shots_missed + me.counters.tags_made, shots
+                )
+
+
+class ActionTests(SimpleTestCase):
+    def _duel(self, mine: str, theirs: str) -> tuple[LiveRound, Any, Any]:
+        live = _round(_open_map(wall=False))
+        _alone(live, mine, theirs)
+        me, them = live.take_over(mine), _player(live, theirs)
+        _put(me, (5, 5))
+        _put(them, (5, 9))
+        return live, me, them
+
+    def test_the_walk_drops_cells_inside_walls(self) -> None:
+        live, me, _ = self._duel("red_scout_1", "blue_scout_1")
+        frame = live.step({"path": [[5, 6], [0, 0], [5, 7]]})
+        row = next(p for p in frame["players"] if p["tag"] == "red_scout_1")
+        self.assertEqual((me.cell_row, me.cell_col), (5, 7))
+        self.assertEqual((row["cell"], row["path"]), ([5, 7], [[5, 6], [5, 7]]))
+
+    def test_an_aimed_shot_always_hits(self) -> None:
+        live, me, them = self._duel("red_scout_1", "blue_commander")
+        them.survival = 1000
+        frame = live.step({"shots": ["blue_commander"]})
+        self.assertEqual((me.counters.tags_made, them.shields), (1, 2))
+        self.assertIn("tag", [e["type"] for e in frame["events"]])
+
+    def test_a_missed_shot_is_spent_except_as_ammo(self) -> None:
+        for tag, spent in (("red_scout_1", 2), ("red_ammo", 0)):
+            with self.subTest(tag=tag):
+                live, me, _ = self._duel(tag, "blue_medic")
+                shots = me.final_shots
+                live.step({"shots": [None, None]})
+                self.assertEqual(shots - me.final_shots, spent)
+                self.assertEqual(me.counters.shots_missed, 2)
+
+    def test_a_downed_player_fires_nothing(self) -> None:
+        live, me, them = self._duel("red_scout_1", "blue_scout_1")
+        me.last_downed_time = 0
+        live.step({"shots": ["blue_scout_1", None]})
+        self.assertEqual((me.counters.tags_made, me.counters.shots_missed), (0, 0))
+
+    def test_a_held_lock_becomes_a_missile_and_letting_go_ends_it(self) -> None:
+        live, me, them = self._duel("red_commander", "blue_medic")
+        them.flexibility = 0
+        kinds: list[str] = []
+        for _ in range(4):
+            _put(them, (5, 9))
+            kinds += [e["type"] for e in live.step({"lock": "blue_medic"})["events"]]
+        self.assertIn("missiled", kinds)
+        live, me, them = self._duel("red_commander", "blue_medic")
+        live.step({"lock": "blue_medic"})
+        row = next(p for p in live.frame()["players"] if p["tag"] == "red_commander")
+        self.assertEqual(row["locking"], "blue_medic")
+        live.step({})
+        self.assertEqual(live._run.ctx.missile_locks, {})
+
+    def test_the_commander_special_is_a_nuke(self) -> None:
+        live, me, them = self._duel("red_commander", "blue_heavy")
+        me.final_special = 20
+        frame = live.step({"special": True})
+        row = next(p for p in frame["players"] if p["tag"] == "red_commander")
+        self.assertIsNotNone(row["nuke"])
+        self.assertEqual(me.final_special, 0)
+
+    def test_a_medic_gives_lives_to_a_teammate_only(self) -> None:
+        live = _round(_open_map(wall=False))
+        _alone(live, "red_medic", "red_scout_1", "blue_scout_1")
+        me = live.take_over("red_medic")
+        scout, enemy = _player(live, "red_scout_1"), _player(live, "blue_scout_1")
+        lives = (scout.final_lives, enemy.final_lives)
+        live.step({"resupply": "red_scout_1"})
+        self.assertEqual(scout.final_lives, lives[0] + 5)
+        live.step({"resupply": "blue_scout_1"})
+        self.assertLessEqual(enemy.final_lives, lives[1])
+        self.assertEqual(me.counters.resupplies_given, 1)
+
+    def test_a_base_is_captured_only_in_its_reach(self) -> None:
+        live, me, them = self._duel("red_scout_1", "blue_medic")
+        them.final_shots = 0  # or it Downs the Scout first
+        self.assertIsNone(live.frame()["base"])
+        live.step({"base": True})
+        self.assertFalse(me.opposing_base_destroyed)
+        _put(me, (5, 21))
+        self.assertEqual(live.frame()["base"], 14)
+        live.step({"base": True})
+        self.assertTrue(me.opposing_base_destroyed)
+
+
+class CallTests(SimpleTestCase):
+    def _call(self, wall_side: tuple[int, int]) -> tuple[LiveRound, Any]:
+        live = _round()
+        _alone(live, "red_scout_1", "red_ammo", "blue_medic")
+        me = live.take_over("red_scout_1")
+        _put(me, wall_side)
+        _put(_player(live, "red_ammo"), (5, 10))
+        _put(_player(live, "blue_medic"), (10, 22))
+        me.final_shots = 3
+        return live, me
+
+    def test_the_ammo_walks_round_the_wall_and_resupplies(self) -> None:
+        live, me = self._call((5, 13))
+        self.assertEqual(live.step({"call": True})["called"], ["ammo"])
+        for _ in range(CALL_TICKS):
+            if live.step()["called"] == []:
+                break
+        self.assertGreaterEqual(me.final_shots, 13)
+
+    def test_a_full_player_calls_nobody(self) -> None:
+        live, me = self._call((5, 13))
+        me.final_shots = MAX_SHOTS["scout"]
+        self.assertEqual(live.step({"call": True})["called"], [])
+
+    def test_a_call_nobody_answers_ends(self) -> None:
+        live, me = self._call((5, 13))
+        ammo = _player(live, "red_ammo")
+        live.step({"call": True})
+        for _ in range(CALL_TICKS + 1):
+            ammo.last_downed_time = live.tick  # never Active, so never gives
+            frame = live.step()
+        self.assertEqual(frame["called"], [])
+
+
+class PackedMapTests(SimpleTestCase):
+    def test_a_map_survives_json(self) -> None:
+        back = unpack_map(json.loads(json.dumps(pack_map(MAP))))
+        names: list[Callable[[MapContext], Any]] = [
+            lambda m: m.adj,
+            lambda m: m.sight_data,
+            lambda m: m.base_sight_data,
+            lambda m: m.team_spawn_pools,
+            lambda m: m.spawn_cells,
+            lambda m: m.high_los_cells,
+            lambda m: m.cell_los_counts,
+        ]
+        for read in names:
+            self.assertEqual(read(back), read(MAP))
+
+    def test_the_round_is_the_same_on_a_packed_map(self) -> None:
+        packed = unpack_map(json.loads(json.dumps(pack_map(MAP))))
+        # One after the other: both draw from the module-level RNG.
+        first = _round()
+        first.run_to(300)
+        second = _round(packed)
+        second.run_to(300)
+        self.assertEqual(first._events, second._events)

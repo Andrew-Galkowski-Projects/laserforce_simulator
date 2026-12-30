@@ -223,6 +223,7 @@ def start_on_nuke_fire(
         for p in teammates
         if p.role in ("medic", "ammo")
         and p.final_lives > 0
+        and not getattr(p, "is_live", False)  # LIVE-01
         and p.base_run is None
         and not board_flip.is_flipping(p)
         and run_order(p, mc, window)  # empty for an unplaced player

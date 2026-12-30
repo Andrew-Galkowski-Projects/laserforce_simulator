@@ -21,6 +21,10 @@ _Avoid_: "standalone round", "detailed round"
 A **Round** produced by the **Simulator**, carrying `GameRound.is_simulated = True` — the provenance distinction that drives the "[Simulated]" watermark on the **Round report** (RV-03). A Round paired with an **Actual game log** is an **Imported round** instead.
 _Avoid_: inferring simulated-vs-real from `rng_seed` presence (a null seed means "predates SIM-07", not "real game") — provenance is the explicit `is_simulated` flag.
 
+**Live round**:
+A **Simulated round** a person **drops in** to: from the tick they join, they play one slot and the **Simulator** plays the other eleven. It is never saved and never counts in anyone's stats.
+_Avoid_: "live game" for an **Imported round** or a Round shown on Playback
+
 **Actual game log**:
 The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`. It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).

@@ -74,9 +74,10 @@ from ..sim_helpers.shot import (
     resolve_shot,
 )
 from ..sim_helpers.spawn_assigner import assign_spawn_cells, spread_shared_cells
-from ..sim_helpers.time_constants import SURVIVED_SENTINEL, TICKS_PER_ROUND
+from ..sim_helpers.time_constants import TICKS_PER_ROUND
 
 from . import persistence
+from .round_run import RoundRun
 from .round_loop import (
     _apply_nuke_reaction_flags,
     _apply_score_broadcast,
@@ -1218,6 +1219,22 @@ class BatchSimulator:
         When event_log is a list it is populated with event dicts suitable for
         _flush_to_db, enabling exact replay and DB persistence.
         """
+        run = self._begin_round(red_roster, blue_roster, event_log, movement_ctx)
+        # TIME-01: fully tick-native loop. `tick` is the integer tick index in
+        # [0, self.ROUND_TICKS). All internal comparisons, scheduling, uptime
+        # accumulation, and timestamps are in ticks. shot_cooldown() still
+        # returns seconds, so it is converted to ticks at each scheduling site.
+        # SIM-09: round length is read from ``self.ROUND_TICKS`` (defaults to
+        # ``TICKS_PER_ROUND``) so tests can patch it for fast-path runs.
+        for tick in range(self.ROUND_TICKS):
+            if self._step_round(run, tick):
+                break
+        return self._finish_round(run)
+
+    def _begin_round(
+        self, red_roster, blue_roster, event_log=None, movement_ctx=None
+    ) -> RoundRun:
+        """LIVE-01: place both teams and build the state ``_step_round`` advances."""
         spawn_cells = movement_ctx["spawn_cells"] if movement_ctx else None
         zone_data = movement_ctx["zone_data"] if movement_ctx else None
         team_spawn_pools = (
@@ -1241,7 +1258,6 @@ class BatchSimulator:
         pending_nukes: list[PendingNuke] = []
         pending_followups: list[PendingFollowup] = []
         pending_reactions: list[PendingReaction] = []
-        eliminated_at = SURVIVED_SENTINEL
 
         # MOVE-07: one fixed route-noise seed per player for the round, drawn
         # in roster order (red then blue) so serial == parallel. Map rounds only.
@@ -1282,345 +1298,356 @@ class BatchSimulator:
         for p in red_players + blue_players:
             ctx.events.game_start(p)
 
-        # TIME-01: fully tick-native loop. `tick` is the integer tick index in
-        # [0, self.ROUND_TICKS). All internal comparisons, scheduling, uptime
-        # accumulation, and timestamps are in ticks. shot_cooldown() still
-        # returns seconds, so it is converted to ticks at each scheduling site.
-        # SIM-09: round length is read from ``self.ROUND_TICKS`` (defaults to
-        # ``TICKS_PER_ROUND``) so tests can patch it for fast-path runs.
-        for tick in range(self.ROUND_TICKS):
-            # TIME-01: `second` is bound to the integer tick so every internal
-            # comparison, scheduled time, uptime accumulation, and emitted
-            # timestamp below is tick-valued (the canonical unit). The name is
-            # retained only to avoid a 50-site mechanical rename in this
-            # SIM-09-doomed engine; no value here is in real seconds.
-            second = tick
-            # --- advance the Locks (MECH-21): sight, launch ---
-            self._advance_missile_locks(second, ctx)
+        return RoundRun(
+            red_players=red_players,
+            blue_players=blue_players,
+            pending_nukes=pending_nukes,
+            ctx=ctx,
+            event_log=event_log,
+        )
 
-            # --- process pending reactions (deferred by shot cooldown) ---
-            # Shot-resolver consolidation: each queued reaction dispatches to
-            # ``resolve_shot`` with ``kind=SHOT_KIND_REACTION``. The resolver
-            # owns the validity gates, hit roll, mutations, Down cascade,
-            # events, and reaction-never-re-reacts policy.
-            # CAL-02a bug A (2026-11-08): ``ctx.pending_reactions`` is this very
-            # list and the resolver appends to it, so it is filtered in place.
-            # Rebinding the name left every queued Reaction in an orphan list
-            # that never drained.
-            due_rx = [rx for rx in pending_reactions if rx.fire_at <= second]
-            pending_reactions[:] = [
-                rx for rx in pending_reactions if rx.fire_at > second
-            ]
-            for rx in due_rx:
-                resolve_shot(
-                    rx.attacker,
-                    rx.defender,
-                    second,
-                    kind=SHOT_KIND_REACTION,
-                    ctx=ctx,
-                )
+    def _step_round(self, run: RoundRun, tick: int) -> bool:
+        """LIVE-01: play one tick of *run*. True when a team is out: the round is over."""
+        red_players, blue_players = run.red_players, run.blue_players
+        ctx, movement_ctx, event_log = run.ctx, run.ctx.movement_ctx, run.event_log
+        pending_nukes = run.pending_nukes
+        pending_followups = ctx.pending_followups
+        pending_reactions = ctx.pending_reactions
+        # TIME-01: `second` is bound to the integer tick so every internal
+        # comparison, scheduled time, uptime accumulation, and emitted
+        # timestamp below is tick-valued (the canonical unit). The name is
+        # retained only to avoid a 50-site mechanical rename in this
+        # SIM-09-doomed engine; no value here is in real seconds.
+        second = tick
+        # --- advance the Locks (MECH-21): sight, launch ---
+        self._advance_missile_locks(second, ctx)
 
-            # --- process pending follow-ups (deferred by shot cooldown) ---
-            # Each queued follow-up dispatches to ``resolve_shot`` with
-            # ``kind=SHOT_KIND_FOLLOW_UP`` and the carried ``chain_depth``.
-            # The resolver applies the chain cap (``_MAX_CHAIN_DEPTH``) and
-            # the no-victim-reaction policy.
-            # CAL-02a bug A (2026-11-08): filtered in place, as the Reactions
-            # above; ``ctx.pending_followups`` is this list.
-            due_fu = [fu for fu in pending_followups if fu.fire_at <= second]
-            pending_followups[:] = [
-                fu for fu in pending_followups if fu.fire_at > second
-            ]
-            for fu in due_fu:
-                resolve_shot(
-                    fu.attacker,
-                    fu.defender,
-                    second,
-                    kind=SHOT_KIND_FOLLOW_UP,
-                    ctx=ctx,
-                    chain_depth=fu.chain_depth,
-                )
+        # --- process pending reactions (deferred by shot cooldown) ---
+        # Shot-resolver consolidation: each queued reaction dispatches to
+        # ``resolve_shot`` with ``kind=SHOT_KIND_REACTION``. The resolver
+        # owns the validity gates, hit roll, mutations, Down cascade,
+        # events, and reaction-never-re-reacts policy.
+        # CAL-02a bug A (2026-11-08): ``ctx.pending_reactions`` is this very
+        # list and the resolver appends to it, so it is filtered in place.
+        # Rebinding the name left every queued Reaction in an orphan list
+        # that never drained.
+        due_rx = [rx for rx in pending_reactions if rx.fire_at <= second]
+        pending_reactions[:] = [rx for rx in pending_reactions if rx.fire_at > second]
+        for rx in due_rx:
+            resolve_shot(
+                rx.attacker,
+                rx.defender,
+                second,
+                kind=SHOT_KIND_REACTION,
+                ctx=ctx,
+            )
 
-            # --- process pending nukes (MECH-05: after reactions/followups so tag-cancels land first) ---
-            fired_n = [n for n in pending_nukes if n.complete_time <= second]
-            pending_nukes = [n for n in pending_nukes if n.complete_time > second]
-            for n in fired_n:
-                # MECH-05: check both liveness AND that the fuse was not disarmed via tag-cancel
-                nuke_armed = n.player.special_active_until >= n.complete_time
-                if n.player.final_lives > 0 and nuke_armed:
-                    opposing = (
-                        blue_players if n.player.team_color == "red" else red_players
-                    )
-                    self._complete_nuke(n.player, n.complete_time, opposing, ctx)
-                elif not n.cancel_logged:
-                    # RV-02: defensive fallback — a nuke that fizzles without
-                    # ever passing through record_down (no down/disarm site
-                    # logged it) still gets exactly one nuke_cancelled record.
-                    # Normally the down-tick emit already set cancel_logged.
-                    # LFS-01a: count it, as record_down does. In practice this
-                    # is the only site that sees a live round's cancels:
-                    # ``pending_nukes`` is rebound above every tick, so
-                    # ``ctx.pending_nukes`` (read by record_down) stays the
-                    # empty list the round started with.
-                    n.cancel_logged = True
-                    n.player.counters.own_specials_cancelled += 1
-                    ctx.events.nuke_cancelled(n.player, n.complete_time)
+        # --- process pending follow-ups (deferred by shot cooldown) ---
+        # Each queued follow-up dispatches to ``resolve_shot`` with
+        # ``kind=SHOT_KIND_FOLLOW_UP`` and the carried ``chain_depth``.
+        # The resolver applies the chain cap (``_MAX_CHAIN_DEPTH``) and
+        # the no-victim-reaction policy.
+        # CAL-02a bug A (2026-11-08): filtered in place, as the Reactions
+        # above; ``ctx.pending_followups`` is this list.
+        due_fu = [fu for fu in pending_followups if fu.fire_at <= second]
+        pending_followups[:] = [fu for fu in pending_followups if fu.fire_at > second]
+        for fu in due_fu:
+            resolve_shot(
+                fu.attacker,
+                fu.defender,
+                second,
+                kind=SHOT_KIND_FOLLOW_UP,
+                ctx=ctx,
+                chain_depth=fu.chain_depth,
+            )
 
-            # --- alive players this tick ---
-            red_alive = [
-                p
-                for p in red_players
-                if p.final_lives > 0 and p.was_eliminated_at > second
-            ]
-            blue_alive = [
-                p
-                for p in blue_players
-                if p.final_lives > 0 and p.was_eliminated_at > second
-            ]
-            all_alive = red_alive + blue_alive
-            ctx.all_alive = all_alive
+        # --- process pending nukes (MECH-05: after reactions/followups so tag-cancels land first) ---
+        fired_n = [n for n in pending_nukes if n.complete_time <= second]
+        pending_nukes = [n for n in pending_nukes if n.complete_time > second]
+        run.pending_nukes = pending_nukes
+        for n in fired_n:
+            # MECH-05: check both liveness AND that the fuse was not disarmed via tag-cancel
+            nuke_armed = n.player.special_active_until >= n.complete_time
+            if n.player.final_lives > 0 and nuke_armed:
+                opposing = blue_players if n.player.team_color == "red" else red_players
+                self._complete_nuke(n.player, n.complete_time, opposing, ctx)
+            elif not n.cancel_logged:
+                # RV-02: defensive fallback — a nuke that fizzles without
+                # ever passing through record_down (no down/disarm site
+                # logged it) still gets exactly one nuke_cancelled record.
+                # Normally the down-tick emit already set cancel_logged.
+                # LFS-01a: count it, as record_down does. In practice this
+                # is the only site that sees a live round's cancels:
+                # ``pending_nukes`` is rebound above every tick, so
+                # ``ctx.pending_nukes`` (read by record_down) stays the
+                # empty list the round started with.
+                n.cancel_logged = True
+                n.player.counters.own_specials_cancelled += 1
+                ctx.events.nuke_cancelled(n.player, n.complete_time)
 
-            # MECH-04: mark players reacting to incoming nukes.
-            # Runs after drain_nukes so flags apply to still-pending (future) nukes only;
-            # a nuke that detonated this tick has already done its damage.
-            _apply_nuke_reaction_flags(all_alive, pending_nukes)
+        # --- alive players this tick ---
+        red_alive = [
+            p for p in red_players if p.final_lives > 0 and p.was_eliminated_at > second
+        ]
+        blue_alive = [
+            p
+            for p in blue_players
+            if p.final_lives > 0 and p.was_eliminated_at > second
+        ]
+        all_alive = red_alive + blue_alive
+        ctx.all_alive = all_alive
 
-            # MECH-06: per-tick LOS-based memory update + communication broadcast
-            if movement_ctx is not None:
-                sight_data = movement_ctx.sight_data or {}
-                for actor in all_alive:
-                    if actor.cell_row is None or pace.misses_sightings(actor, second):
-                        continue
-                    actor_key = f"{actor.cell_row},{actor.cell_col}"
-                    visible_cells = sight_data.get(actor_key, frozenset())
-                    # Build list of players visible to this actor
-                    seen = [
-                        p
-                        for p in all_alive
-                        if p is not actor
-                        and p.cell_row is not None
-                        and f"{p.cell_row},{p.cell_col}" in visible_cells
-                    ]
-                    if seen and _update_player_memory(actor, seen, second):
-                        _broadcast_communication(actor, all_alive, movement_ctx, second)
+        # MECH-04: mark players reacting to incoming nukes.
+        # Runs after drain_nukes so flags apply to still-pending (future) nukes only;
+        # a nuke that detonated this tick has already done its damage.
+        _apply_nuke_reaction_flags(all_alive, pending_nukes)
 
-            # MECH-06: score broadcast every 180 s
-            _apply_score_broadcast(all_alive, second)
+        # MECH-06: per-tick LOS-based memory update + communication broadcast
+        if movement_ctx is not None:
+            sight_data = movement_ctx.sight_data or {}
+            for actor in all_alive:
+                if actor.cell_row is None or pace.misses_sightings(actor, second):
+                    continue
+                actor_key = f"{actor.cell_row},{actor.cell_col}"
+                visible_cells = sight_data.get(actor_key, frozenset())
+                # Build list of players visible to this actor
+                seen = [
+                    p
+                    for p in all_alive
+                    if p is not actor
+                    and p.cell_row is not None
+                    and f"{p.cell_row},{p.cell_col}" in visible_cells
+                ]
+                if seen and _update_player_memory(actor, seen, second):
+                    _broadcast_communication(actor, all_alive, movement_ctx, second)
 
-            random.shuffle(all_alive)
+        # MECH-06: score broadcast every 180 s
+        _apply_score_broadcast(all_alive, second)
 
-            # MECH-07: Mode switching, map rounds only. Its one roll runs in the
-            # shuffled order, so the seed fixes it.
-            if movement_ctx is not None:
-                for player in all_alive:
-                    update_mode(player, second)
+        random.shuffle(all_alive)
 
-            # MOVE-01: snapshot each player's previous-tick action BEFORE
-            # planning overwrites last_chosen_action, so the always-on Advance
-            # can feed choose_goal_cell the same MAP-05 ``intended_action``
-            # (prev action) the old in-plan change_zone branch used.
-            prev_actions = {
-                id(player): getattr(player, "last_chosen_action", "")
-                for player in all_alive
-            }
-
-            # MECH-24: the lockers of every live Lock on each player, in
-            # ``ctx.missile_locks`` insertion order (no RNG). Planning starts no
-            # Lock and ends none, so one snapshot before planning holds for all.
-            lockers_on: dict[int, list] = {}
-            for lock in ctx.missile_locks.values():
-                lockers_on.setdefault(id(lock.defender), []).append(lock.attacker)
-            plans = []
+        # MECH-07: Mode switching, map rounds only. Its one roll runs in the
+        # shuffled order, so the seed fixes it.
+        if movement_ctx is not None:
             for player in all_alive:
-                plans.extend(
-                    self._plan_action(
-                        player,
-                        all_alive,
-                        second,
-                        movement_ctx=movement_ctx,
-                        lockers=tuple(lockers_on.get(id(player), ())),
+                update_mode(player, second)
+
+        # MOVE-01: snapshot each player's previous-tick action BEFORE
+        # planning overwrites last_chosen_action, so the always-on Advance
+        # can feed choose_goal_cell the same MAP-05 ``intended_action``
+        # (prev action) the old in-plan change_zone branch used.
+        prev_actions = {
+            id(player): getattr(player, "last_chosen_action", "")
+            for player in all_alive
+        }
+
+        # MECH-24: the lockers of every live Lock on each player, in
+        # ``ctx.missile_locks`` insertion order (no RNG). Planning starts no
+        # Lock and ends none, so one snapshot before planning holds for all.
+        lockers_on: dict[int, list] = {}
+        for lock in ctx.missile_locks.values():
+            lockers_on.setdefault(id(lock.defender), []).append(lock.attacker)
+        plans = []
+        for player in all_alive:
+            if player.is_live:
+                plans.extend(run.live_plans)
+                continue
+            plans.extend(
+                self._plan_action(
+                    player,
+                    all_alive,
+                    second,
+                    movement_ctx=movement_ctx,
+                    lockers=tuple(lockers_on.get(id(player), ())),
+                )
+            )
+
+        tag_attempts = []
+        batch_resupply_requestors = []
+        for plan in plans:
+            ptype = plan["type"]
+            actor = plan["actor"]
+            if ptype in ("resupply_ammo", "resupply_lives"):
+                self._attempt_resupply(actor, plan["target"], second, ctx)
+            elif ptype == "request_resupply":
+                batch_resupply_requestors.append(actor)
+            elif ptype == "only_move":
+                # MOVE-01: map-path movement is the always-on per-tick
+                # Advance step below (decoupled from the weighted action
+                # roll); the only_move roll only flags this tick's Advance
+                # as a single 2× step. Nothing to do here.
+                pass
+            elif ptype == "hold":
+                # MOVE-03: entering/maintaining Overwatch is a Stationary
+                # no-op in the dispatch — is_holding (set in plan_action)
+                # anchors the player via the _advance_player Stationary
+                # predicate, and the Overwatch shots are collected after
+                # the Advance loop below (BatchSim-only, ADR-0009).
+                pass
+            elif ptype == "change_zone":
+                # MOVE-01 decision 7: 3-zone fallback only (movement_ctx
+                # is None) — keep the weighted _change_zone behaviour.
+                self._change_zone(actor, plan.get("zone"))
+            elif ptype == "hide":
+                self._apply_hide(actor, second)
+            elif ptype == "capture_base":
+                self._capture_base(
+                    actor,
+                    plan["base_id"],
+                    ctx,
+                    second,
+                    movement_ctx=plan.get("movement_ctx"),
+                )
+            elif ptype == "missile":
+                # MECH-21: start, hold or retarget the actor's one Lock;
+                # start_missile_lock stores it in ctx.missile_locks.
+                self._start_missile_lock(
+                    actor,
+                    plan["target"],
+                    second,
+                    movement_ctx,
+                    ctx=ctx,
+                )
+            elif ptype == "dodge":
+                # MECH-24: one flexibility / 2 roll per live Lock on the
+                # actor; a success cancels it (``dodge``), a failure writes
+                # nothing. The dodger is Stationary (``_advance_player``).
+                resolve_dodge(actor, ctx, second)
+            elif ptype == "use_special":
+                scheduled = self._use_special(actor, second, all_alive, ctx)
+                if scheduled and scheduled[0] == "nuke":
+                    pending_nukes.append(
+                        PendingNuke(complete_time=scheduled[1], player=scheduled[2])
                     )
+                    # MECH-26: the team rolls its Base run as the nuke fires.
+                    start_on_nuke_fire(
+                        actor,
+                        red_players if actor.team_color == "red" else blue_players,
+                        int(second),
+                        int(scheduled[1]),
+                        ctx,
+                    )
+                    # The enemy team hears the activation through the MECH-04
+                    # reaction flags next tick; it is not told where the
+                    # Commander is (CAL #558, 2026-11-07).
+            elif ptype == "early_shot":
+                # MECH-08: no Hit roll, so it needs no place in the tag pass.
+                resolve_early_shot(actor, plan["target"], second, ctx)
+            elif ptype == "tag":
+                tag_attempts.append(
+                    {
+                        "attacker": actor,
+                        "defender": plan["target"],
+                        "overwatch": False,
+                        "aimed": plan.get("aimed", False),
+                    }
                 )
 
-            tag_attempts = []
-            batch_resupply_requestors = []
-            for plan in plans:
-                ptype = plan["type"]
-                actor = plan["actor"]
-                if ptype in ("resupply_ammo", "resupply_lives"):
-                    self._attempt_resupply(actor, plan["target"], second, ctx)
-                elif ptype == "request_resupply":
-                    batch_resupply_requestors.append(actor)
-                elif ptype == "only_move":
-                    # MOVE-01: map-path movement is the always-on per-tick
-                    # Advance step below (decoupled from the weighted action
-                    # roll); the only_move roll only flags this tick's Advance
-                    # as a single 2× step. Nothing to do here.
-                    pass
-                elif ptype == "hold":
-                    # MOVE-03: entering/maintaining Overwatch is a Stationary
-                    # no-op in the dispatch — is_holding (set in plan_action)
-                    # anchors the player via the _advance_player Stationary
-                    # predicate, and the Overwatch shots are collected after
-                    # the Advance loop below (BatchSim-only, ADR-0009).
-                    pass
-                elif ptype == "change_zone":
-                    # MOVE-01 decision 7: 3-zone fallback only (movement_ctx
-                    # is None) — keep the weighted _change_zone behaviour.
-                    self._change_zone(actor, plan.get("zone"))
-                elif ptype == "hide":
-                    self._apply_hide(actor, second)
-                elif ptype == "capture_base":
-                    self._capture_base(
-                        actor,
-                        plan["base_id"],
-                        ctx,
-                        second,
-                        movement_ctx=plan.get("movement_ctx"),
-                    )
-                elif ptype == "missile":
-                    # MECH-21: start, hold or retarget the actor's one Lock;
-                    # start_missile_lock stores it in ctx.missile_locks.
-                    self._start_missile_lock(
-                        actor,
-                        plan["target"],
-                        second,
-                        movement_ctx,
-                        ctx=ctx,
-                    )
-                elif ptype == "dodge":
-                    # MECH-24: one flexibility / 2 roll per live Lock on the
-                    # actor; a success cancels it (``dodge``), a failure writes
-                    # nothing. The dodger is Stationary (``_advance_player``).
-                    resolve_dodge(actor, ctx, second)
-                elif ptype == "use_special":
-                    scheduled = self._use_special(actor, second, all_alive, ctx)
-                    if scheduled and scheduled[0] == "nuke":
-                        pending_nukes.append(
-                            PendingNuke(complete_time=scheduled[1], player=scheduled[2])
-                        )
-                        # MECH-26: the team rolls its Base run as the nuke fires.
-                        start_on_nuke_fire(
-                            actor,
-                            red_players if actor.team_color == "red" else blue_players,
-                            int(second),
-                            int(scheduled[1]),
-                            ctx,
-                        )
-                        # The enemy team hears the activation through the MECH-04
-                        # reaction flags next tick; it is not told where the
-                        # Commander is (CAL #558, 2026-11-07).
-                elif ptype == "early_shot":
-                    # MECH-08: no Hit roll, so it needs no place in the tag pass.
-                    resolve_early_shot(actor, plan["target"], second, ctx)
-                elif ptype == "tag":
-                    tag_attempts.append(
-                        {
-                            "attacker": actor,
-                            "defender": plan["target"],
-                            "overwatch": False,
-                        }
-                    )
-
-            # MOVE-01: always-on Advance — every non-stationary player advances
-            # toward their goal cell every tick, decoupled from the weighted
-            # action roll (map path only; movement_ctx is None falls back to
-            # the weighted change_zone dispatch above). Runs after the action
-            # dispatch so is_hiding (set by the hide branch) and
-            # last_chosen_action are final for the stationary check.
-            # Order-stable: iterates the already-shuffled all_alive; consumes
-            # no RNG (SIM-07/SIM-08 determinism preserved).
-            if movement_ctx is not None:
-                for actor in all_alive:
-                    self._advance_player(
-                        actor,
-                        all_alive,
-                        second,
-                        movement_ctx,
-                        prev_actions.get(id(actor), ""),
-                        ctx.events,
-                    )
-                # MECH-26b: a pair's pre-run and return Resupply draws, once a
-                # tick after the Advance (the shuffled order: serial == parallel).
-                tick_draws(int(second), all_alive, ctx)
-
-            # MOVE-03: Overwatch resolution (BatchSimulator-only, ADR-0009).
-            # Runs AFTER the Advance loop (so _last_step_cells is final for
-            # every mover) and BEFORE _resolve_tag_attempts (so Overwatch
-            # shots flow through the SAME deterministic tag path — hit roll,
-            # follow-up, victim reaction, last_shot_time — as a deliberate
-            # tag, with no duplicated combat logic). Collection / LoS check /
-            # dedupe iterate the already-shuffled all_alive and consume NO RNG
-            # (SIM-07/SIM-08 internal determinism: serial == parallel).
-            tag_attempts.extend(
-                self._collect_overwatch_attempts(all_alive, second, movement_ctx)
-            )
-            # MECH-18: a known enemy who came back into sight this tick is shot at
-            # now, by anyone who has not used the tick on something else.
-            busy = {id(plan["actor"]) for plan in plans if plan["type"] in _BUSY_PLANS}
-            busy.update(id(lock.attacker) for lock in ctx.missile_locks.values())
-            tag_attempts.extend(
-                sighting_attempts(all_alive, second, movement_ctx, busy)
-            )
-            # MECH-09: a Downed enemy a player knows of is shot at as its Reset
-            # window opens, by anyone not already firing this tick.
-            busy.update(id(attempt["attacker"]) for attempt in tag_attempts)
-            tag_attempts.extend(retag_attempts(all_alive, second, movement_ctx, busy))
-
-            if batch_resupply_requestors:
-                # EventLog candidate: the legacy ``_batch_emit`` lambda
-                # and ``_resupply_event_dict`` adapter are gone — the
-                # helper takes ``ctx`` and emits through the verbs.
-                resolve_resupply_requests(
-                    batch_resupply_requestors,
+        # MOVE-01: always-on Advance — every non-stationary player advances
+        # toward their goal cell every tick, decoupled from the weighted
+        # action roll (map path only; movement_ctx is None falls back to
+        # the weighted change_zone dispatch above). Runs after the action
+        # dispatch so is_hiding (set by the hide branch) and
+        # last_chosen_action are final for the stationary check.
+        # Order-stable: iterates the already-shuffled all_alive; consumes
+        # no RNG (SIM-07/SIM-08 determinism preserved).
+        if movement_ctx is not None:
+            for actor in all_alive:
+                self._advance_player(
+                    actor,
                     all_alive,
                     second,
                     movement_ctx,
-                    ctx=ctx,
+                    prev_actions.get(id(actor), ""),
+                    ctx.events,
                 )
+            # MECH-26b: a pair's pre-run and return Resupply draws, once a
+            # tick after the Advance (the shuffled order: serial == parallel).
+            tick_draws(int(second), all_alive, ctx)
 
-            if tag_attempts:
-                self._resolve_tag_attempts(
-                    tag_attempts,
-                    second,
-                    event_log,
-                    pending_followups,
-                    pending_reactions,
-                    movement_ctx,
-                    all_alive=all_alive,
-                    ctx=ctx,
-                )
+        # MOVE-03: Overwatch resolution (BatchSimulator-only, ADR-0009).
+        # Runs AFTER the Advance loop (so _last_step_cells is final for
+        # every mover) and BEFORE _resolve_tag_attempts (so Overwatch
+        # shots flow through the SAME deterministic tag path — hit roll,
+        # follow-up, victim reaction, last_shot_time — as a deliberate
+        # tag, with no duplicated combat logic). Collection / LoS check /
+        # dedupe iterate the already-shuffled all_alive and consume NO RNG
+        # (SIM-07/SIM-08 internal determinism: serial == parallel).
+        tag_attempts.extend(
+            self._collect_overwatch_attempts(all_alive, second, movement_ctx)
+        )
+        # MECH-18: a known enemy who came back into sight this tick is shot at
+        # now, by anyone who has not used the tick on something else.
+        busy = {id(plan["actor"]) for plan in plans if plan["type"] in _BUSY_PLANS}
+        busy.update(id(p) for p in all_alive if p.is_live)  # LIVE-01
+        busy.update(id(lock.attacker) for lock in ctx.missile_locks.values())
+        tag_attempts.extend(sighting_attempts(all_alive, second, movement_ctx, busy))
+        # MECH-09: a Downed enemy a player knows of is shot at as its Reset
+        # window opens, by anyone not already firing this tick.
+        busy.update(id(attempt["attacker"]) for attempt in tag_attempts)
+        tag_attempts.extend(retag_attempts(all_alive, second, movement_ctx, busy))
 
-            # Accumulate uptime AFTER combat resolves (TIME-01: tick-native,
-            # +1 tick per iteration). Membership is recomputed post-combat so a
-            # player eliminated this tick is excluded — their last uptime tick
-            # is the previous one, making total uptime == was_eliminated_at
-            # exactly and reconciling with dead = TICKS_PER_ROUND - elim_tick.
-            for p in red_players + blue_players:
-                if p.final_lives <= 0 or p.was_eliminated_at <= second:
-                    continue
-                if not p.is_active_at(second) and not p.is_taggable_at(second):
-                    p.ticks_not_targetable += 1
-                elif not p.is_active_at(second):
-                    p.ticks_reset_window += 1
-                else:
-                    p.ticks_active += 1
-                    # RV-02: fully active again → the medic reset chain ends.
-                    p.down_chain_count = 0
+        if batch_resupply_requestors:
+            # EventLog candidate: the legacy ``_batch_emit`` lambda
+            # and ``_resupply_event_dict`` adapter are gone — the
+            # helper takes ``ctx`` and emits through the verbs.
+            resolve_resupply_requests(
+                batch_resupply_requestors,
+                all_alive,
+                second,
+                movement_ctx,
+                ctx=ctx,
+            )
 
-            # --- check for team elimination ---
-            red_alive = [p for p in red_players if p.final_lives > 0]
-            blue_alive = [p for p in blue_players if p.final_lives > 0]
-            if not red_alive or not blue_alive:
-                eliminated_at = second
-                if not red_alive:
-                    for p in blue_alive:
-                        self._award_bases(p, ctx, second)
-                if not blue_alive:
-                    for p in red_alive:
-                        self._award_bases(p, ctx, second)
-                break
+        if run.live_plans:
+            # LIVE-01: a person's Shots left the gun during the tick, so they land first.
+            tag_attempts.sort(key=lambda a: not a.get("aimed", False))
+        if tag_attempts:
+            self._resolve_tag_attempts(
+                tag_attempts,
+                second,
+                event_log,
+                pending_followups,
+                pending_reactions,
+                movement_ctx,
+                all_alive=all_alive,
+                ctx=ctx,
+            )
 
+        # Accumulate uptime AFTER combat resolves (TIME-01: tick-native,
+        # +1 tick per iteration). Membership is recomputed post-combat so a
+        # player eliminated this tick is excluded — their last uptime tick
+        # is the previous one, making total uptime == was_eliminated_at
+        # exactly and reconciling with dead = TICKS_PER_ROUND - elim_tick.
+        for p in red_players + blue_players:
+            if p.final_lives <= 0 or p.was_eliminated_at <= second:
+                continue
+            if not p.is_active_at(second) and not p.is_taggable_at(second):
+                p.ticks_not_targetable += 1
+            elif not p.is_active_at(second):
+                p.ticks_reset_window += 1
+            else:
+                p.ticks_active += 1
+                # RV-02: fully active again → the medic reset chain ends.
+                p.down_chain_count = 0
+
+        # --- check for team elimination ---
+        red_alive = [p for p in red_players if p.final_lives > 0]
+        blue_alive = [p for p in blue_players if p.final_lives > 0]
+        if not red_alive or not blue_alive:
+            run.eliminated_at = second
+            if not red_alive:
+                for p in blue_alive:
+                    self._award_bases(p, ctx, second)
+            if not blue_alive:
+                for p in red_alive:
+                    self._award_bases(p, ctx, second)
+            return True
+        return False
+
+    def _finish_round(self, run: RoundRun):
+        """LIVE-01: settle *run* once its last tick is played; the round's result."""
+        red_players, blue_players = run.red_players, run.blue_players
         # CAL-03 rule 6: the round's end ends every Resupply visit still open.
         end_open_visits(red_players + blue_players, self.ROUND_TICKS)
 
@@ -1648,7 +1675,7 @@ class BatchSimulator:
             "blue_survivors": blue_survivors,
             "red_eliminated": all(p.final_lives <= 0 for p in red_players),
             "blue_eliminated": all(p.final_lives <= 0 for p in blue_players),
-            "eliminated_at": eliminated_at,
+            "eliminated_at": run.eliminated_at,
         }
         return result, red_players, blue_players
 
@@ -1728,7 +1755,11 @@ class BatchSimulator:
         MECH-25: a Board flip starts, arrives or ends here first (``tick_flip``,
         rows to *events*); a crossing Medic neither hides nor holds.
         """
-        if movement_ctx is None or player.cell_row is None:
+        if movement_ctx is None or player.cell_row is None or player.is_live:
+            return
+        if player.called_by is not None and self._answer_call(
+            player, second, movement_ctx, all_alive
+        ):
             return
         if player.flip is not None:
             log = events if events is not None else EventLog(persist=False)
@@ -1807,6 +1838,26 @@ class BatchSimulator:
                 all_alive,
                 movement_ctx,
             )
+
+    def _answer_call(self, support, second: int, movement_ctx, all_alive) -> bool:
+        """LIVE-01: *support* walks to the live player who called it, until it sees
+        them. False once the call is over, and *support* goes back to its own goals."""
+        caller = support.called_by
+        if caller.final_lives <= 0:
+            support.called_by = None
+            return False
+        start = (support.cell_row, support.cell_col)
+        goal = (caller.cell_row, caller.cell_col)
+        support.is_hiding = support.is_holding = support.is_jogging = False
+        if movement_ctx.can_see(start, goal):
+            return True
+        self._move_player_in_memory(
+            support, second, goal, movement_ctx, all_alive=all_alive
+        )
+        if (support.cell_row, support.cell_col) != start:
+            step = [start, *support._last_step_cells]
+            record_step(support, step, second, all_alive, movement_ctx)
+        return True
 
     # NOTE: ``_record_down`` is gone — lifted to
     # ``sim_helpers.down.record_down`` as a pure free function by the
@@ -2029,7 +2080,14 @@ class BatchSimulator:
             kind = (
                 SHOT_KIND_OVERWATCH if a.get("overwatch", False) else SHOT_KIND_INITIAL
             )
-            resolve_shot(a["attacker"], a["defender"], second, kind=kind, ctx=ctx)
+            resolve_shot(
+                a["attacker"],
+                a["defender"],
+                second,
+                kind=kind,
+                ctx=ctx,
+                aimed=a.get("aimed", False),
+            )
 
     def _attempt_resupply(self, tagger, teammate, second, ctx: RoundContext):
         _attempt_resupply_shared(tagger, teammate, second, ctx=ctx)

@@ -1247,12 +1247,10 @@ def _probe_round(task: tuple) -> _RoundTally:
         return observe
 
     def observed_resolve(real):
-        def observe(attacker, defender, tick, *, kind, ctx, chain_depth=0):
+        def observe(attacker, defender, tick, *, kind, ctx, **options):
             tags_before = attacker.counters.tags_made
             misses_before = attacker.counters.shots_missed
-            outcome = real(
-                attacker, defender, tick, kind=kind, ctx=ctx, chain_depth=chain_depth
-            )
+            outcome = real(attacker, defender, tick, kind=kind, ctx=ctx, **options)
             hit = attacker.counters.tags_made > tags_before
             missed = attacker.counters.shots_missed > misses_before
             if hit or missed:
