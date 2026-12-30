@@ -801,25 +801,15 @@ Settled by the owner: the map never turns; a wide cone; no accuracy loss with di
 rebound (Z sneak, E request resupply, Q special, F ping); the camera sits between the player and
 the cursor; Ammo never runs out of Shots.
 
-### LIVE-02 · The simulator in the browser
+LIVE-02 (The simulator in the browser) is **[DONE]**; see `PLAN-completed.md`.
 
-A web worker runs `matches/live_round.py` with stand-ins for the Django imports, and the prototype's
-screen draws it. A playable prototype exists outside the repo; this task brings the worker and its
-build step into `frontend/`.
+LIVE-03 (Drop in from Playback) is **[DONE]**; see `PLAN-completed.md`.
 
-### LIVE-03 · Drop in from Playback
-
-A **Drop in** button on Playback and a Play screen, for any Simulated round on any map. An endpoint
-serves the seed, the roster snapshot and `pack_map`. Compare the replay with the saved events and
-say so when they differ (the engine or the map changed since).
-
-### LIVE-04 · Full rules on screen
-
-Missile Locks both ways with a warning, enemy nukes, bases, eliminations.
+LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
 
 ### LIVE-05 · The result screen
 
-Score, MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
+The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
 never counts in career stats.
 
 ---

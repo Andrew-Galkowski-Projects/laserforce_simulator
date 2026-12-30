@@ -16,6 +16,16 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Drop in and play a slot yourself',
+    text:
+      "On a Round's Playback, press Drop in, pick one of the twelve players and play on from that " +
+      'moment. The simulator plays the other eleven and they react to you. You only see what is in ' +
+      "front of you; arrows point at sounds you can't see. Keys can be changed in Settings, and " +
+      'nothing you do is saved.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'SP over time on the scoreboard',
     text:
       "The arrow on a scoreboard row now shows that player's SP over the Round, with their score, " +

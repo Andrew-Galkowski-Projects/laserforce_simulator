@@ -16,7 +16,10 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # LIVE-03: the browser plays without it, to load 5 MB less
+    np = None  # type: ignore[assignment]
 
 #: MOVE-08: the square of hand-built contexts and ``from_dict`` (30 px at
 #: ``core.models.DEFAULT_FEET_PER_PIXEL`` = 1/6 ft a pixel). Syracuse's real
@@ -246,14 +249,18 @@ class MapContext:
             }
         return index
 
-    def walk_row(self, start: tuple[int, int]) -> np.ndarray:
-        """``walk_distances(start)`` as an array over ``cell_index``; -1 is
+    def walk_row(self, start: tuple[int, int]) -> np.ndarray | list[int]:
+        """``walk_distances(start)`` as an array (a list without numpy) over ``cell_index``; -1 is
         unreachable. Kept per start, because the goal draw asks for the same cells
         again and again. Read-only."""
         rows = self.__dict__.setdefault("_walk_rows", {})
         row = rows.get(start)
         if row is None:
             index = self.cell_index()
+            if np is None:
+                steps_to = self.walk_distances(start)
+                rows[start] = [steps_to.get(cell, -1) for cell in index]
+                return rows[start]
             small = len(index) <= np.iinfo(np.int16).max
             row = np.full(len(index), -1, dtype=np.int16 if small else np.int32)
             for cell, steps in self.walk_distances(start).items():

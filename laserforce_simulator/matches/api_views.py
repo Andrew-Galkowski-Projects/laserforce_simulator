@@ -32,6 +32,7 @@ from matches.forms import (
     TdfUploadForm,
 )
 from matches.job_status import build_batch_status_response, build_save_status_response
+from matches.live_bundle import NotPlayableError, live_payload, simulator_files
 from matches.models import GameRound, Match, PlayerRoundState
 from matches.playback import round_playback
 from matches.serializers import (
@@ -277,6 +278,20 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
         game_round = self.get_object()
         BatchSimulator().ensure_fidelity(game_round, "full")
         return Response(round_playback(game_round))
+
+    @action(detail=True, methods=["get"], url_path="live", url_name="live")
+    def live(self, request: Request, pk: str | None = None) -> Response:
+        """LIVE-03: what the browser needs to replay the Round and let a person
+        drop in to it; 400 with the reason when it cannot be played."""
+        try:
+            return Response(live_payload(self.get_object()))
+        except NotPlayableError as exc:
+            raise ValidationError(str(exc))
+
+    @action(detail=False, methods=["get"], url_path="live-engine", url_name="engine")
+    def live_engine(self, request: Request) -> Response:
+        """LIVE-03: the simulator's source files, for the browser to run."""
+        return Response({"files": simulator_files()})
 
     @action(
         detail=True, methods=["get"], url_path="missile-log", url_name="missile-log"

@@ -1,13 +1,15 @@
 // Spec-only: jsdom has no canvas and no ResizeObserver, both of which Chart.js needs. These stubs
 // let a real `Chart` be built (every drawing call is a no-op) so a spec can read it back.
 
-/** A 2D context for `canvas` whose every method is a no-op (`measureText` measures 0). */
+/** A 2D context for `canvas` whose every method is a no-op (`measureText` measures 0, a
+ * gradient takes any stop). */
 function noOpContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const store: Record<string | symbol, unknown> = {};
   return new Proxy(store, {
     get(target, prop) {
       if (prop === 'canvas') return canvas;
       if (prop === 'measureText') return () => ({ width: 0 });
+      if (prop === 'createRadialGradient') return () => ({ addColorStop: () => undefined });
       if (prop in target) return target[prop];
       return () => undefined;
     },

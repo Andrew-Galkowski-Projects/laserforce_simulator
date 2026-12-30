@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { APP_TITLE } from '../app-title';
 import { BatchSimulate } from './batch-simulate/batch-simulate';
 import { CompareRounds } from './compare-rounds/compare-rounds';
+import { DropIn } from './drop-in/drop-in';
 import { MatchDetail } from './match-detail/match-detail';
 import { MatchList } from './match-list/match-list';
 import { MissileLog } from './missile-log/missile-log';
@@ -35,7 +36,7 @@ export const MATCHES_ROUTES: Routes = [
  * Single Rounds, lazily loaded under `/rounds` from this same module (one chunk for the area).
  * There is no `/rounds` list: Single Rounds are a section of Match History. `import` (Import
  * Game Log), `compare` (Compare Rounds), `:id/events` (the Event log), `:id/playback` (Playback),
- * `:id/momentum` (who had the upper hand), `:id/missile-log` (the Missile log), `:id/heatmap` (the Movement heatmap) and
+ * `:id/play` (Drop in: play a slot of the Round live), `:id/momentum` (who had the upper hand), `:id/missile-log` (the Missile log), `:id/heatmap` (the Movement heatmap) and
  * `:id/players/:playerId` (one player in the Round) come before `:id`.
  */
 export const ROUNDS_ROUTES: Routes = [
@@ -49,6 +50,7 @@ export const ROUNDS_ROUTES: Routes = [
   { path: 'compare', component: CompareRounds, title: `Compare Rounds - ${APP_TITLE}` },
   { path: ':id/events', component: RoundEvents, title: `Event Log - ${APP_TITLE}` },
   { path: ':id/playback', component: Playback, title: `Playback - ${APP_TITLE}` },
+  { path: ':id/play', component: DropIn, title: `Drop In - ${APP_TITLE}` },
   { path: ':id/momentum', component: RoundMomentum, title: `Momentum - ${APP_TITLE}` },
   { path: ':id/missile-log', component: MissileLog, title: `Missile Log - ${APP_TITLE}` },
   { path: ':id/heatmap', component: RoundHeatmap, title: `Movement Heatmap - ${APP_TITLE}` },

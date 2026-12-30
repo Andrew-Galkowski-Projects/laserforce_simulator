@@ -241,6 +241,8 @@ src/
                           track; playback-routes.ts playerPath hides track or route));
                           from `rounds/:id/playback/` + the
                           timeline),
+                          /rounds/:id/play (drop-in/: LIVE-03, play a slot live; its worker
+                          runs the Python engine, docs/agents/matches/live-round.md),
                           /rounds/:id/momentum
                           (round-momentum/: HX-05, momentum.ts, pure: the Momentum line, the
                           team scores and the Nuke / Elimination marks), /rounds/:id/missile-log

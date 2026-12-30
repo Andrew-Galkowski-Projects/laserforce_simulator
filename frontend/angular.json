@@ -32,8 +32,14 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "{pyodide.mjs,pyodide.asm.mjs,pyodide.asm.wasm,python_stdlib.zip,pyodide-lock.json}",
+                "input": "node_modules/pyodide",
+                "output": "pyodide"
               }
             ],
+            "webWorkerTsConfig": "tsconfig.worker.json",
             "styles": [
               "@fontsource/jetbrains-mono/400.css",
               "@fontsource/jetbrains-mono/500.css",

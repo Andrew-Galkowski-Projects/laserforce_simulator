@@ -11543,3 +11543,33 @@ and (when toggled) a chart overlay line at the correct tick; toggling Highlights
 prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
 
 ---
+
+## Phase 3.7 — Drop-in play (owner, 2026-12-29)
+
+### LIVE-02 · [DONE] The simulator in the browser
+
+**[DONE] Shipped (2026-12-30).** The simulator runs in a web worker (Pyodide, served with the app),
+fed by GET /api/rounds/live-engine/. numpy became optional in the engine, so the browser does not
+download it.
+
+A web worker runs `matches/live_round.py` with stand-ins for the Django imports, and the prototype's
+screen draws it. A playable prototype exists outside the repo; this task brings the worker and its
+build step into `frontend/`.
+
+### LIVE-03 · [DONE] Drop in from Playback
+
+**[DONE] Shipped (2026-12-30).** Drop in button on Playback, the Play screen /rounds/:id/play, GET
+/api/rounds/<id>/live/, and a line that says when the replay differs from the saved Round.
+
+A **Drop in** button on Playback and a Play screen, for any Simulated round on any map. An endpoint
+serves the seed, the roster snapshot and `pack_map`. Compare the replay with the saved events and
+say so when they differ (the engine or the map changed since).
+
+### LIVE-04 · [DONE] Full rules on screen
+
+**[DONE] Shipped (2026-12-30).** Missile locks both ways with a warning, nukes, bases and
+eliminations, in the same change as LIVE-03.
+
+Missile Locks both ways with a warning, enemy nukes, bases, eliminations.
+
+---

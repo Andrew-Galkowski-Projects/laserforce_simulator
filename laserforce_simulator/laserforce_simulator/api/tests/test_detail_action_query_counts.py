@@ -126,6 +126,15 @@ def _mapless_round_world(user) -> Ctx:
     return _round_world(user, mapped=False)
 
 
+def _live_round_world(user) -> Ctx:
+    """A mapped Round that can be replayed: a seed and a saved roster."""
+    ctx = _round_world(user)
+    ctx["round"].rng_seed = 42
+    ctx["round"].roster_snapshot_json = {"red": [], "blue": []}
+    ctx["round"].save(update_fields=["rng_seed", "roster_snapshot_json"])
+    return ctx
+
+
 def _round_state(game_round: GameRound, player: Player, color: str) -> None:
     PlayerRoundState.objects.create(
         game_round=game_round,
@@ -585,6 +594,12 @@ SCALERS: dict[tuple[str, ...], Scaler] = {
     # On a map: adds the movement routes (``build_playback_map``).
     ("rounds", "playback", "map"): Scaler(
         _round_world, _round_url("playback"), _grow_round
+    ),
+    ("rounds", "live"): Scaler(
+        _live_round_world,
+        _round_url("live"),
+        _grow_round,
+        static_payload="the seed, saved roster and map, not the events",
     ),
     ("rounds", "missile-log"): Scaler(
         _round_world, _round_url("missile-log"), _grow_round

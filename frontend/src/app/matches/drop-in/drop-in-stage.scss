@@ -1,0 +1,122 @@
+// The arena is dark in both modes: its colours are the `--lf-arena-*` tokens.
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: max(26rem, calc(100dvh - 11.25rem));
+  overflow: hidden;
+  border-radius: var(--lf-radius);
+  background: var(--lf-arena-panel);
+  color: var(--lf-arena-ink);
+  font-family: var(--lf-font-body);
+}
+
+.di-score {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 1.25rem;
+  padding: 0.4rem 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.di-red {
+  color: var(--lf-arena-red);
+}
+
+.di-blue {
+  color: var(--lf-arena-blue);
+}
+
+.di-clock {
+  font-size: 1.25rem;
+}
+
+.di-arena {
+  position: relative;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: none;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--lf-arena-you);
+    outline-offset: -2px;
+  }
+}
+
+.di-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  padding: 0.5rem 1rem;
+  line-height: 1.15;
+
+  b {
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    display: block;
+    color: var(--lf-arena-soft);
+    font-size: 0.75rem;
+  }
+
+  img {
+    border-radius: 50%;
+  }
+}
+
+.di-who small {
+  text-transform: capitalize;
+}
+
+.di-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--lf-arena-edge);
+  border-radius: var(--lf-radius);
+  background: var(--lf-arena-void);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--lf-arena-soft);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--lf-arena-you);
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .di-who {
+    display: none;
+  }
+
+  .di-hud {
+    gap: 0.35rem 0.8rem;
+    padding: 0.4rem 0.6rem;
+  }
+
+  .di-buttons {
+    margin-left: 0;
+  }
+}

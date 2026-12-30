@@ -15,6 +15,8 @@ routes are in their apps' docs.
 /api/rounds/<id>/events/             → paginated, filterable GameEvent list for that round ("gameround-events")
 /api/rounds/<id>/timeline/           → ANG-06e event log timeline ("gameround-timeline")
 /api/rounds/<id>/playback/           → ANG-06f playback snapshots ("gameround-playback")
+/api/rounds/<id>/live/               → LIVE-03 seed, rosters, map and bases for Drop in ("gameround-live")
+/api/rounds/live-engine/             → LIVE-03 the simulator's source files, for the browser ("gameround-engine")
 /api/rounds/<id>/missile-log/        → ANG-01b RES-03 missile log ("gameround-missile-log")
 /api/rounds/<id>/heatmap/            → ANG-01b RES-04 heatmap data ("gameround-heatmap")
 /api/rounds/<id>/report/             → ANG-01b RV-03 round report PDF, raw ("gameround-report")

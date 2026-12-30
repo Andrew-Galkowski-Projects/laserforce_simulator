@@ -127,6 +127,18 @@ export class Playback {
     () => new Set(this.load.record()?.playback.map?.untracked ?? []),
   );
 
+  /** LIVE-02: only a Simulated round with a map can be played live. */
+  protected readonly playable = computed(() => {
+    const players = this.load.record()?.playback.map?.players ?? [];
+    return players.length > 0 && players.every((p) => 'moves' in p);
+  });
+
+  /** The cursor in whole seconds, where Drop in starts. */
+  protected readonly dropInSeconds = computed(() => Math.floor(this.cursor() / TICKS_PER_SECOND));
+  protected readonly dropInClock = computed(() =>
+    tickClock(this.dropInSeconds() * TICKS_PER_SECOND),
+  );
+
   /** The Round's length in ticks (1800, less for a game cut short), 0 before the load. */
   protected readonly duration = computed(() => this.load.record()?.playback.duration_ticks ?? 0);
 

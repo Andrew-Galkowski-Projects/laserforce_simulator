@@ -1,0 +1,118 @@
+"""LIVE-03: ``GET /api/rounds/<id>/live/`` and ``/api/rounds/live-engine/``."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from django.test import SimpleTestCase
+
+from laserforce_simulator.testing import assert_owner_only
+from matches.live_bundle import simulator_files
+from matches.live_round import LiveRound, pack_map, unpack_map
+from matches.models import GameRound
+from matches.tests.test_api_round_playback import _PlaybackApiCase
+from matches.tests.test_live_round import MAP, SEED, _side
+from matches.tests.test_playback_map import _make_arena_map
+
+#: Plays 60 ticks from the files alone, and prints what happened.
+_PLAY = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from matches.live_round import LiveRound, unpack_map
+data = json.load(sys.stdin)
+live = LiveRound(data["red"], data["blue"], unpack_map(data["map"]), int(data["seed"]))
+live.run_to(60)
+live.take_over("red_scout_1")
+live.step({"shots": [None], "call": True})
+print(json.dumps({"events": live._events, "loaded": sorted(sys.modules)}))
+"""
+
+
+class SimulatorFilesTests(SimpleTestCase):
+    def test_the_files_play_the_same_round_with_no_packages_installed(self) -> None:
+        body: dict[str, Any] = {
+            "red": _side(1),
+            "blue": _side(101),
+            "map": pack_map(MAP),
+        }
+        with tempfile.TemporaryDirectory() as root:
+            for name, source in simulator_files().items():
+                path = Path(root, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source, encoding="utf-8")
+            # -I -S: no site-packages, as in the browser, so no Django and no numpy.
+            done = subprocess.run(
+                [sys.executable, "-I", "-S", "-c", _PLAY, root],
+                input=json.dumps({**body, "seed": str(SEED)}),
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        played = json.loads(done.stdout)
+        self.assertNotIn("numpy", played["loaded"])
+
+        packed = unpack_map(json.loads(json.dumps(body["map"])))
+        here = LiveRound(body["red"], body["blue"], packed, SEED)
+        here.run_to(60)
+        here.take_over("red_scout_1")
+        here.step({"shots": [None], "call": True})
+        self.assertEqual(played["events"], json.loads(json.dumps(here._events)))
+
+
+class LiveApiTests(_PlaybackApiCase):
+    def simulated(self, **changes: Any) -> GameRound:
+        arena_map, _ = _make_arena_map("LiveArena")
+        game_round = self.make_round(
+            arena_map=arena_map,
+            rng_seed=2**62 + 1,
+            roster_snapshot_json={"red": _side(1), "blue": _side(101)},
+        )
+        for name, value in changes.items():
+            setattr(game_round, name, value)
+        game_round.save()
+        return game_round
+
+    def test_it_sends_the_round_to_play(self) -> None:
+        response = self.api.get(f"/api/rounds/{self.simulated().pk}/live/")
+        self.assertEqual(response.status_code, 200, response.content)
+        data = response.json()["data"]
+        self.assertEqual(data["seed"], str(2**62 + 1))
+        self.assertEqual(len(data["red"]), 6)
+        self.assertEqual(data["map"]["zones"], [[1] * 4] * 4)
+        self.assertEqual(
+            data["bases"],
+            [{"type": "blue", "x": 3.5, "y": 3.5}, {"type": "red", "x": 0.5, "y": 0.5}],
+        )
+        LiveRound(data["red"], data["blue"], unpack_map(data["map"]), int(data["seed"]))
+
+    def test_a_round_with_nothing_to_replay_is_a_400_with_the_reason(self) -> None:
+        for changes, words in (
+            ({"is_simulated": False}, "simulated"),
+            ({"rng_seed": None}, "too old"),
+            ({"roster_snapshot_json": None}, "too old"),
+            ({"arena_map": None}, "no map"),
+        ):
+            with self.subTest(**changes):
+                game_round = self.simulated(**changes)
+                response = self.api.get(f"/api/rounds/{game_round.pk}/live/")
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(words, response.json()["errors"][0]["message"])
+                game_round.delete()
+
+    def test_only_its_owner_can_play_it(self) -> None:
+        game_round = self.simulated(manager=self.user_a)
+        url = f"/api/rounds/{game_round.pk}/live/"
+        assert_owner_only(url, owner=self.user_a, other=self.user_b)
+
+    def test_the_engine_needs_a_sign_in(self) -> None:
+        data = self.api.get("/api/rounds/live-engine/").json()["data"]
+        self.assertIn("matches/live_round.py", data["files"])
+        self.assertNotIn("matches/sim_helpers/pdf_report.py", data["files"])
+        self.api.logout()
+        self.assertEqual(self.api.get("/api/rounds/live-engine/").status_code, 401)

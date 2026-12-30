@@ -380,6 +380,32 @@ export interface RoundPlayback {
   map_notice?: string | null;
 }
 
+/** One player of a Live round's roster snapshot. */
+export interface LiveRosterEntry {
+  player_id: number;
+  name: string;
+  role: Role;
+  stats: Record<string, number>;
+}
+
+/** `GET rounds/{id}/live/` (LIVE-03): what the browser needs to replay a Round and drop in to it. */
+export interface RoundLive {
+  round_id: number;
+  /** A 63-bit number as text: JavaScript cannot hold it. */
+  seed: string;
+  red: LiveRosterEntry[];
+  blue: LiveRosterEntry[];
+  /** `pack_map`: the page reads only the floor and the scale, the simulator the rest. */
+  map: { zones: number[][]; feet_per_square: number; [rest: string]: unknown };
+  /** Each Base, in squares. */
+  bases: { type: string; x: number; y: number }[];
+}
+
+/** `GET rounds/live-engine/`: the simulator's own source files, by path. */
+export interface LiveEngine {
+  files: Record<string, string>;
+}
+
 /** One **Missiled event** row of the Missile log (`MissileRow`; roles only, no player names). */
 export interface MissileLogRow {
   /** Ticks. */

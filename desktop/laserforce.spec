@@ -59,6 +59,16 @@ datas.append(
         os.path.join("matches", "data"),
     )
 )
+# LIVE-03: matches.live_bundle sends the simulator's source to the browser, so the .py
+# files must exist on disk beside the bytecode.
+for folder in ("sim_helpers", "simulation"):
+    datas.append(
+        (
+            os.path.join(PROJECT, "matches", folder, "*.py"),
+            os.path.join("matches", folder),
+        )
+    )
+datas.append((os.path.join(PROJECT, "matches", "live_round.py"), "matches"))
 # DESK-04: the build record, written by desktop/write_build_info.py from
 # build.ps1, at <_MEIPASS>\build_info.json (LF_DESKTOP_BUILD_INFO). A KeyError
 # here means PyInstaller ran without build.ps1.

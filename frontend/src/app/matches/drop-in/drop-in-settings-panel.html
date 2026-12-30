@@ -1,0 +1,50 @@
+<section aria-labelledby="dp-title">
+  <h2 id="dp-title">Settings</h2>
+  @for (d of dials; track d.name) {
+    <label>
+      <span>
+        {{ d.label }} <output>{{ settings()[d.name] }}{{ d.unit }}</output>
+      </span>
+      <input
+        type="range"
+        [min]="d.min"
+        [max]="d.max"
+        [step]="d.step"
+        [value]="settings()[d.name]"
+        (input)="change(d.name, $any($event.target).valueAsNumber)"
+      />
+    </label>
+  }
+  @for (s of switches; track s.name) {
+    <label class="dp-switch">
+      <input
+        type="checkbox"
+        [checked]="settings()[s.name]"
+        (change)="change(s.name, $any($event.target).checked)"
+      />
+      {{ s.label }}
+    </label>
+  }
+  <h2>Keys</h2>
+  <ul>
+    @for (c of commands; track c.command) {
+      <li>
+        <span>{{ c.label }}</span>
+        <button
+          type="button"
+          class="dp-key"
+          [class.is-waiting]="waiting() === c.command"
+          [attr.aria-label]="c.label + ': change key'"
+          (click)="wait(c.command)"
+        >
+          {{ waiting() === c.command ? 'Press a key' : keyLabel(settings().keys[c.command]) }}
+        </button>
+      </li>
+    }
+  </ul>
+  <p>Ctrl works too, but a browser closes the tab on Ctrl+W. Avoid it while W moves you.</p>
+  <div class="dp-actions">
+    <button type="button" (click)="reset()">Defaults</button>
+    <button type="button" (click)="closed.emit()">Close</button>
+  </div>
+</section>

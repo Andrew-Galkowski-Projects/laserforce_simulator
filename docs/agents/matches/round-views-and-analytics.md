@@ -234,6 +234,8 @@ The Angular screen is `/rounds/:id/playback` (`frontend/src/app/matches/playback
 after LFstats's Replay tab, within ADR-0043.
 
 - **The shell** (`playback.ts`):
+  - **Drop in at m:ss** (LIVE-02) opens `/rounds/:id/play?t=<seconds>`; only for a Simulated round
+    with a map, and not when embedded (`live-round.md`).
   - It loads round + timeline + playback with `forkJoin` and owns the `cursor` tick.
   - A 100 ms loop advances the cursor by `speed × 0.2` ticks.
   - Controls: 1x / 2x / 4x / 8x, start / end, and step to the previous / next event tick, skipping

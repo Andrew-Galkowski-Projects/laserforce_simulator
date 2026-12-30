@@ -1,4 +1,4 @@
-# matches: Live round (LIVE-01)
+# matches: Live round (LIVE-01 to LIVE-04)
 
 A **Live round** is a simulated Round in which a person plays one slot. The other eleven are the
 engine's own players. Plan: `PLAN.md` Phase 3.7.
@@ -43,3 +43,39 @@ with no ORM. The prototype ran one tick in 0.02 to 0.06 s there, and the same se
 events as CPython.
 
 Tests: `matches/tests/test_live_round.py`.
+
+## Sending it to the browser (`matches/live_bundle.py`)
+
+- `simulator_files()` is the source of every module the engine imports, as text, with small
+  stand-ins for `django`, `core.models`, `matches.models` and the save helpers. **A new import in
+  the engine must resolve there**: `test_api_live_round.py` plays a Round from the files alone, in a
+  Python with no site-packages, and compares it with the server's.
+- numpy is optional in `goal_scoring.py` and `map_context.py`, with a plain-Python path that picks
+  the same goal. A change to one path needs the other; `test_goal_scoring.py` runs both.
+- `live_payload(game_round)` raises `NotPlayableError` with a reason the page shows.
+- `desktop/laserforce.spec` ships the engine's `.py` files as data, because the Desktop App serves
+  them too.
+
+## The Play screen (`frontend/src/app/matches/drop-in/`)
+
+`/rounds/:id/play?t=<seconds>`. Nothing is saved.
+
+| File | What it holds |
+|---|---|
+| `live.worker.ts` | Pyodide in a web worker: replays to the moment, then one `step` a tick |
+| `live-simulator.ts` | The page's side. Every drop-in has a number; an answer to an older one is dropped |
+| `drop-in-game.ts` | The game, no DOM: movement, aim, Shots, sight, sounds, what the events show |
+| `arena.ts` | Walls, rays and walking |
+| `drop-in-painter.ts` | The canvas, in the `--lf-arena-*` tokens (dark in both modes) |
+| `drop-in-stage.ts` | Mouse, keys, thumbs, the frame loop, the numbers under the arena |
+| `drop-in-settings.ts` | Settings and keys, in `localStorage` (`lf-drop-in`) |
+| `drop-in.ts` | The page: pick a player, wait, play, result card |
+
+- Every 0.5 s the page sends what the person did and gets the next frame. When the answer is late
+  the game stands still; it never skips.
+- The Pyodide files are copied from `node_modules/pyodide` to `/pyodide/` by `angular.json`. The
+  first visit downloads about 13 MB before compression; nothing loads them until the page opens.
+- At the moment of joining, every player's score and lives are compared with the Playback snapshot.
+  When they differ, the page says that the simulator has changed since the Round was played.
+- Getting to 1:00 took about 5 s and to 14:45 about 32 s in a cloud container; it starts while the
+  person picks.

@@ -16,6 +16,15 @@
         <p class="pb-kicker">Playback</p>
         <h1>{{ r.team_red_name }} vs {{ r.team_blue_name }}</h1>
       </div>
+      @if (playable()) {
+        <a
+          mat-flat-button
+          [routerLink]="['/rounds', r.id, 'play']"
+          [queryParams]="{ t: dropInSeconds() }"
+        >
+          Drop in at {{ dropInClock() }}
+        </a>
+      }
     </div>
     <app-round-tabs [roundId]="r.id" />
   }

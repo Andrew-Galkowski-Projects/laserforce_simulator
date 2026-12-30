@@ -1,0 +1,42 @@
+@let h = hud();
+<div class="di-score">
+  <span class="di-red">Red {{ h.score.red.toLocaleString('en-US') }}</span>
+  <span class="di-clock" aria-label="Time left">{{ clock() }}</span>
+  <span class="di-blue">Blue {{ h.score.blue.toLocaleString('en-US') }}</span>
+</div>
+<div class="di-arena">
+  <canvas
+    #canvas
+    tabindex="0"
+    aria-label="The arena, seen by your player"
+    (pointerdown)="pointerDown($event)"
+    (pointermove)="pointerMove($event)"
+    (pointerup)="pointerUp($event)"
+    (pointercancel)="pointerUp($event)"
+    (wheel)="wheel($event)"
+    (mousedown)="mouseDown($event)"
+    (contextmenu)="$event.preventDefault()"
+  ></canvas>
+  <ng-content />
+</div>
+<div class="di-hud">
+  @if (h.icon; as src) {
+    <img [src]="src" alt="" width="34" height="34" />
+  }
+  <div class="di-who">
+    <b>{{ h.name }}</b>
+    <small>{{ h.slot }}</small>
+  </div>
+  @for (n of h.numbers; track n.label) {
+    <div>
+      <b>{{ n.value }}</b>
+      <small>{{ n.label }}</small>
+    </div>
+  }
+  <div class="di-buttons">
+    @for (b of buttons(); track b.command) {
+      <button type="button" (click)="tap(b.command)">{{ b.label }}</button>
+    }
+    <button type="button" (click)="left.emit()">Leave (Esc)</button>
+  </div>
+</div>
