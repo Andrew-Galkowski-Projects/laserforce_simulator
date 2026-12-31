@@ -200,18 +200,7 @@ MECH-26 (Base run by the supports) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-28 · The locker Locks like a real player (MECH-24 grill, 2026-11-13)
-
-From MECH-24's baseline (its round 3 in this file): the sim starts 66.5 Locks a round against a
-real 15.9, puts 33% of them on a Reset-window target against a real 69%, and ends 47% of them in
-the locker's own Shot, so only 18% become a missile against a real 53% (65% on a Reset-window
-target, 23% on an Active one). **Open for the grill:** the `missile_player` weight and how often a
-Lock starts; a preference for Reset-window targets; when a locker keeps the Lock instead of firing
-(and which Shots cancel it: Reaction, Follow-up and Overwatch shots count today); the real figures
-to match (Locks per game, target state, conversion by state); the Heavy's missiles per round
-(3.23 against a real 1.76), moved here from MECH-24's acceptance. Depends on MECH-24.
-MECH-24's `round_probe` Lock block (seeds 1-2, before MECH-24b) read 82.5 Locks a round, 9%
-conversion and 52% of Locks ended by the locker's own Shot: start this grill from its acceptance run.
+MECH-28 (The locker Locks like a real player) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-29 · Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
 

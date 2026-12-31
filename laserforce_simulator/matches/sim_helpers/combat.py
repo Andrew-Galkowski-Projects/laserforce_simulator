@@ -20,6 +20,7 @@ from . import (
     base_run,
     engagement,
     field_of_view,
+    locks,
     resupply_visit,
     skill,
     support_survival,
@@ -595,14 +596,9 @@ def plan_action(
                 and may_tag(player, p, second)  # MECH-10 Follow rule
             ]
             targets = _spotted_targets(player, candidates, movement_ctx)
-            if targets:
-                plans.append(
-                    {
-                        "type": "missile",
-                        "actor": player,
-                        "target": random.choice(targets),
-                    }
-                )
+            target = locks.lock_target(targets, second, movement_ctx)  # MECH-28
+            if target is not None:
+                plans.append({"type": "missile", "actor": player, "target": target})
     elif choice == "only_move":
         if movement_ctx is not None and player.cell_row is not None:
             # MOVE-01 (Option B): on the map path the goal-directed Advance is
@@ -1059,7 +1055,8 @@ def start_missile_lock(
 
     On a start, writes ``locking`` and stores the lock. The lock is advanced
     by ``tick_missile_lock`` at the top of each tick and launches at
-    ``second + LOCK_TICKS``, where the missile is spent.
+    ``second + LOCK_TICKS``, where the missile is spent. MECH-28: ``locks.keeps``
+    says whether the locker holds its aim until then.
     """
     held = ctx.missile_locks.get(attacker.player_id)
     if held is not None and held.defender is defender:
@@ -1076,7 +1073,14 @@ def start_missile_lock(
         cancel_missile_lock(ctx, attacker, int(second), "retarget")
 
     ctx.events.locking(attacker, defender, int(second))
-    lock = PendingMissileLock(attacker=attacker, defender=defender, started=int(second))
+    lock = PendingMissileLock(
+        attacker=attacker,
+        defender=defender,
+        started=int(second),
+        kept=locks.keeps(attacker, defender, second, movement_ctx),
+    )
+    if lock.kept:
+        field_of_view.face(attacker, defender, second)
     ctx.missile_locks[attacker.player_id] = lock
     return lock
 

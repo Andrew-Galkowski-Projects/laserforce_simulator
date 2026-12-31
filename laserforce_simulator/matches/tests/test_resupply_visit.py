@@ -444,7 +444,7 @@ def test_a_round_ends_with_no_visit_open(monkeypatch: pytest.MonkeyPatch) -> Non
     # A seeded short round that stops while visits run.
     red, blue = _rosters("VisitEnd")
     monkeypatch.setattr(BatchSimulator, "ROUND_TICKS", 200)
-    random.seed(2)
+    random.seed(3)
     _, red_players, blue_players = BatchSimulator()._simulate_round(
         red, blue, movement_ctx=_syracuse()
     )

@@ -84,3 +84,5 @@ class PendingMissileLock:
     # MECH-24: the tick the Lock started; ``resolve_dodge`` skips a Lock started
     # on the dodge's own tick (its one roll comes on the next tick).
     started: int | None = None
+    # MECH-28: the locker stands still and holds its fire until the Lock ends.
+    kept: bool = False

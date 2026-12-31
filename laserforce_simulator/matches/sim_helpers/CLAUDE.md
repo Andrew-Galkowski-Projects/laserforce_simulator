@@ -16,6 +16,7 @@ Paths are relative to the repo root.
 - the Re-sighting: a Shot at a remembered enemy the tick it is back in sight (`sighting_attempts`, MECH-18) — `docs/agents/matches/sim-helpers.md#sightingpy`
 - the Field of view: heading, sight cone, spotting, the Shot at an enemy who stays in the cone (`field_of_view.py`, MECH-27, MECH-22) — `docs/agents/matches/sim-helpers.md#field_of_viewpy`
 - the Crossed shot: both players Down in the same instant (`shot.CROSSED_SHOT_CHANCE`, CAL-11) — `docs/agents/matches/sim-helpers.md#shotpy`
+- whom a player Locks, and holding its fire until the Missile leaves (`locks.py`, MECH-28) — `docs/agents/matches/sim-helpers.md#lockspy`
 - the Re-tag: watching a Downed enemy's cell (`retag_goal`), the Shot in its Reset window (`retag_attempts`), the Same-target rule (`mechanics.same_target_barred`) (MECH-09) — `docs/agents/matches/sim-helpers.md#retagpy`
 - the Board flip: the Tag streak (`note_tag`), the flip cell, the safe crossing, the 120-tick stay, the endings (`end_flip`) (MECH-25); a streak may start a Base run instead (`base_run.streak_roll`) — `docs/agents/matches/sim-helpers.md#board_flippy`
 - the Base run by the supports: the nuke and Tag-streak triggers (`start_on_nuke_fire`, `streak_roll`), `run_order`, staging, legs, the stay or return, the pair and its Resupply draws (`tick_draws`), the endings (`end_base_run`) (MECH-26) — `docs/agents/matches/sim-helpers.md#base_runpy`

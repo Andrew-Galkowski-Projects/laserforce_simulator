@@ -47,13 +47,14 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import field_of_view, nuke_arming, pace
+from ..sim_helpers import field_of_view, locks, nuke_arming, pace
 from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
 from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
 from ..sim_helpers.pathfinding import (
     MAX_STEP_PAST,
     astar_advance_cached,
+    feet_per_second,
     squares_this_tick,
     choose_goal_cell,
 )
@@ -1458,6 +1459,11 @@ class BatchSimulator:
                 # One entry a person: several may play (LIVE-08).
                 plans.extend(p for p in run.live_plans if p["actor"] is player)
                 continue
+            # MECH-28: a player who keeps its Lock plans nothing else, unless it is
+            # Locked itself.
+            if locks.aims(player, ctx) and id(player) not in lockers_on:
+                player.last_chosen_action = "missile_player"
+                continue
             plans.extend(
                 self._plan_action(
                     player,
@@ -1559,6 +1565,8 @@ class BatchSimulator:
         # no RNG (SIM-07/SIM-08 determinism preserved).
         if movement_ctx is not None:
             for actor in all_alive:
+                if locks.aims(actor, ctx):  # MECH-28: it stands still
+                    continue
                 self._advance_player(
                     actor,
                     all_alive,
@@ -1567,6 +1575,9 @@ class BatchSimulator:
                     prev_actions.get(id(actor), ""),
                     ctx.events,
                 )
+            for lock in list(ctx.missile_locks.values()):
+                if lock.kept:
+                    self._follow_aim(lock, all_alive, second, movement_ctx)
             # MECH-27: then everyone looks where they walk, shoot or expect somebody.
             for actor in all_alive:
                 field_of_view.turn(actor, second, movement_ctx)
@@ -1854,6 +1865,21 @@ class BatchSimulator:
                 all_alive,
                 movement_ctx,
             )
+
+    def _follow_aim(self, lock, all_alive: list, second: int, movement_ctx) -> None:
+        """MECH-28: the locker steps to where it sees its target again, if it can."""
+        player = lock.attacker
+        reach = movement_ctx.squares(feet_per_second(player) * locks.FOLLOW_SECONDS)
+        cell = locks.sight_step(player, lock.defender, reach, movement_ctx)
+        if cell is None:
+            return
+        start = (player.cell_row, player.cell_col)
+        self._move_player_in_memory(
+            player, second, cell, movement_ctx, all_alive=all_alive
+        )
+        if (player.cell_row, player.cell_col) != start:
+            step = [start, *player._last_step_cells]
+            record_step(player, step, second, all_alive, movement_ctx)
 
     def _answer_call(self, support, second: int, movement_ctx, all_alive) -> bool:
         """LIVE-01: *support* walks to the live player who called it, until it sees

@@ -365,9 +365,11 @@ class SharedRoundTests(SimpleTestCase):
             live.play({})
         self.assertEqual((red.cell_row, red.cell_col), cell)
         live.give_back("red_scout_1")
+        walked = set()
         for _ in range(40):
             live.play({})
-        self.assertNotEqual((red.cell_row, red.cell_col), cell)
+            walked.add((red.cell_row, red.cell_col))
+        self.assertGreater(len(walked), 1)  # it may be back where it began
         live.give_back("red_scout_1")  # twice is harmless
         self.assertIs(live.take_over("red_scout_1"), red)
 

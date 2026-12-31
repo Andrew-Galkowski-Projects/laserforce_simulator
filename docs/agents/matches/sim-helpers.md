@@ -180,6 +180,18 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 
 **Tests:** `matches/tests/test_field_of_view.py`; serial == parallel: `test_batch_sim.py::TestMech27FieldOfViewDeterminism`.
 
+## locks.py
+
+**MECH-28 the locker** (GLOSSARY.md **Lock**, **Reset window**). Map rounds only; `LOCK_LIKE_PLAYERS = False` turns all of it off with no RNG drawn. A map-less round Locks as it did.
+
+- **`lock_target(targets, tick, movement_ctx)`**, for a `missile_player` roll in `plan_action`: a random target in its Reset window; with only Active ones in sight, one of them with `ACTIVE_LOCK_CHANCE` (0.3), else nothing.
+- **`keeps(locker, target, tick, movement_ctx)`** sets `PendingMissileLock.kept` at the start: the target is in its Reset window and the locker is no person (`is_live`).
+- **`aims(player, ctx)`**: a player holding a kept Lock plans nothing else (unless it is Locked itself), skips its Advance and fires no Shot of any kind: `resolve_shot` and `resolve_early_shot` return before their first draw. The Lock still ends on a Down, a Dodge or lost sight.
+- **`sight_step(player, target, reach, movement_ctx)`**: after the Advances, `BatchSimulator._follow_aim` walks a locker who lost sight of its target to the nearest cell within `FOLLOW_SECONDS` (0.5) that sees it again.
+- The pull toward a Missile is `missile_gain` on a map (Commander 20, Heavy 5) and `map_less_missile_gain` (26, 14) without one (`weights._apply_missile_incentive`).
+
+**Tests:** `matches/tests/test_locks.py`; serial == parallel: `test_batch_sim.py::TestMech28LocksDeterminism`.
+
 ## retag.py
 
 **MECH-09 the Re-tag** (GLOSSARY.md **Re-tag**, **Same-target rule**). Map rounds only; `RETAG = False` turns both parts off and draws nothing. Both need a memory entry of the enemy no older than its current Down (`_saw_down`), `not mechanics.same_target_barred` and `follow_rule.may_tag`.
@@ -278,7 +290,7 @@ Measured on Syracuse (4 seeded rounds, PLAN.md MOVE-08 round 5): Downs that move
 **CAL-08: better players do more** ([ADR-0054](../../adr/0054-better-players-do-more.md)). At a rating of 50 each gives its base value.
 
 - `hesitates(player) -> bool`: one draw against `hesitation_chance` (per Role in `HESITATION`, 0 to `HESITATION_MAX`). A player who hesitates plans no Tag this roll: `combat.plan_action`'s `tag_player` branch and `_idle_trade`. Early, Reaction, Follow-up and Overwatch Shots are not affected.
-- `missile_weight(player, base) -> int`: the Commander's and Heavy's `missile_gain` (26 and 14), doubled for each `MISSILE_DOUBLING` (7) points of rating above 50 and halved for each 7 below.
+- `missile_weight(player, base) -> int`: the Commander's and Heavy's `missile_gain` (20 and 5 on a map, 26 and 14 without one), doubled for each `MISSILE_DOUBLING` (7) points of rating above 50 and halved for each 7 below.
 - `medic_hunt_chance(player) -> float`: with an Active enemy Medic in sight, the chance `mechanics.choose_tag_target` picks it over everyone else. The draw is made only when such a Medic is in sight.
 
 **Tests:** `matches/tests/test_skill.py`; the hit roll in `test_shot_resolver.py::TestHitBase`.

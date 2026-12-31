@@ -41,7 +41,7 @@ from .mechanics import cooldown_ticks, same_target_barred
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
 from .skill import skill_edge
-from . import engagement, field_of_view
+from . import engagement, field_of_view, locks
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -215,6 +215,8 @@ def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool
         return False
     if attacker.final_shots <= 0 and attacker.role != "ammo":
         return False
+    if locks.aims(attacker, ctx):  # MECH-28
+        return False
     cancel_missile_lock(ctx, attacker, tick, "shot")
     if attacker.role != "ammo":
         attacker.final_shots -= 1
@@ -278,6 +280,9 @@ def resolve_shot(
     if not crossed and not attacker.is_active_at(tick):
         return ShotOutcome(False, False, False)
     if attacker.final_shots <= 0 and attacker.role != "ammo":
+        return ShotOutcome(False, False, False)
+    # MECH-28: a player who keeps its Lock holds its fire, whoever shoots at it.
+    if locks.aims(attacker, ctx):
         return ShotOutcome(False, False, False)
     if defender.final_lives <= 0 or not defender.is_taggable_at(tick):
         return ShotOutcome(False, False, False)

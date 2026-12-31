@@ -95,9 +95,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
       },
       {
-        plan: 'MECH-28, MECH-29',
-        title: 'Missiles and nukes closer to real play',
-        text: 'Lock on more like real players do, and flee a nuke only while downed.',
+        plan: 'MECH-29',
+        title: 'Nukes closer to real play',
+        text: 'Players flee a nuke only while downed.',
       },
       {
         plan: 'CAL-11',

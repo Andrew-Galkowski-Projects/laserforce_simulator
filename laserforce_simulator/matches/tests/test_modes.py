@@ -15,7 +15,13 @@ from unittest import mock
 
 import pytest
 
-from matches.sim_helpers import combat, modes, pathfinding, support_survival
+from matches.sim_helpers import (
+    combat,
+    locks,
+    modes,
+    pathfinding,
+    support_survival,
+)
 from matches.sim_helpers.goal_scoring import enemy_base_cells
 from matches.sim_helpers.support_survival import Visit
 from matches.sim_helpers.map_context import MapContext
@@ -497,6 +503,9 @@ class TestPlanActionWiring:
         # The nudge still touches only the Mode's slots: every other slot is equal.
         assert on_map[_idx("hold")] == 3
         no_map[_idx("hold")] = on_map[_idx("hold")]
+        # MECH-28: so does the pull toward a Missile.
+        assert no_map[_idx("missile_player")] > on_map[_idx("missile_player")] > 0
+        no_map[_idx("missile_player")] = on_map[_idx("missile_player")]
         assert on_map == no_map
 
     def test_a_no_map_round_never_calls_it(self) -> None:
@@ -610,16 +619,27 @@ class TestTickLoopWiring:
                 lockers=lockers,
             )
 
+        # MECH-28: a player who keeps its Lock plans nothing.
+        aiming: set[str] = set()
+        real_keeps = locks.keeps
+
+        def keeps_spy(locker: PlayerState, *args: Any) -> bool:
+            kept = real_keeps(locker, *args)
+            if kept:
+                aiming.add(locker.tag_id)
+            return kept
+
         monkeypatch.setattr(entrypoints, "update_mode", update_spy)
         monkeypatch.setattr(BatchSimulator, "_plan_action", plan_spy)
+        monkeypatch.setattr(locks, "keeps", keeps_spy)
         red, blue = _rosters("OnMap")
         random.seed(7)
         _, red_players, blue_players = BatchSimulator()._simulate_round(
             red, blue, movement_ctx=_syracuse()
         )
         assert len(updates) == len(set(updates))
-        assert set(updates) == planned
-        assert planned
+        assert planned and planned <= set(updates)
+        assert {tag for _, tag in set(updates) - planned} <= aiming
         players = red_players + blue_players
         # mode_ticks adds up: one per update, none lost across a switch.
         for player in players:

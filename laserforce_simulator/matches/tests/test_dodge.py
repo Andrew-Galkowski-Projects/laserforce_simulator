@@ -319,7 +319,7 @@ class TestTheLoopPassesLockers:
         from matches.round_probe import _default_roster
 
         sim = _LockerRecorder()
-        random.seed(3)
+        random.seed(4)
         sim._simulate_round(
             _default_roster("red"),
             _default_roster("blue"),

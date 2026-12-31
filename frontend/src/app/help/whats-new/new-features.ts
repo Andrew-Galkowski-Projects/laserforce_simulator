@@ -23,6 +23,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     links: [{ label: 'Import Game Log', path: '/rounds/import' }],
   },
   {
+    date: '2026-12-31',
+    title: 'Missiles used like real players do',
+    text:
+      'On a map, simulated Commanders and Heavies now lock on mostly to players who are just getting ' +
+      'back up. They hold their fire until the missile leaves, and step after a target who slips out ' +
+      'of sight. There are half as many locks, and half of them become a missile, up from a quarter.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-30',
     title: 'Medics save lives for whoever needs them',
     text:

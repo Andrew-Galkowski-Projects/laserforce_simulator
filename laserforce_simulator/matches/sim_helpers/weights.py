@@ -88,7 +88,8 @@ _HEAVY: dict[str, Any] = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=14,  # missile_player bump while missiles remain, at rating 50
+    missile_gain=5,  # missile_player bump on a map (MECH-28), at rating 50
+    map_less_missile_gain=14,  # the same bump on a map-less round
     base_capture_gain=30,  # capture_base bump when a base is capturable
     base_capture_tag_cost=20,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -118,7 +119,8 @@ _COMMANDER: dict[str, Any] = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=26,  # missile_player bump while missiles remain, at rating 50
+    missile_gain=20,  # missile_player bump on a map (MECH-28), at rating 50
+    map_less_missile_gain=26,  # the same bump on a map-less round
     base_capture_gain=50,  # capture_base bump when a base is capturable
     base_capture_tag_cost=40,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -261,6 +263,19 @@ def _apply_role_baseline(w, c, i):
     w[i["only_move"]] += c.get("baseline_cz", 0)
     w[i["hide"]] += c.get("baseline_hide", 0)
     w[i["resupply_ally"]] += c.get("baseline_resupply", 0)
+
+
+def _apply_missile_incentive(
+    w: list[int], c: dict[str, Any], i: dict[str, int], player: Any
+) -> None:
+    """The pull toward a Missile, paid by ``only_move``, while missiles remain.
+    MECH-28: smaller on a map, where a Lock is seldom wasted (``locks.py``)."""
+    if player.missiles_used >= 5:
+        return
+    on_a_map = getattr(player, "known_threats", None) is not None
+    gain = c["missile_gain" if on_a_map else "map_less_missile_gain"]
+    w[i["only_move"]] -= c["missile_cz_cost"]
+    w[i["missile_player"]] += skill.missile_weight(player, gain)
 
 
 def _apply_hold_baseline(w: list, c: dict, i: dict, player: Any) -> None:
@@ -791,9 +806,7 @@ def _get_heavy_weights(
     _apply_role_baseline(w, c, i)
     _apply_hold_baseline(w, c, i, player)
 
-    if player.missiles_used < 5:
-        w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
+    _apply_missile_incentive(w, c, i, player)
 
     if player.can_capture_base_in_current_zone:
         w[i["only_move"]] -= c["base_capture_cz_cost"]
@@ -891,9 +904,7 @@ def _get_commander_weights(
     _apply_role_baseline(w, c, i)
     _apply_hold_baseline(w, c, i, player)
 
-    if player.missiles_used < 5:
-        w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
+    _apply_missile_incentive(w, c, i, player)
 
     if player.can_capture_base_in_current_zone:
         # TIME-01: base-early threshold is 300 in the seconds domain (RBS /

@@ -1211,6 +1211,29 @@ Medics too often.
 **Tried, no clear effect on the swings** (40 games each): Focus fire off, quicker or slower trades, no skill edge, no Re-sighting, the
 tagged player not learning who hit it. Turning off the fresh call-outs did reduce them, by about half as much as the Re-tag.
 
+### Missile Locks like real players' (MECH-28, 2026-12-30)
+
+Players Locked anyone in sight and then shot, which ended the Lock. On a map they now Lock mostly a player in its Reset window, and
+keep that Lock (`sim_helpers/locks.py`). The real Lock figures are from 165 TDF games. The same 128 games, one Round each:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Locks a Round | 38.8 | 16.7 | 15.9 |
+| Locks on a player in its Reset window | 39% | 67% | 69% |
+| ... that become a Missile | 34% | 66% | 65% |
+| Locks on an Active player that become a Missile | 23% | 19% | 23% |
+| Missiles a Commander | 2.62 | 2.51 | 2.47 |
+| Missiles a Heavy | 2.62 | 1.75 | 1.76 |
+| Average win | 9,592 | 8,147 | 7,902 |
+| Games that end in a team wipe | 66% | 48% | 67% |
+| Commander: times tagged | 54.4 | 57.8 | 57.4 |
+| Scout: times tagged | 33.8 | 37.9 | 32.6 |
+| Commander eliminated | 35% | 25% | 38% |
+| Team score | 30,767 | 32,059 | 29,895 |
+
+**What it does not fix.** Fewer Missiles take fewer Lives, so players last longer: there are fewer team wipes and about 8% more Tags. Paying for
+the lower pull toward a Missile with movement instead of Tags changed neither (80 games).
+
 ### A losing team runs out together (CAL-13, 2026-12-30)
 
 After CAL-12 only 55% of games ended in a team wipe (real 67%), and Commanders were eliminated too seldom. As many simulated teams as

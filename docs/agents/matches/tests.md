@@ -25,6 +25,7 @@ Moved verbatim from `laserforce_simulator/matches/CLAUDE.md`; the app index ther
 - `test_lives_where_needed.py` — CAL-13: a Medic's lives go to whoever is running out (own pick, request, double), a Scout's earlier visit; no DB required
 - `test_life_loss.py` — CAL-09 and MECH-30: the opening Resupply visit, a Shot needing sight when it lands, the Medic taking cover and being passed over; no DB required
 - `test_field_of_view.py` — MECH-27 and MECH-22: the cone, spotting, the heading, reactions to an unseen attacker, the Shot at an enemy who stays in the cone; no DB required
+- `test_locks.py` — MECH-28: who a player Locks, the aim it keeps, the step after a target who slipped out of sight; no DB required
 - `test_focus_fire.py` — MECH-14: Focus fire, and a call-out of what the caller sees now; no DB required
 - `test_hunt.py` — CAL-10: who hunts and when, shared sightings, the sweep, the step in `choose_goal_cell`; no DB required
 - `test_retag.py` — MECH-09: the Same-target rule at every Shot kind, the missile and Overwatch; `retag_attempts` (the window, one roll a Down, who may not) and `retag_goal`; no DB required
