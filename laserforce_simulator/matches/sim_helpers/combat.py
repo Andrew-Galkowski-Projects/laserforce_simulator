@@ -898,7 +898,8 @@ def _partner_follows(
     """CAL-03 decision 43: a single Resupply to a player on a visit is followed in
     the same tick by the other support's, when that support is available (Active,
     with Shots, off its shot cooldown) and sees the player; the double window lets
-    it land. No RNG."""
+    it land. CAL-13: a Medic leaves out its half for a player with enough lives
+    (``support_survival.has_enough_lives``). No RNG."""
     from .resupply_queue import _is_available  # noqa: PLC0415 (resupply_queue -> here)
 
     if teammate.visit is None:
@@ -909,6 +910,8 @@ def _partner_follows(
     if partner is None or not _is_available(
         partner, second, ctx.movement_ctx, teammate
     ):
+        return
+    if support_survival.has_enough_lives(teammate, partner, ctx.movement_ctx):
         return
     attempt_resupply(partner, teammate, second, ctx=ctx)
     partner.last_shot_time = second

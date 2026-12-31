@@ -1211,6 +1211,45 @@ Medics too often.
 **Tried, no clear effect on the swings** (40 games each): Focus fire off, quicker or slower trades, no skill edge, no Re-sighting, the
 tagged player not learning who hit it. Turning off the fresh call-outs did reduce them, by about half as much as the Re-tag.
 
+### A losing team runs out together (CAL-13, 2026-12-30)
+
+After CAL-12 only 55% of games ended in a team wipe (real 67%), and Commanders were eliminated too seldom. As many simulated teams as
+real ones got down to their last player, but it was a Commander in 6 of 10 cases (real 3 to 4), and it lasted 64 seconds against 41. When its second
+player went out, a simulated team still held 45 Lives between the other four, a real one 32.
+
+The Medic was the cause. 37% of a Commander's heals came while it had over 80% of its Lives (real 18%), and 67% of the Ammo's (real
+45%), while over half of a Scout's came below 40% (real 22%). Two changes:
+
+- **Enough Lives** (`support_survival.ENOUGH_LIVES_SHARE`, 0.67): on a map, a Medic gives no Lives to a teammate above two-thirds of its cap,
+  whether it picks the teammate itself, answers a request or completes a double. The Ammo's Shots still come.
+- **Scouts come back sooner** (`VISIT_LIVES_SHARE`, 0.65 of their Lives instead of about a third). A real Scout is healed at a median of 17 of 30.
+
+The same 256 games, one Round each:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Games that end in a team wipe | 55% | 68% | 67% |
+| Average win | 8,719 | 8,656 | 7,902 |
+| Commander eliminated | 30% | 38% | 38% |
+| Heavy eliminated | 42% | 47% | 43% |
+| Scout eliminated | 49% | 46% | 44% |
+| Ammo eliminated | 45% | 50% | 44% |
+| Medic eliminated | 68% | 67% | 65% |
+| Commander: times tagged | 57.1 | 55.6 | 58.5 |
+| Heavy: times tagged | 51.4 | 48.8 | 47.5 |
+| Scout: times tagged | 36.4 | 36.8 | 33.4 |
+| Ammo: times tagged | 29.1 | 27.5 | 23.0 |
+| Medic: times tagged | 12.7 | 12.4 | 10.1 |
+| Team score | 31,505 | 31,062 | about 29,900 |
+
+The average win did not change (-63 +/- 404 on the same games).
+
+**What it does not fix.** Heavies and Ammos are now eliminated a little too often. A Commander is still tagged about a fifth too little in the first
+seven minutes, and the last player still outlives a real one (56 seconds against 41).
+
+**Tried, no clear effect on wipes** (48 games each): aiming at the Commander more and the Ammo less; Commanders staying in Attack when low (they are in
+Control almost all Round, since they start at half their Lives and Shots); the rule above for unasked heals only.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

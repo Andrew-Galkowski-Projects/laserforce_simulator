@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Medics save lives for whoever needs them',
+    text:
+      'Simulated Medics no longer top up a teammate who has plenty of lives, and Scouts come back ' +
+      'for lives sooner. A losing team now runs out together, so about two in three Rounds end ' +
+      'with a whole team eliminated, as in real tournaments.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'Closer fights between teams',
     text:
       'Two simulated players facing each other can now tag each other at the same moment. Only some ' +

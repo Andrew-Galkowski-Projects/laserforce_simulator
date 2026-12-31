@@ -10320,6 +10320,13 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-13 · [DONE] A losing team runs out together (CAL-11, 2026-12-30)
+
+**[DONE] Shipped (2026-12-30).** Medics kept topping up a nearly full Commander or Ammo while Scouts ran out, so the last player left had Lives to
+spare. Now a Medic gives none above two-thirds of the cap (`support_survival.ENOUGH_LIVES_SHARE`), and Scouts come back sooner
+(`VISIT_LIVES_SHARE`). Team wipes 55 -> 68% (real 67), Commanders eliminated 30 -> 38% (real 38), average win unchanged. Full tables:
+`docs/lfstats-import.md`.
+
 ### CAL-12 · [DONE] Wins are too big (owner, 2026-12-30)
 
 **[DONE] Shipped (2026-12-30).** Skirmishes were too one-sided: whole teams went for a Re-tag, and two players could not Down

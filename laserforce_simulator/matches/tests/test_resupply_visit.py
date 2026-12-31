@@ -79,7 +79,9 @@ class TestTheVisitStarts:
 
     def test_no_visit_with_both_above_it(self) -> None:
         scout, _, _, everyone, ctx = _scene()
-        scout.final_lives = SHARE_LIVES + 1
+        scout.final_lives = (
+            math.floor(support_survival.visit_lives_share(scout) * 30) + 1
+        )
         scout.final_shots = math.floor(scout.max_shots / 3) + 1
         assert _step(scout, everyone, ctx) is None
         assert scout.visit is None
@@ -442,7 +444,7 @@ def test_a_round_ends_with_no_visit_open(monkeypatch: pytest.MonkeyPatch) -> Non
     # A seeded short round that stops while visits run.
     red, blue = _rosters("VisitEnd")
     monkeypatch.setattr(BatchSimulator, "ROUND_TICKS", 200)
-    random.seed(4)
+    random.seed(2)
     _, red_players, blue_players = BatchSimulator()._simulate_round(
         red, blue, movement_ctx=_syracuse()
     )

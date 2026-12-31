@@ -230,12 +230,14 @@ CAL-05 (The Medic is tagged at twice the real rate in the opening) is **[DONE]**
 
 CAL-10 (A lone Commander survives too long) is **[DONE]**; see `PLAN-completed.md`.
 
-### CAL-11 · Commanders are tagged too little early on, and too few games end in a wipe (CAL-10, 2026-12-29)
+### CAL-11 · Commanders are tagged too little early on (CAL-10, 2026-12-29)
 
-**Part 1 shipped (2026-12-30)** with CAL-12: Commanders fight first and go for the Bases later, and are tagged 57 times a Round against a
-real 58.5. **Left:** in the first two minutes a Commander is tagged 3.5 and 5.3 times a minute against 5.6 and 6.2; 30% of Commanders are
-eliminated (real 38%); 55% of games end in a team wipe (real 67%). **Open for the grill:** what a real team does in the
-last minutes with three or four enemies left (with four left the next one is out in 49 seconds, in the simulator 86). Tables: `docs/lfstats-import.md`.
+**Part 1 shipped (2026-12-30)** with CAL-12: Commanders fight first and go for the Bases later. Too few games ended in a wipe; CAL-13 fixed
+that. **Left:** in the first seven minutes a Commander is tagged about 4.3 times a minute against a real 5.2 (3.5 against 5.6 in the
+first), and Heavies and Ammos are eliminated 4 to 6 points too often. **Open for the grill:** where a Commander stands early on (it is in Control
+almost all Round). Tables: `docs/lfstats-import.md`.
+
+CAL-13 (A losing team runs out together) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-12 (Wins are too big) is **[DONE]**; see `PLAN-completed.md`.
 

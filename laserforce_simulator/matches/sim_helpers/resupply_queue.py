@@ -168,6 +168,7 @@ def resolve_resupply_requests(
             and p is not requestor
             and p.team_color == requestor.team_color
             and _is_available(p, second, movement_ctx, requestor)
+            and not support_survival.has_enough_lives(requestor, p, movement_ctx)
         ]
         available_ammos = [
             p

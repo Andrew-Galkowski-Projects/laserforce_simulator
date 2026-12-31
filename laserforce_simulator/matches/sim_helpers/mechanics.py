@@ -185,6 +185,7 @@ def choose_resupply_target(
         t
         for t in teammates
         if support_survival.hold_allows(player, t, all_alive, second, movement_ctx)
+        and not support_survival.has_enough_lives(t, player, movement_ctx)
     ]
     if not teammates:
         return None

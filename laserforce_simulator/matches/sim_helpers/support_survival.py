@@ -159,6 +159,12 @@ LINK_STALE_TICKS: int = 60
 #: lives or shots fall to ``visit_share`` of the cap ...
 VISIT_BASE_SHARE: float = 1 / 3
 VISIT_SPREAD: float = 0.1
+#: CAL-13: a Role that comes back for lives sooner than ``visit_share`` says. A real
+#: Scout has a median of 17 of its 30 lives left when it is healed.
+VISIT_LIVES_SHARE: dict[str, float] = {"scout": 0.65}
+#: CAL-13: on a map, a Medic gives no lives to a teammate above this share of its cap
+#: (``has_enough_lives``), so they go to whoever is running out.
+ENOUGH_LIVES_SHARE: float = 0.67
 VISIT_SHARE_MIN: float = 0.15
 VISIT_SHARE_MAX: float = 0.5
 #: ... waits at the supports this many ticks for both before it takes a single ...
@@ -203,6 +209,25 @@ SUPPORT_ROLES: tuple[str, ...] = ("medic", "ammo")
 def partner_role(role: str) -> str:
     """The other support role: ``ammo`` for a Medic, else ``medic``."""
     return "ammo" if role == "medic" else "medic"
+
+
+def has_enough_lives(teammate: Any, supporter: Any, movement_ctx: Any) -> bool:
+    """CAL-13: whether a Medic *supporter* keeps its lives for someone needier than
+    *teammate*, who is above ``ENOUGH_LIVES_SHARE`` of its cap. Never without a map,
+    for an Ammo's shots, or for a person playing (LIVE-01), who asks on purpose. No
+    RNG."""
+    return (
+        movement_ctx is not None
+        and supporter.role == "medic"
+        and not teammate.is_live
+        and teammate.final_lives > ENOUGH_LIVES_SHARE * teammate.max_lives
+    )
+
+
+def visit_lives_share(player: Any) -> float:
+    """CAL-13: the share of its lives cap at which *player* starts a Resupply visit:
+    ``visit_share``, or its Role's ``VISIT_LIVES_SHARE`` when that is higher."""
+    return max(visit_share(player), VISIT_LIVES_SHARE.get(player.role, 0.0))
 
 
 def visit_share(player: Any) -> float:
