@@ -229,6 +229,8 @@ first minute it is tagged 4.2 times against a real 5.6 (3.7 before CAL-16). **Op
 A simulated losing team is out at 11.8 minutes against a real 10.5, mostly because its Medic lasts longer and keeps healing. The average win now matches real games, so this is
 about length only. **Open for the grill:** why a real losing team's Medic is found so early. Tables: `docs/lfstats-import.md`.
 
+CAL-18 (Home players have an edge) is **[DONE]**; see `PLAN-completed.md`.
+
 CAL-16 (A losing team cashes in its Bases) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-15 (The team behind goes for the Bases) is **[DONE]**; see `PLAN-completed.md`.

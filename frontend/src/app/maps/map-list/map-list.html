@@ -31,6 +31,9 @@
             @if (map.img_width !== null && map.img_height !== null) {
               <p class="map-card__size">{{ map.img_width }} &times; {{ map.img_height }} px</p>
             }
+            @if (map.site) {
+              <p class="map-card__site">Home arena of {{ map.site }}</p>
+            }
             @if (map.confirmed_zone_size !== null) {
               <span class="map-card__badge map-card__badge--configured"
                 >Configured — {{ map.confirmed_zone_size }}px zones</span
@@ -66,6 +69,14 @@
       />
       @if (fieldError('name'); as message) {
         <mat-error data-field-error="name">{{ message }}</mat-error>
+      }
+    </mat-form-field>
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>Site (optional)</mat-label>
+      <input matInput formControlName="site" autocomplete="off" [attr.maxlength]="nameMaxLength" />
+      <mat-hint>Players with this home site play a little better here.</mat-hint>
+      @if (fieldError('site'); as message) {
+        <mat-error data-field-error="site">{{ message }}</mat-error>
       }
     </mat-form-field>
     <div class="map-upload__file">

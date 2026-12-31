@@ -226,6 +226,7 @@ class MapUploadForm(forms.Form):
 
     name = forms.CharField(max_length=100)
     image = forms.ImageField()
+    site = forms.CharField(max_length=100, required=False)
 
 
 class ZoneConfigForm(forms.Form):

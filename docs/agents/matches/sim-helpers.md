@@ -795,6 +795,12 @@ It moves goals, not Modes: MECH-19 owns when a player is in Control. When a play
 
 **Tests:** `matches/tests/test_boldness.py`; serial == parallel: `test_batch_sim.py::TestSm503BoldnessDeterminism`.
 
+## home_arena.py
+
+**CAL-18 home arena advantage.** `ArenaMap.site` (blank: no home side) travels on `MapContext.site`. `_make_players` passes each player's `home_site` and four stats (`HOME_STATS`) through **`home_stats(stats, home_site, arena_site)`**, which adds `HOME_BONUS` (2, up to 100) for a home player. **`is_home`** compares without case and treats the generator's and the LFstats import's names for one site as the same (`_SAME_SITE`). A saved Round's `roster_snapshot_json` holds the stats with the bonus in and no home site, so a replay never adds it twice; `live_bundle._roster` adds it the same way for a new live game. No RNG.
+
+**Tests:** `matches/tests/test_home_arena.py`, serial == parallel included.
+
 ## composure.py
 
 **SM5-05 losing with little adaptability.** Map rounds only, no RNG, simulated players only (not `is_live`). `HIT_COST = 0` and `DECISION_COST = 0` turn it off.

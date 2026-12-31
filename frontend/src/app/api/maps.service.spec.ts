@@ -26,6 +26,7 @@ const MAP: ArenaMap = {
   name: 'Warehouse',
   image: 'http://localhost:8000/media/maps/warehouse.png',
   is_default: false,
+  site: '',
   img_width: 800,
   img_height: 600,
   created_at: '2026-10-21T12:00:00Z',
@@ -305,7 +306,7 @@ describe('MapsService', () => {
     const image = new File([new Uint8Array([137, 80, 78, 71])], 'warehouse.png', {
       type: 'image/png',
     });
-    const result = firstValueFrom(maps.upload({ name: 'Warehouse', image }));
+    const result = firstValueFrom(maps.upload({ name: 'Warehouse', image, site: 'Syracuse' }));
     const req = http.expectOne(`${BASE}/maps/`);
     expect(req.request.method).toBe('POST');
     const body = req.request.body as unknown;

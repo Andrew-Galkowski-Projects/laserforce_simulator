@@ -92,6 +92,12 @@ _DEFAULT_MAPS = [
     ("San Marcos Laser Tag", "San_Marcos_Laser_Tag_Map.jpg"),
 ]
 
+#: CAL-18: the site each default map belongs to.
+_DEFAULT_MAP_SITES = {
+    "Syracuse Laser Tag": "Syracuse",
+    "San Marcos Laser Tag": "San Marcos",
+}
+
 
 def _seed_defaults() -> None:
     from django.core.files.storage import FileSystemStorage, default_storage
@@ -116,6 +122,7 @@ def _seed_defaults() -> None:
                 w, h = img.size
             ArenaMap.objects.create(
                 name=name,
+                site=_DEFAULT_MAP_SITES[name],
                 image=relative_path,
                 is_default=True,
                 img_width=w,
@@ -166,13 +173,13 @@ def _clear_processed_cache(map_id: int) -> None:
 
 
 @transaction.atomic
-def upload_map(name: str, image_file: UploadedFile) -> ArenaMap:
+def upload_map(name: str, image_file: UploadedFile, site: str = "") -> ArenaMap:
     """Create an ArenaMap from ``image_file`` and record its pixel dimensions.
 
     Raises ``InvalidMapImage`` (after removing the stored file and the row) when
     PIL cannot read the stored image.
     """
-    arena_map = ArenaMap(name=name, image=image_file)
+    arena_map = ArenaMap(name=name, image=image_file, site=site)
     arena_map.save()
 
     with arena_map.image.open("rb") as f:

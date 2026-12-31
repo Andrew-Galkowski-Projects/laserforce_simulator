@@ -45,11 +45,12 @@ export class MapsService {
     return this.api.getRaw(`maps/${id}/image/`);
   }
 
-  /** Multipart POST of `name` + `image`; resolves to the new map (201). */
+  /** Multipart POST of `name` + `image` + `site`; resolves to the new map (201). */
   upload(body: MapUploadInput): Observable<ArenaMap> {
     const formData = new FormData();
     formData.append('name', body.name);
     formData.append('image', body.image, body.image.name);
+    formData.append('site', body.site);
     return this.api.upload<ArenaMap>('maps/', formData);
   }
 

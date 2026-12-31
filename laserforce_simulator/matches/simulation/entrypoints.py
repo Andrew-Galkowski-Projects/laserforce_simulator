@@ -58,6 +58,7 @@ from ..sim_helpers.pathfinding import (
     squares_this_tick,
     choose_goal_cell,
 )
+from ..sim_helpers.home_arena import HOME_STATS, home_stats
 from ..sim_helpers.pending_events import (
     PendingNuke,
     PendingFollowup,
@@ -116,10 +117,13 @@ class _PlayerData:
     can call _make_players() without touching the Django ORM.
     """
 
-    def __init__(self, player_id: int | str, name: str, stats: dict) -> None:
+    def __init__(
+        self, player_id: int | str, name: str, stats: dict, home_site: str = ""
+    ) -> None:
         self.id = player_id
         self.name = name
         self._stats = stats
+        self.home_site = home_site
 
     def stat_for_simulation(self, stat_name: str, role: str) -> int:
         return self._stats[stat_name]
@@ -184,7 +188,10 @@ def _precompute_roster(roster) -> list:
         stats = {
             s: player_model.stat_for_simulation(s, role) for s in _SIMULATION_STATS
         }
-        result.append((role, _PlayerData(player_model.id, player_model.name, stats)))
+        home_site = getattr(player_model, "home_site", "")
+        result.append(
+            (role, _PlayerData(player_model.id, player_model.name, stats, home_site))
+        )
     return result
 
 
@@ -1123,6 +1130,7 @@ class BatchSimulator:
         spawn_cells: dict[str, tuple[int, int]] | None = None,
         zone_data: list[list[int]] | None = None,
         team_spawn_pools: dict | None = None,
+        site: str = "",
     ):
         from ..sim_helpers.player_state import PlayerState
 
@@ -1213,6 +1221,12 @@ class BatchSimulator:
                 cell_row=cell_row,
                 cell_col=cell_col,
             )
+            # CAL-18. A saved Round's roster carries no home site: its stats already
+            # include the bonus.
+            baked = {s: getattr(state, s) for s in HOME_STATS}
+            home_site = getattr(player_model, "home_site", "")
+            for stat, value in home_stats(baked, home_site, site).items():
+                setattr(state, stat, value)
             players.append(state)
         return players
 
@@ -1245,9 +1259,11 @@ class BatchSimulator:
         team_spawn_pools = (
             movement_ctx.get("team_spawn_pools") if movement_ctx else None
         )
+        site = movement_ctx.site if movement_ctx else ""
         red_players = self._make_players(
             red_roster,
             "red",
+            site=site,
             spawn_cells=spawn_cells,
             zone_data=zone_data,
             team_spawn_pools=team_spawn_pools,
@@ -1255,6 +1271,7 @@ class BatchSimulator:
         blue_players = self._make_players(
             blue_roster,
             "blue",
+            site=site,
             spawn_cells=spawn_cells,
             zone_data=zone_data,
             team_spawn_pools=team_spawn_pools,

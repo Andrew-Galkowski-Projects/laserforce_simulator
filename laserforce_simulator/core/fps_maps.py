@@ -37,6 +37,10 @@ from .models import (
 #: The exports committed with the repo.
 DEFAULT_FOLDER: Path = settings.BASE_DIR.parent / "data" / "maps" / "fps_sm5"
 
+#: CAL-18: the site of each committed map of a real arena. Set when the map is first
+#: loaded, so a later load keeps a site changed by hand.
+_SITES: dict[str, str] = {"loveland": "Loveland", "san_marcos_test": "San Marcos"}
+
 #: Decimals kept before a floor, so float error can't drop a point that sits on
 #: a Cell or pixel line into the one before it.
 _SNAP_DECIMALS = 6
@@ -310,7 +314,7 @@ def load_fps_map(map_key: str, folder: Path) -> FpsMapLoad:
     arena_map = arena_map_for_key(map_key)
     created = arena_map is None
     if arena_map is None:
-        arena_map = ArenaMap(map_key=map_key)
+        arena_map = ArenaMap(map_key=map_key, site=_SITES.get(map_key, ""))
     for field, value in export.fields.items():
         setattr(arena_map, field, value)
     _store_image(arena_map, export.png)

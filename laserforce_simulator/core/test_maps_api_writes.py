@@ -52,6 +52,7 @@ _MAP_FIELDS = {
     "name",
     "image",
     "is_default",
+    "site",
     "img_width",
     "img_height",
     "created_at",
@@ -898,6 +899,15 @@ class TestSharedAndAnonymous(_MapsWriteTestCase):
             api_b.delete(reverse("arenamap-detail", args=[pk])).status_code, 204
         )
         self.assertFalse(ArenaMap.objects.filter(pk=pk).exists())
+
+    def test_upload_keeps_the_site_and_it_may_be_blank(self) -> None:
+        """CAL-18"""
+        for sent, stored in (({"site": "Syracuse"}, "Syracuse"), ({}, "")):
+            data = self.ok(
+                self.upload({"name": "Arena", "image": png_upload(), **sent}), 201
+            )
+            self.assertEqual(data["site"], stored)
+            self.assertEqual(ArenaMap.objects.get(pk=data["id"]).site, stored)
 
     def test_second_account_can_upload(self) -> None:
         user_b = User.objects.create_user(

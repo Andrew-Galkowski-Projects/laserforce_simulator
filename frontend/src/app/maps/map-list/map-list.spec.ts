@@ -23,6 +23,7 @@ function arenaMap(overrides: Partial<ArenaMap> = {}): ArenaMap {
     name: 'Syracuse Laser Tag',
     image: 'http://localhost:8000/media/maps/syracuse.png',
     is_default: true,
+    site: '',
     img_width: 1200,
     img_height: 800,
     created_at: '2026-10-01T09:00:00Z',
@@ -38,6 +39,7 @@ const WAREHOUSE = arenaMap({
   name: 'Warehouse',
   image: 'http://localhost:8000/media/maps/warehouse.jpg',
   is_default: false,
+  site: '',
   img_width: 640,
   img_height: 480,
   has_confirmed_config: false,
@@ -182,6 +184,12 @@ describe('Map list page', () => {
       expect(cardText('Warehouse')).toContain('640 × 480 px');
     });
 
+    it('names the site of an arena that has one', async () => {
+      await open([arenaMap({ site: 'Syracuse' }), BLANK]);
+      const lines = [...page().querySelectorAll('.map-card__site')].map((el) => el.textContent);
+      expect(lines).toEqual(['Home arena of Syracuse']);
+    });
+
     it('badges default maps only', async () => {
       await open();
       expect(cardText('Syracuse Laser Tag')).toContain('Default');
@@ -312,6 +320,25 @@ describe('Map list page', () => {
       expect(nameInput().getAttribute('maxlength')).toBe('100');
       expect(fileInput().required).toBe(true);
       expect(fileInput().getAttribute('accept')).toBe('image/png,image/jpeg,image/jpg');
+    });
+
+    it('sends the site, blank when left empty', async () => {
+      await open();
+      for (const [typed, sent] of [
+        [' Syracuse ', 'Syracuse'],
+        ['', ''],
+      ]) {
+        typeName('Warehouse');
+        pickFile(imageFile());
+        const site = page().querySelector<HTMLInputElement>('input[formcontrolname="site"]')!;
+        site.value = typed;
+        site.dispatchEvent(new Event('input'));
+        await submit();
+        const req = http.expectOne((r) => r.url === LIST_URL && r.method === 'POST');
+        expect((req.request.body as FormData).get('site')).toBe(sent);
+        req.flush({ errors: [], meta: {} }, { status: 500, statusText: 'Server Error' });
+        await harness.fixture.whenStable();
+      }
     });
 
     it('POSTs name + image as multipart and lands on the new map editor', async () => {

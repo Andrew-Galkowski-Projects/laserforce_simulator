@@ -10320,6 +10320,12 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-18 · [DONE] Home players have an edge (owner, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** An arena can have a site (`ArenaMap.site`), and a player whose `home_site` matches it gets +2 on awareness, decisions and
+positioning there (`sim_helpers/home_arena.py`). Sized from 19 players seen both at home and away at six mixed-team events. On Internationals 2026,
+mostly-home teams were underrated by 1,643 points and are now by 429; winners picked did not change (98 -> 97 of 128). Full tables: `docs/lfstats-import.md`.
+
 ### CAL-16 · [DONE] A losing team cashes in its Bases (CAL-15, 2026-12-31)
 
 **[DONE] Shipped (2026-12-31).** Real losing teams take their Bases faster once a player is out; simulated ones did not, so wins stayed too big. A team with fewer

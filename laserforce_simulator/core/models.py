@@ -20,6 +20,9 @@ class ArenaMap(models.Model):
     # ``world_grid`` is {"x0", "z0", "cell_m", "cell_px", "cols", "rows"}.
     map_key = models.CharField(max_length=100, null=True, blank=True, unique=True)
     world_grid = models.JSONField(null=True, blank=True)
+    #: CAL-18: the site this arena belongs to, matched to ``Player.home_site``.
+    #: Blank: nobody is at home here.
+    site = models.CharField(max_length=100, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

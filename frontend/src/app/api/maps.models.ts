@@ -10,6 +10,8 @@ export interface ArenaMap {
   /** Absolute URL of the uploaded image (null without a request context). */
   image: string | null;
   is_default: boolean;
+  /** The site the arena belongs to; players from there get a home bonus. Blank when it has none. */
+  site: string;
   img_width: number | null;
   img_height: number | null;
   /** ISO 8601 datetime. */
@@ -25,6 +27,8 @@ export interface MapUploadInput {
   /** At most 100 characters. */
   name: string;
   image: File;
+  /** At most 100 characters; may be blank. */
+  site: string;
 }
 
 // --- Editor actions (ANG-01c endpoints; field names from core/services.py) ---------------------

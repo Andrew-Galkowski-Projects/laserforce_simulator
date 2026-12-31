@@ -127,6 +127,8 @@ class MapContext:
     #: MOVE-08: real-world feet a square covers (``zone_size x
     #: ArenaMap.feet_per_pixel``); 5.0, Syracuse's, for hand-built contexts.
     feet_per_square: float = DEFAULT_FEET_PER_SQUARE
+    #: CAL-18: the arena's site; blank when it has none.
+    site: str = ""
 
     def squares(self, feet: float) -> int:
         """MOVE-08: *feet* in this map's squares, rounded, at least 1."""

@@ -21,6 +21,7 @@ export function editorMap(overrides: Partial<ArenaMap> = {}): ArenaMap {
     name: 'Warehouse',
     image: 'http://localhost:8000/media/maps/warehouse.png',
     is_default: false,
+    site: '',
     img_width: 160,
     img_height: 120,
     created_at: '2026-10-21T12:00:00Z',

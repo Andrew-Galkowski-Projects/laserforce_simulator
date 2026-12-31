@@ -1489,6 +1489,43 @@ losing team still lasts too long (CAL-17).
 **Tried:** the three opening changes alone gave an average win of 9,170 on 256 games, so they are not what brought it down. A stronger version of the Base rule
 (`BEHIND_GAIN` 8, `AHEAD_COST` 1) gave 7,294 and 56% wipes on 64 games. Arming a nuke only far from known enemies or out of their sight did not lower the share cancelled.
 
+## Home arena (CAL-18, 2026-12-31)
+
+The owner: a home player has an edge in their own arena that their stats do not show. Players already had a `home_site`, used only for member nights; no
+arena had a site. `ArenaMap.site` is new, and a home player gets +2 on `player_awareness`, `game_awareness`, `decision_making` and `positioning`
+(`sim_helpers/home_arena.py`). Visitors do not change.
+
+**Measured on LFStats.** At most events home players play together, so a good home team looks like a home edge. Six events with mixed teams were used
+(St George Bonanza 2022, Syracuse Shindig 2022 and 2025, ECT 2025, Loveland Random Draw 2026, Syracuse Trios 2026), and only the 19 players seen both at
+home and away. Internationals 2026 was left out, because it is the check.
+
+| At home against away, same players | Difference |
+|---|---|
+| Tags landed per tag taken | +13% (+0.120 +/- 0.049 as a log) |
+| The same without Loveland 2026 | +9% (+0.084 +/- 0.082) |
+| MVP a game | +1.12 +/- 0.70 |
+
+So the edge is likely, but its size is loose. Accuracy at home looked no different, so it gets no bonus.
+
+**Size.** In real games 1 MVP of team difference is worth 143 points, so the measured edge is about 160 points a home player. In the simulator +2 is worth
+about 230. A gap of 12 matched the tag ratio but was worth 1,710 points a player, far too much. +2 follows the points, and moves the tag ratio by only 4%.
+
+**Internationals 2026 (Syracuse), 128 games, four Rounds each, the same games with and without the bonus:**
+
+| | Without | With | Real |
+|---|---|---|---|
+| Winners picked by the average of four | 98 | 97 | |
+| Winners picked by one Round | 73% | 71% | |
+| Average margin off by | 4,870 | 4,878 | |
+| Mostly-home teams underrated by (69 games with 4 or more extra home players) | 1,643 | 429 | |
+| DoNotPassGo's team, wins of 26 | 20 | 23 | 24 |
+| DoNotPassGo's team underrated by | 3,808 | 1,988 | |
+| Average win | 7,756 | 8,068 | 7,902 |
+| Games that end in a team wipe | 65% | 68% | 67% |
+
+It removes most of the bias against home teams but does not pick more winners: 58 of 69 of those games against 57 before, and 39 of 59 of the others against
+41. Both are within luck (90% range of the change: -9 to +7).
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

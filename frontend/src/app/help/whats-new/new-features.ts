@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Players do better in their home arena',
+    text:
+      'Every arena can now have a site. Simulated players whose home site it is know the place: they ' +
+      'notice more, decide better and stand in better spots there. The Syracuse, San Marcos and ' +
+      'Loveland maps already have theirs, and you can give a new map one when you upload it.',
+    links: [{ label: 'Maps', path: '/maps' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'The team behind goes for the bases',
     text:
       'On a map, simulated teams no longer rush every base in the first minutes. They take them ' +

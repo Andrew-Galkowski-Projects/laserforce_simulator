@@ -24,6 +24,7 @@ class ArenaMapSerializer(serializers.ModelSerializer):
             "name",
             "image",
             "is_default",
+            "site",
             "img_width",
             "img_height",
             "created_at",

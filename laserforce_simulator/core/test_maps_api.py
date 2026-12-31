@@ -35,6 +35,7 @@ _MAP_FIELDS = {
     "name",
     "image",
     "is_default",
+    "site",
     "img_width",
     "img_height",
     "created_at",

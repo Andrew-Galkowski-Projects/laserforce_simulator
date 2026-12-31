@@ -318,6 +318,7 @@ def load_map_context(
         elevation_grid=md.elevation_grid,
         # MOVE-08: a square's real-world size, from the map's drawing scale.
         feet_per_square=md.zone_size * arena_map.feet_per_pixel,
+        site=arena_map.site,
     )
 
     return movement_ctx, md.zone_size
