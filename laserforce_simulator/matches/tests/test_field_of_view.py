@@ -59,7 +59,7 @@ def test_the_cone(heading: int | None, cell: tuple[int, int], seen: bool) -> Non
 def test_the_cone_is_as_wide_as_the_constant() -> None:
     looker, _ = _pair(fov.CONE_DEGREES // 2)
     assert fov.in_cone(looker, (7, 20), OPEN)
-    looker.heading += 1
+    looker.heading = fov.CONE_DEGREES // 2 + 1
     assert not fov.in_cone(looker, (7, 20), OPEN)
 
 

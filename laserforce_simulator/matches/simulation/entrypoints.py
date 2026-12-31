@@ -1387,7 +1387,7 @@ class BatchSimulator:
                 # empty list the round started with.
                 n.cancel_logged = True
                 n.player.counters.own_specials_cancelled += 1
-                ctx.events.nuke_cancelled(n.player, n.complete_time)
+                ctx.events.nuke_cancelled(n.player, int(n.complete_time))
 
         # --- alive players this tick ---
         red_alive = [
@@ -1452,7 +1452,7 @@ class BatchSimulator:
         lockers_on: dict[int, list] = {}
         for lock in ctx.missile_locks.values():
             lockers_on.setdefault(id(lock.defender), []).append(lock.attacker)
-        plans = []
+        plans: list[dict] = []
         for player in all_alive:
             if player.is_live:
                 # One entry a person: several may play (LIVE-08).

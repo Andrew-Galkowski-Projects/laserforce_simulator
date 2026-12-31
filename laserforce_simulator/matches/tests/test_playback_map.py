@@ -406,6 +406,7 @@ class TestHeadings(TestCase):
     def test_a_full_round_ships_every_players_turns(self) -> None:
         gr = self._simulate("PbHead", "full")
         payload = build_playback_map(gr)
+        assert payload is not None
         self.assertEqual(payload["cone_degrees"], 110)
         self.assertEqual(len(payload["players"]), 12)
         for player in payload["players"]:
@@ -421,5 +422,6 @@ class TestHeadings(TestCase):
         gr = self._simulate("PbHeadOld", "full")
         gr.headings_json = None
         payload = build_playback_map(gr)
+        assert payload is not None
         self.assertTrue(payload["players"])
         self.assertNotIn("headings", payload["players"][0])

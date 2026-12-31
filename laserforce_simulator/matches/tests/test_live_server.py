@@ -61,6 +61,7 @@ class SharedGameTests(SimpleTestCase):
 
     def test_the_slots_are_the_engines_own_tags(self) -> None:
         self._start()
+        assert self.game.round is not None
         self.assertEqual(
             self.game.slots, {p.tag_id: p.player_id for p in self.game.round.players}
         )
@@ -164,6 +165,7 @@ class SharedGameTests(SimpleTestCase):
         self._start()
         with self.assertRaisesMessage(GameError, "not over"):
             self.game.again(self.ann, 8)
+        assert self.game.round is not None
         self.game.round.over = True
         with self.assertRaisesMessage(GameError, "Only the host"):
             self.game.again(self.bob, 8)
@@ -181,6 +183,7 @@ class SharedGameTests(SimpleTestCase):
             for _ in range(60):
                 for game in games:
                     game.tick()
+            assert games[0].round is not None
             return games[0].round._events
 
         alone = play([SharedGame(SETUP, public=True, seed=9)])
@@ -231,6 +234,7 @@ class SharedGameRecordTests(SimpleTestCase):
         self._play(4, self.bob, tags=1)
         mine = self._results()["Bob", "blue scout"]["tags"]
         self.game.leave(self.bob)
+        assert self.game.round is not None
         player = next(p for p in self.game.round.players if p.tag_id == "blue_scout_1")
         player.counters.tags_made += 50
         self.game.come_back(self.bob.key)

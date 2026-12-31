@@ -350,8 +350,8 @@ class LiveRound:
 
     def _was_seen(self, me: PlayerState, target: PlayerState) -> bool:
         """Whether *me* can have had *target* in view on a screen a moment late."""
-        mine = {(me.cell_row, me.cell_col), *map(tuple, me._last_step_cells)}
-        theirs = {(target.cell_row, target.cell_col)}
+        mine: set[Any] = {(me.cell_row, me.cell_col), *map(tuple, me._last_step_cells)}
+        theirs: set[Any] = {(target.cell_row, target.cell_col)}
         for walk in self._walks:
             mine.update(walk[me.tag_id])
             theirs.update(walk[target.tag_id])

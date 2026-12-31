@@ -223,6 +223,6 @@ class SharedTicketApiTests(NewGameApiTests):
         self.assertFalse(ticket["public"])
 
     # The game server tests these when it loads the ticket.
-    test_a_person_can_play_it_from_the_first_tick = None
-    test_one_player_cannot_be_on_both_sides = None
-    test_it_leaves_the_seed_to_the_browser_and_saves_nothing = None
+    test_a_person_can_play_it_from_the_first_tick = None  # type: ignore[assignment]
+    test_one_player_cannot_be_on_both_sides = None  # type: ignore[assignment]
+    test_it_leaves_the_seed_to_the_browser_and_saves_nothing = None  # type: ignore[assignment]
