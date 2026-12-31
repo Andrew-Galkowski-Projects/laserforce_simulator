@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import gzip
 import hashlib
-from collections.abc import Iterator
-from dataclasses import asdict
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
 from datetime import timezone
+from typing import Any
 
 from django.db import DataError, transaction
 
@@ -18,6 +20,7 @@ from accounts.models import User
 from teams.models import Player, Team
 
 from .imported_games import join_game, log_identity
+from .match_file import RoundCard
 from .models import ActualGameLog, GameEvent, GameRound, PlayerRoundState
 from .sim_helpers.highlights import build_highlights
 from .sim_helpers.role_constants import ROLE_STATS
@@ -38,11 +41,24 @@ class TdfImportError(Exception):
 
 
 class DuplicateLogError(TdfImportError):
-    """The Account already imported this log, as ``game_round``."""
+    """The Account already imported this log, as ``game_rounds`` (one or more)."""
 
-    def __init__(self, game_round: GameRound) -> None:
-        super().__init__(f"This game is already imported as Round {game_round.pk}.")
-        self.game_round = game_round
+    def __init__(self, game_rounds: list[GameRound]) -> None:
+        self.game_rounds = game_rounds
+        self.game_round = game_rounds[0]
+        numbers = " and ".join(str(r.pk) for r in game_rounds)
+        word = "Round" if len(game_rounds) == 1 else "Rounds"
+        super().__init__(f"This game is already imported as {word} {numbers}.")
+
+
+@dataclass(frozen=True)
+class LogSource:
+    """What a stored log keeps of the file it came from."""
+
+    #: The bytes ``ActualGameLog.read_game`` reads again.
+    content: bytes
+    sha256: str
+    filename: str
 
 
 def import_tdf(data: bytes, *, user: User, filename: str = "") -> GameRound:
@@ -57,49 +73,75 @@ def import_tdf(data: bytes, *, user: User, filename: str = "") -> GameRound:
         game = parse_tdf(data)
     except TdfError as exc:
         raise TdfImportError(str(exc)) from exc
+    source = LogSource(data, hashlib.sha256(data).hexdigest(), filename)
+    with one_import(user, source.sha256):
+        log = store_round(game, source, user)
+        join_game(log)
+    return log.game_round
+
+
+@contextmanager
+def one_import(user: User, sha256: str) -> Iterator[None]:
+    """A transaction in which ``user`` imports the file of this digest, once.
+
+    Raises:
+        DuplicateLogError: ``user`` has already imported that file.
+        TdfImportError: the block stored a value the database cannot hold.
+    """
     try:
         with transaction.atomic():
-            return _store(game, data, user, filename)
+            # One import at a time per Account, so two uploads of one file
+            # cannot both pass the duplicate check.
+            User.objects.select_for_update().get(pk=user.pk)
+            twins = GameRound.objects.filter(
+                actual_game_log__sha256=sha256, manager=user
+            )
+            if found := list(twins.order_by("pk")):
+                raise DuplicateLogError(found)
+            yield
     except (DataError, OverflowError) as exc:
         raise TdfImportError("This log has a value that cannot be stored.") from exc
 
 
-def _store(game: TdfGame, data: bytes, user: User, filename: str) -> GameRound:
-    # One import at a time per Account, so two uploads of one file cannot both
-    # pass the duplicate check.
-    User.objects.select_for_update().get(pk=user.pk)
-    digest = hashlib.sha256(data).hexdigest()
-    twin = GameRound.objects.filter(
-        actual_game_log__sha256=digest, manager=user
-    ).first()
-    if twin is not None:
-        raise DuplicateLogError(twin)
+def store_round(
+    game: TdfGame,
+    source: LogSource,
+    user: User,
+    *,
+    cards: Iterable[RoundCard] = (),
+    recorded_winner: str = "",
+    **log_fields: Any,
+) -> ActualGameLog:
+    """Store ``game`` as a Round of ``user``, inside ``one_import``.
 
+    ``cards`` and ``recorded_winner`` are what a match file counted itself;
+    ``log_fields`` are further ``ActualGameLog`` fields. The caller gives the log
+    its ``game_key``.
+    """
     teams = _teams(game, user)
     players = _players(game, teams, user)
     refs = {entity: PlayerRef(p.pk, p.name) for entity, p in players.items()}
     record = build_round_record(game, refs, BatchSimulator.ROLE_STARTING_RESOURCES)
-    game_round = _create_round(game, record, teams, refs, user)
-    _create_states(game_round, record, refs)
+    game_round = _create_round(game, record, teams, refs, user, recorded_winner)
+    _create_states(game_round, record, refs, {card.entity: card for card in cards})
     GameEvent.objects.bulk_create(
         (GameEvent(game_round=game_round, **row) for row in record.rows),
         batch_size=_BATCH,
     )
     identity = log_identity(game)
-    log = ActualGameLog.objects.create(
+    return ActualGameLog.objects.create(
         game_round=game_round,
         map_name=identity.map_name,
         round_in_game=identity.round_in_game,
-        content=gzip.compress(data),
-        sha256=digest,
-        filename=filename[-255:],
+        content=gzip.compress(source.content),
+        sha256=source.sha256,
+        filename=source.filename[-255:],
         map_key=game.arena.map_key if game.arena else "",
         duration_ticks=record.duration_ticks,
         has_counters=game.has_counters,
         entity_players={entity: ref.id for entity, ref in refs.items()},
+        **log_fields,
     )
-    join_game(log)
-    return game_round
 
 
 def _teams(game: TdfGame, user: User) -> dict[Side, Team]:
@@ -190,6 +232,7 @@ def _create_round(
     teams: dict[Side, Team],
     refs: dict[str, PlayerRef],
     user: User,
+    recorded_winner: str,
 ) -> GameRound:
     points = {"red": 0, "blue": 0}
     for totals in record.totals.values():
@@ -212,6 +255,7 @@ def _create_round(
         red_team_eliminated=result["red_eliminated"],
         blue_team_eliminated=result["blue_eliminated"],
         eliminated_at=result["eliminated_at"],
+        recorded_winner=recorded_winner,
         is_completed=True,
         is_simulated=False,
         fidelity="full",
@@ -231,8 +275,16 @@ def _create_round(
 
 
 def _create_states(
-    game_round: GameRound, record: RoundRecord, refs: dict[str, PlayerRef]
+    game_round: GameRound,
+    record: RoundRecord,
+    refs: dict[str, PlayerRef],
+    cards: Mapping[str, RoundCard],
 ) -> None:
+    for entity, card in cards.items():
+        # Kept as columns too: the .tdf import has no way to know them.
+        counters = record.totals[entity].counters
+        counters.enemy_nuke_cancels = card.counts.get("opponent_nukes_cancelled", 0)
+        counters.ally_nuke_cancels = card.counts.get("team_nukes_cancelled", 0)
     PlayerRoundState.objects.bulk_create(
         PlayerRoundState(
             game_round=game_round,
@@ -260,7 +312,15 @@ def _create_states(
             ticks_not_targetable=totals.ticks_not_targetable,
             ticks_reset_window=totals.ticks_reset_window,
             specific_tags=totals.specific_tags,
+            recorded_card=_recorded(cards.get(entity)),
             **asdict(totals.counters),
         )
         for entity, totals in record.totals.items()
     )
+
+
+def _recorded(card: RoundCard | None) -> dict[str, Any] | None:
+    """``PlayerRoundState.recorded_card``: the card without its entity id."""
+    if card is None:
+        return None
+    return {key: value for key, value in card._asdict().items() if key != "entity"}

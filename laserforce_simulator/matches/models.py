@@ -6,6 +6,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from teams.models import Team, Player
+from matches.match_file import read_match_file, round_game
 from matches.sim_helpers.role_constants import MAX_LIVES, MAX_SHOTS, ROLE_STATS
 from matches.sim_helpers.time_constants import (
     SURVIVED_SENTINEL,
@@ -282,6 +283,10 @@ class GameRound(models.Model):
         related_name="won_game_rounds",
         on_delete=models.SET_NULL,
     )
+    # IMPORT-13: who won by the match file ("red", "blue" or "draw"), whose own
+    # score includes the 10,000 for a wipe that ``red_points`` leaves out. Blank for
+    # every other round, whose winner is worked out from the points.
+    recorded_winner = models.CharField(max_length=4, blank=True, default="")
     is_completed = models.BooleanField(default=False)
 
     # RV-03: whether this round was produced by the simulator (vs a future
@@ -329,6 +334,9 @@ class GameRound(models.Model):
             return f"{self.team_red.name} vs {self.team_blue.name} - Single Round"
 
     def calculate_winner(self):
+        if self.recorded_winner:
+            sides = {"red": self.team_red, "blue": self.team_blue}
+            return sides.get(self.recorded_winner)
         if self.red_points > self.blue_points:
             return self.team_red
         elif self.blue_points > self.red_points:
@@ -451,6 +459,11 @@ class PlayerRoundState(models.Model):
     final_special = models.IntegerField(default=0)
     final_missiles = models.IntegerField(default=0)
     final_medic_hits = models.IntegerField(default=0)
+
+    #: IMPORT-13: the scorecard the game itself kept, from a match file:
+    #: ``{"is_bot", "bot_difficulty", "counts", "mvp"}`` (``match_file.RoundCard``).
+    #: Null for a simulated round and for one from a ``.tdf``.
+    recorded_card = models.JSONField(null=True, blank=True, default=None)
 
     # Performance stats
     points_scored = models.IntegerField(default=0)
@@ -956,13 +969,25 @@ class ActualGameLog(models.Model):
     map_name = models.CharField(max_length=100, blank=True, default="")
     #: The ``n`` of an ``fps_sm5`` mission line's ``round <n>``; null otherwise.
     round_in_game = models.PositiveSmallIntegerField(null=True, blank=True)
+    #: IMPORT-13: ``content`` is this round's part of an ``fps_sm5`` match file
+    #: (``MatchFile.round_only``) and not a ``.tdf``. ``sha256`` is then the whole
+    #: match's, so every round of it has the same one.
+    is_match_file = models.BooleanField(default=False)
+    #: The mode a match file names; only Space Marines 5 is imported so far.
+    game_mode = models.CharField(max_length=20, default="sm5")
+    #: A debug command was used in the match, so its results do not count.
+    is_test = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return f"Log of Round {self.game_round_id}"
 
     def read_game(self) -> TdfGame:
         """The game parsed again from the kept file, positions included."""
-        return parse_tdf(gzip.decompress(bytes(self.content)))
+        data = gzip.decompress(bytes(self.content))
+        if self.is_match_file:
+            file = read_match_file(data)
+            return round_game(file, file.round_numbers[0])
+        return parse_tdf(data)
 
 
 # ====================================================================

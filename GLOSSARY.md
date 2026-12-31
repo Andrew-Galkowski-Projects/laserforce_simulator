@@ -30,8 +30,16 @@ A **Live round** several people play at once, each in their own slot, from a lob
 _Avoid_: "multiplayer match", "Match" (a Shared game is one Round)
 
 **Actual game log**:
-The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`. It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
+The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`, or as one round of an `fps_sm5` **Match file** (IMPORT-13). It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).
+
+**Match file**:
+The `.json.gz` file `fps_sm5` saves for one whole match, every round of it. It holds the game's own scorecards, **MVP score** parts, special points and which players were bots, so an **Imported round** made from one shows those and not values worked out here.
+_Avoid_: confusing it with a **Match** (importing one makes an **Imported game**).
+
+**Host key**:
+A long-lived key that lets one game server add **Match files** to one **Account**, and nothing else. It works until it is taken back.
+_Avoid_: calling it a password or a token (an access token lasts minutes and is a person's).
 
 **Imported round**:
 A **Round** read from an **Actual game log** (`is_simulated = False`). It is never part of a **Match** but always part of one **Imported game**, its values are the ones the log recorded, and it may have uneven teams, end early, or lack live **Lives** and **Shots** when the log is an old one.

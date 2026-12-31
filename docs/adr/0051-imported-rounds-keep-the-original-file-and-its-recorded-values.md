@@ -23,6 +23,11 @@ over 51 logs. Counting SP from events never left a player short in 972 real acti
 - An imported Round may hold events the Simulator never writes (Base hit, Team hit, Missile miss,
   Penalty). "A launched missile always hits" holds for Simulated rounds only.
 
+**IMPORT-13 (2026-12-30), `fps_sm5` match files.** Each round's log keeps that round's part of the
+file, with its values unchanged but without `poses` and `command_log`: only the game's replay reads
+them, and they are most of the file. The host keeps the whole file. A match file does record SP, MVP
+and the winner, so for those rounds they are the recorded ones and nothing is derived.
+
 ## Consequences
 
 - A parser fix can read old imports again, because nothing in the file was thrown away.

@@ -166,6 +166,30 @@ class Invite(models.Model):
         return self.uses_left > 0 and not self.is_expired
 
 
+class HostKey(models.Model):
+    """IMPORT-13 - a key a game server sends this Account's matches with.
+
+    It opens ``POST /api/match-files/`` and nothing else, and the rounds belong to
+    ``user``. Only the key's digest is stored (``accounts.host_keys`` makes and
+    checks keys). Deleting the row stops the key working. Like LinkedIdentity it
+    has no ``manager`` column: nothing lists one Account's keys to another.
+    """
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="host_keys")
+    #: Which server has it, to tell the keys apart.
+    name = models.CharField(max_length=100)
+    digest = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "name"], name="hostkey_user_name"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} for {self.user}"
+
+
 class LinkedIdentity(models.Model):
     """UX-03 (ADR-0052) - an identity at Discord, Google or Steam that this
     Account has linked. It can sign the Account in, and the Account can unlink

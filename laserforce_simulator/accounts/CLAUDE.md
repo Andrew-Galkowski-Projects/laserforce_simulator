@@ -341,6 +341,15 @@ anonymous register POST therefore needs no token, but a logged-in browser caller
 must send the CSRF token on every unsafe method -- **including register**. `APIClient` does not
 enforce CSRF, so the tests do not cover this. A JWT (`Authorization: Bearer`) caller needs no CSRF token.
 
+## Host keys (IMPORT-13, `accounts/host_keys.py`)
+
+A game server sends matches with `Authorization: HostKey <key>`. `HostKey` (`models.py`) holds `user`
+(CASCADE), `name` (unique per Account) and the key's SHA-256 `digest`; the key itself is shown once, by
+`create_host_key(user, name)` through `manage.py host_key --user <email> --name <server>`. `--revoke`,
+or deleting the row in Admin, stops it. `HostKeyAuthentication` is on `MatchFileAPIView` only, never in
+the settings, so a key opens nothing else; an inactive Account's key is a 401. Tests:
+`matches/tests/test_match_file_import.py`. Migration `0007_hostkey`.
+
 ## JWT token endpoints (ANG-03, `accounts/token_api_views.py`)
 
 `POST /api/token/` (login, `{"email", "password"}`), `/api/token/refresh/` and `/api/token/logout/`.

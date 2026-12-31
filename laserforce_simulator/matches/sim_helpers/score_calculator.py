@@ -32,8 +32,14 @@ def mvp_components(player_state: "PlayerRoundState") -> dict[str, float]:
 
     All attribute access is duck-typed so this works with both
     PlayerRoundState (ORM) and PlayerState (in-memory dataclass).
+
+    A round from a match file keeps the parts the game itself scored
+    (IMPORT-13), and those are used as they are.
     """
     ps = player_state
+    recorded = getattr(ps, "recorded_card", None)
+    if recorded is not None:
+        return dict(recorded["mvp"])
     parts: dict[str, float] = {
         # Accuracy bonus, rounded up to nearest 0.5
         "accuracy": math.ceil(pack_accuracy(ps) * 0.1 * 2) / 2,

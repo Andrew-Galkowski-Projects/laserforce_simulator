@@ -33,6 +33,7 @@ from matches.api_views import (
 )
 from matches.imported_game_api_views import ImportedGameViewSet
 from matches.league_api_views import LeagueViewSet, SeasonViewSet
+from matches.match_file_api_views import MatchFileAPIView
 from matches.shared_game_api_views import (
     SharedGamePassAPIView,
     SharedGameResultsAPIView,
@@ -133,6 +134,8 @@ urlpatterns = router.urls + [
         TokenLogoutAPIView.as_view(),
         name="api_token_logout",
     ),
+    # IMPORT-13 - a game server sends a finished match.
+    path("match-files/", MatchFileAPIView.as_view(), name="api_match_files"),
     path(
         "simulate-batch/",
         SimulateBatchAPIView.as_view(),
