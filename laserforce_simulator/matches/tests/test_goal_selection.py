@@ -395,6 +395,8 @@ class TestMap05RoleAwareGoal:
         ally_high = _make_player(
             "red_heavy", "red", "heavy", lives=18, cell_row=5, cell_col=5
         )
+        for ally in (ally_low, ally_high):
+            say_status(ally, medic, tick=0)
         ctx = _base_ctx(spawn_cells=spawn_cells)
 
         goal = choose_goal_cell(

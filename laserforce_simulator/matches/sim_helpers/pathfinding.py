@@ -7,7 +7,7 @@ from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, board_flip, support_survival, teammates
+from . import base_run, board_flip, knowledge, support_survival, teammates
 from .support_survival import SUPPORT_ROLES
 from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
@@ -453,6 +453,16 @@ def _cell_from_memory(
     return (int(cell[0]), int(cell[1]))
 
 
+def _own_medic_cell(
+    player, all_alive: list, movement_ctx: "MapContext | None"
+) -> tuple[int, int] | None:
+    """Where *player* thinks its living Medic is (MECH-13), or None."""
+    medic = _find_role(all_alive, player.team_color, "medic")
+    if medic is None:
+        return None
+    return knowledge.mate_cell(player, medic, movement_ctx)
+
+
 def _known_enemies_from_memory(
     player,
     enemy_color: str,
@@ -585,7 +595,7 @@ def _goal_from_action(
             else None
         )
         # CAL-03 rule 7: to the freshest call-out first, rule 4 permitting.
-        callout = freshest_callout(player, all_alive, second)
+        callout = freshest_callout(player, all_alive, second, movement_ctx)
         if callout is not None and not exposed(callout):
             return _goal_seeing(
                 player, callout, all_alive, movement_ctx, second, hidden
@@ -695,6 +705,9 @@ def _join_goal(
         player, support_survival.partner_role(player.role), all_alive
     )
     if partner is None or partner.cell_row is None:
+        return None
+    # MECH-13: the partner has to be able to say so.
+    if not knowledge.in_touch(player, partner, movement_ctx):
         return None
     here = (player.cell_row, player.cell_col)
     there = (partner.cell_row, partner.cell_col)
@@ -807,29 +820,18 @@ def choose_goal_cell(
                 and p is not player
                 and p.cell_row is not None
             ]
-            if allies:
-                if player.role == "medic":
-                    target = min(
-                        allies,
-                        key=lambda p: p.final_lives
-                        / max(1, getattr(p, "max_lives", p.starting_lives)),
-                    )
-                else:
-                    target = min(
-                        allies,
-                        key=lambda p: p.final_shots
-                        / max(1, getattr(p, "max_shots", p.starting_shots)),
-                    )
+            known = teammates.needs(player, allies, movement_ctx, second)
+            if known:
                 # MOVE-04: reactive override fires — clear any committed goal.
                 player._committed_goal = None
-                return (target.cell_row, target.cell_col)
+                return min(known, key=lambda need: need[1])[2]
         elif player.final_lives <= max_lives * 0.3:
             # Non-support, lives critical: seek allied medic for safety
-            medic = _find_role(all_alive, player.team_color, "medic")
-            if medic and medic.cell_row is not None:
+            medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+            if medic_cell is not None:
                 # MOVE-04: reactive override fires — clear any committed goal.
                 player._committed_goal = None
-                return (medic.cell_row, medic.cell_col)
+                return medic_cell
         else:
             # MECH-06: if player knows enemy commander location (memory system),
             # set movement goal to enemy commander cell to attempt tag-cancel.
@@ -865,10 +867,10 @@ def choose_goal_cell(
     ):
         # CAL-03 rule 3: a low Ammo walks to its Medic, like the other roles.
         # MECH-26: not a Base runner (a follower walks to its Medic anyway).
-        medic = _find_role(all_alive, player.team_color, "medic")
-        if medic and medic.cell_row is not None:
+        medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+        if medic_cell is not None:
             player._committed_goal = None
-            return (medic.cell_row, medic.cell_col)
+            return medic_cell
 
     if movement_ctx is None or cell_row is None or cell_col is None:
         return default_goal
@@ -926,11 +928,11 @@ def choose_goal_cell(
         if winning_team == player.team_color and second >= score_min_remaining:
             low_lives = player.final_lives <= max_lives * 0.3
             if low_lives:
-                allied_medic = _find_role(all_alive, player.team_color, "medic")
-                if allied_medic is not None and allied_medic.cell_row is not None:
+                medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+                if medic_cell is not None:
                     # MOVE-04: reactive override fires — clear committed goal.
                     player._committed_goal = None
-                    return (allied_medic.cell_row, allied_medic.cell_col)
+                    return medic_cell
 
     # ── 1b2. MECH-09: watch a Downed enemy's cell, to Tag it in the Reset window.
     if time_domain == "ticks":

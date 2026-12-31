@@ -321,7 +321,7 @@ happened, their own **Shots** and **Lives**) so teammates can react without seei
 _Avoid_: calling every shared enemy position a Call-out (that is the general communication share)
 
 **Status call**:
-A **Call-out** about the caller: low on **Lives** or **Shots**, or, for a **Commander**, **Down**. Teammates in range remember it for a short while.
+A **Call-out** about the caller: low on **Lives** or **Shots**, looking for the supports on a **Resupply visit**, or, for a **Commander**, **Down**. Teammates in range remember it for a short while, and a **Medic** or **Ammo** who hears it answers with where they are.
 
 **Rapid Fire**:
 The Scout **Special** that removes the shot-rate cooldown while active.
@@ -519,7 +519,7 @@ A **Player**'s rating from **Round** results, on the career page: 1500 to start,
 _Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo only comes out of its results); reading it as individual play (that is the **MVP score**).
 
 **Player memory**:
-A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS and **Broadcasts**; replaces perfect knowledge for goal selection (but not for resupply resolution).
+A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS, **Call-outs** and **Broadcasts**. On a map every choice about a teammate goes by it, by what the player sees now and by **Status calls**; whether a **Resupply** lands still goes by the true state. A player who sees that a teammate is no longer on the remembered **Cell** forgets that cell.
 
 **Broadcast**:
 A team- or arena-wide event (nuke activation, score update, medic-under-fire) that updates listeners' **Player memory**.

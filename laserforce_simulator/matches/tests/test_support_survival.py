@@ -323,6 +323,8 @@ class TestMedicHoldsPosition:
     ) -> None:
         off("MEDIC_HOLDS_POSITION")
         medic, everyone, ctx = _needy_team("medic")
+        for ally in everyone:
+            say_status(ally, medic)
         ctx.sight_data = {"3,3": frozenset({"2,3"})}
         goal = _goal_from_action(
             medic, everyone, "blue", 0, 0, "resupply_ally", ctx, 100, "ticks"
@@ -1157,6 +1159,7 @@ class TestLeashGoal:
         scout.final_shots = 1
         ammo.reacting_to_nuke = True
         everyone = [ammo, medic, scout]
+        say_status(scout, ammo)
         # Without the leash the Ammo rushes to the Scout, the neediest by Shots.
         ammo.leash_far_since = None
         assert self._goal(ammo, everyone, ctx) == (3, 3)

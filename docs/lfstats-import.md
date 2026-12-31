@@ -1326,6 +1326,32 @@ the team score is 31,368 against about 29,900. Ammos and Medics are still tagged
 enemies, Commanders staying in Attack when low. **Stronger bonuses** (Commander 20, Scout -4, Ammo -25, Medic -30) matched the rates of tags better, but
 Medics lived too long and only 45% of games ended in a wipe.
 
+### Players act on what they saw or heard (MECH-13, 2026-12-31)
+
+A player used to know where every teammate was and how it was doing. On a map it now goes by what it sees, remembers or heard
+(`sim_helpers/knowledge.py`). The same 128 games, one Round each, on top of CAL-14, with the rule off and on:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Games that end in a team wipe | 66% | 66% | 67% |
+| Average win | 8,874 | 8,229 | 7,902 |
+| Team score | 31,324 | 31,408 | 29,895 |
+| Commander eliminated | 38% | 35% | 38% |
+| Heavy eliminated | 39% | 42% | 43% |
+| Scout eliminated | 39% | 40% | 44% |
+| Ammo eliminated | 42% | 43% | 44% |
+| Medic eliminated | 56% | 61% | 65% |
+| Resupply visits a Round, both teams | 39.6 | 40.2 | not in the logs |
+| Time from setting out to seeing a support | 13.8 s | 12.4 s | not in the logs |
+| Visits that never find one | 6% | 5% | not in the logs |
+
+None of the differences is clearly more than luck. Players still find their supports, because one who is looking calls out and the
+support answers.
+
+**Tried:** forgetting an enemy too, once the cell it was last seen on is empty. One who just left a cell is still about, and players
+who forgot it stepped out: team wipes 80% (66% before, 128 games), one more player eliminated a game. Forgetting only teammates
+(64 games) had none of that, so an enemy's last cell stays until it is stale.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

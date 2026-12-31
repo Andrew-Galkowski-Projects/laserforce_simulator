@@ -30,6 +30,8 @@ try:
 except ImportError:  # LIVE-03: the browser plays without it, to load 5 MB less
     np = None  # type: ignore[assignment]
 
+from . import knowledge
+
 if TYPE_CHECKING:
     from .map_context import MapContext
 
@@ -54,17 +56,25 @@ def temperature(player) -> float:
     return T_MIN + T_SPAN * (1 - getattr(player, "positioning", 50) / 100)
 
 
-def _teammate_marks(player, all_alive: list, tick: Optional[float]) -> list[list[Cell]]:
-    """Per teammate, the cells that crowd: their cell and their committed goal
-    while it is live (not expired at ``tick``). A teammate counts once."""
+def _teammate_marks(
+    player, all_alive: list, tick: Optional[float], movement_ctx: MapContext
+) -> list[list[Cell]]:
+    """Per teammate, the cells that crowd: where the player thinks they are, and,
+    while it sees them or they are in touch, their committed goal until it expires at
+    ``tick`` (MECH-13). A teammate counts once."""
     marks = []
     for mate in all_alive:
         if mate is player or mate.team_color != player.team_color:
             continue
         cells = []
-        if mate.cell_row is not None:
-            cells.append((mate.cell_row, mate.cell_col))
-        committed = getattr(mate, "_committed_goal", None)
+        cell = knowledge.mate_cell(player, mate, movement_ctx)
+        if cell is not None:
+            cells.append(cell)
+        committed = (
+            getattr(mate, "_committed_goal", None)
+            if knowledge.in_touch(player, mate, movement_ctx)
+            else None
+        )
         if committed is not None and (tick is None or tick < committed[2]):
             cells.append(committed[0])
         if cells:
@@ -87,7 +97,7 @@ def _score_without_numpy(
         index = movement_ctx.cell_index()
         steps = movement_ctx.walk_row(start)
     radius = movement_ctx.squares(CROWD_RADIUS_FEET)
-    marks = _teammate_marks(player, all_alive, tick)
+    marks = _teammate_marks(player, all_alive, tick, movement_ctx)
     feet = float(movement_ctx.feet_per_square)
     scored = []
     for cell in dict.fromkeys(candidates):
@@ -149,7 +159,7 @@ def score_candidates(
     coords = np.array(cells, dtype=np.int64)
     radius = movement_ctx.squares(CROWD_RADIUS_FEET)
     crowding = np.zeros(len(cells), dtype=np.int64)
-    for marks in _teammate_marks(player, all_alive, tick):
+    for marks in _teammate_marks(player, all_alive, tick, movement_ctx):
         near = np.zeros(len(cells), dtype=bool)
         for mark in marks:
             near |= np.abs(coords - mark).max(axis=1) <= radius

@@ -20,6 +20,7 @@ from . import (
     base_run,
     engagement,
     field_of_view,
+    knowledge,
     locks,
     resupply_visit,
     skill,
@@ -751,7 +752,7 @@ def _support_link(
     """CAL-03 rule 9, once per plan of a Medic or Ammo. No RNG.
 
     Within comms range (half the map diagonal, as ``_broadcast_communication``) the
-    support writes its partner's true cell into its memory. The Ammo stamps
+    support writes its partner's sighting into its memory. The Ammo stamps
     ``link_left_at`` when ``medic_with_ammo`` turns False and clears it once the
     Medic is with it again. CAL-04c: it also stamps ``leash_far_since`` the first
     plan its cell is more than ``LEASH_SQUARES`` (Chebyshev) from its memory's
@@ -763,18 +764,7 @@ def _support_link(
         return
     here, there = (player.cell_row, player.cell_col), (other.cell_row, other.cell_col)
     if math.dist(here, there) <= comms_reach(movement_ctx.get_zone_data()):
-        if not other.is_taggable_at(second):
-            status = "downed"
-        elif not other.is_active_at(second):
-            status = "reset_window"
-        else:
-            status = "active"
-        player.player_memory[other.tag_id_key] = {
-            "cell": there,
-            "timestamp": second,
-            "role": other.role,
-            "status": status,
-        }
+        player.player_memory[other.tag_id_key] = knowledge.sighting(other, second)
     if player.role == "ammo":
         if support_survival.medic_with_ammo(player, other, movement_ctx):
             player.link_left_at = None

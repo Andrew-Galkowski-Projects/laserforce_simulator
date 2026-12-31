@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Players only know what they saw or heard',
+    text:
+      'On a map, simulated players no longer know where every teammate is. A player who needs lives or ' +
+      'shots goes where they last saw the Medic or Ammo player, calls out on the way, and ' +
+      'looks at their own base when nobody answers.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Commanders draw more fire',
     text:
       'On a map, a simulated Commander is now easier to hit, and an Ammo or Medic a little harder, ' +

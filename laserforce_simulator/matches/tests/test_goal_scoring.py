@@ -113,14 +113,14 @@ class TestScore(unittest.TestCase):
 
     def test_a_teammates_committed_goal_crowds_too(self) -> None:
         me = _ps("red_scout_1", "red", (5, 5))
-        mate = _ps("red_scout_2", "red", (0, 39))
+        mate = _ps("red_scout_2", "red", (0, 25))
         mate._committed_goal = ((10, 10), False, 9999)
         ((score, _),) = score_candidates(me, [(10, 10)], _flat, [me, mate], OPEN)
         self.assertAlmostEqual(score, 1.0 - 0.5 * 50 / 100 - 0.5)
 
     def test_expired_commitments_do_not_crowd(self) -> None:
         me = _ps("red_scout_1", "red", (5, 5))
-        mate = _ps("red_scout_2", "red", (0, 39))
+        mate = _ps("red_scout_2", "red", (0, 25))
         mate._committed_goal = ((10, 10), False, 20)
         clear = 1.0 - 0.5 * 50 / 100
 
@@ -552,7 +552,7 @@ def _plain_scores(player, candidates, value_of, all_alive, ctx, tick):
     """The score formula written out cell by cell, as MOVE-06 defined it."""
     distances = ctx.walk_distances((player.cell_row, player.cell_col))
     radius = ctx.squares(goal_scoring.CROWD_RADIUS_FEET)
-    marks = goal_scoring._teammate_marks(player, all_alive, tick)
+    marks = goal_scoring._teammate_marks(player, all_alive, tick, ctx)
     scored = []
     for cell in dict.fromkeys(candidates):
         if cell in distances:

@@ -210,7 +210,8 @@ class PlayerState:
     # Transient, never persisted to DB.
     nuke_resupplyable: bool = False
 
-    # MECH-06: per-player memory — {tag_id: {"cell": (r,c), "timestamp": s, "role": role}}
+    # MECH-06: per-player memory, {tag_id_key: entry}; ``knowledge.sighting`` makes the
+    # entry. A teammate's cell of None was seen empty (MECH-13).
     # Transient; never persisted to DB.
     player_memory: dict = field(default_factory=dict)
 

@@ -20,7 +20,7 @@ import random
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
-from . import support_survival
+from . import knowledge, support_survival
 from .follow_rule import Cell
 from .map_context import comms_reach
 from .modes import _resupply_share
@@ -98,7 +98,8 @@ def call_status(player: Any, all_alive: list, movement_ctx: Any, tick: int) -> b
             return False
     down = not player.is_active_at(tick)
     low = lives_share(player) <= LOW_SHARE or shots_share(player) <= LOW_SHOTS_SHARE
-    if not low and not (down and player.role == "commander"):
+    lost = _looks_for_supports(player, all_alive, movement_ctx)
+    if not low and not lost and not (down and player.role == "commander"):
         return False
     if random.random() * 100 >= support_survival.callout_chance(player):
         return False
@@ -115,7 +116,24 @@ def call_status(player: Any, all_alive: list, movement_ctx: Any, tick: int) -> b
         dr, dc = mate.cell_row - player.cell_row, mate.cell_col - player.cell_col
         if dr * dr + dc * dc <= reach * reach:
             mate.status_calls[player.tag_id_key] = call
+            # MECH-13: a support who hears it says where it is.
+            if knowledge.KNOWN_ONLY and mate.role in support_survival.SUPPORT_ROLES:
+                player.player_memory[mate.tag_id_key] = knowledge.sighting(mate, tick)
     return True
+
+
+def _looks_for_supports(player: Any, all_alive: list, movement_ctx: Any) -> bool:
+    """MECH-13: whether *player* is on a Resupply visit with a living support out of
+    its sight, and asks where they are."""
+    if not knowledge.KNOWN_ONLY or player.visit is None:
+        return False
+    return any(
+        mate.role in support_survival.SUPPORT_ROLES
+        and mate.team_color == player.team_color
+        and mate.final_lives > 0
+        and not knowledge.sees(player, mate, movement_ctx)
+        for mate in all_alive
+    )
 
 
 def heard(player: Any, mate: Any, tick: float) -> Optional[StatusCall]:
@@ -211,17 +229,20 @@ def needs(
     support: Any, mates: list, movement_ctx: Any, tick: float
 ) -> list[tuple[Any, float, Cell]]:
     """``(mate, share, cell)`` for the *mates* a support could walk to: how full each
-    is of what *support* gives, and where. An Ammo goes by what it sees now, then by
+    is of what *support* gives, and where. It goes by what it sees now, then by
     what the mate said, and leaves out whoever it knows nothing about. No RNG."""
+    said = {"medic": lambda call: call.lives, "ammo": lambda call: call.shots}
     known = []
     for mate in mates:
         share, cell = _resupply_share(mate, support.role), _cell(mate)
-        if LOOK_AFTER and support.role == "ammo":
-            if not movement_ctx.can_see(_cell(support), cell):
+        if LOOK_AFTER and (support.role == "ammo" or knowledge.KNOWN_ONLY):
+            if movement_ctx is not None and not movement_ctx.can_see(
+                _cell(support), cell
+            ):
                 call = heard(support, mate, tick)
                 if call is None:
                     continue
-                share, cell = call.shots, call.cell
+                share, cell = said[support.role](call), call.cell
         known.append((mate, share, cell))
     return known
 

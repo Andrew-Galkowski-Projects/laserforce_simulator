@@ -23,6 +23,7 @@ import math as _math
 import random
 
 from ..sim_helpers import engagement, support_survival
+from ..sim_helpers.knowledge import sighting
 from ..sim_helpers.map_context import comms_reach
 from ..sim_helpers.time_constants import (
     MEDIC_UNDER_FIRE_WINDOW_TICKS,
@@ -77,26 +78,14 @@ def _update_player_memory(observer, seen_players: list, second: float) -> bool:
     for seen in seen_players:
         if seen.cell_row is not None:
             tag_id = _str_tag_id(seen)
-            new_cell = (seen.cell_row, seen.cell_col)
-            if not seen.is_taggable_at(second):
-                status = "downed"
-            elif not seen.is_active_at(second):
-                status = "reset_window"
-            else:
-                status = "active"
+            entry = sighting(seen, second)
             existing = observer_memory.get(tag_id)
             if (
                 existing is None
-                or existing.get("cell") != new_cell
-                or existing.get("status") != status
+                or existing.get("cell") != entry["cell"]
+                or existing.get("status") != entry["status"]
             ):
                 changed = True
-            entry: dict = {
-                "cell": new_cell,
-                "timestamp": second,
-                "role": seen.role,
-                "status": status,
-            }
             observed_lives = _observe_lives(observer, seen)
             if observed_lives is not None:
                 entry["lives"] = observed_lives
@@ -268,6 +257,7 @@ def _check_medic_under_fire(
                 "cell": (medic.cell_row, medic.cell_col),
                 "timestamp": second,
                 "role": "medic",
+                "zone": medic.current_zone,
             }
 
 

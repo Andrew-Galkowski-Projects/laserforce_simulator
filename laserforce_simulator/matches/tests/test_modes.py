@@ -1312,6 +1312,8 @@ class TestDefenseResupplyGoal:
         medic = _placed("medic")
         full = _placed("scout", (3, 3), max_lives=20, final_lives=20)
         needy = _placed("heavy", (7, 7), max_lives=20, final_lives=10)
+        for ally in (full, needy):
+            say_status(ally, medic)
         goal = pathfinding._goal_from_action(
             medic,
             [medic, full, needy],
@@ -1337,6 +1339,7 @@ class TestDefenseResupplyGoal:
     def test_at_the_share_it_interrupts_a_held_goal(self) -> None:
         medic = _placed("medic", _committed_goal=((1, 1), False, HELD_GOAL_EXPIRY))
         ally = _placed("scout", (7, 7), max_lives=20, final_lives=15)
+        say_status(ally, medic)
         ctx = _grid_map(high_los=[(1, 1)])
         assert _choose(medic, [medic, ally], ctx, action="resupply_ally") == (7, 7)
         assert medic._committed_goal == ((7, 7), True, 100 + 4)
@@ -1750,13 +1753,13 @@ class TestDefenseGoal:
         # With no teamwork the cells are worth the same, and the near one is a
         # longer walk. Teamwork is what brings the Ammo in.
         def goal_at(teamwork: int) -> tuple[int, int] | None:
-            ammo = _placed("ammo", (5, 11), teamwork=teamwork)
+            ammo = _placed("ammo", (5, 7), teamwork=teamwork)
             _remember(ammo, "red_heavy", (5, 0), 100, "heavy")
-            ctx = _grid_map(sight={"5,0": {"5,2", "5,8"}}, counts={"5,2": 1, "5,8": 1})
+            ctx = _grid_map(sight={"5,0": {"5,4", "5,8"}}, counts={"5,4": 1, "5,8": 1})
             return mode_goal(ammo, [ammo, _placed("heavy", (9, 9))], "blue", ctx, 100)
 
         assert goal_at(0) == (5, 8)
-        assert goal_at(100) == (5, 2)
+        assert goal_at(100) == (5, 4)
 
     def test_a_drawn_goal_is_held_until_reached(self) -> None:
         medic, everyone, ctx = _defense_scene()

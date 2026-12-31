@@ -11285,6 +11285,23 @@ to encode:
 These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
 broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
 
+### MECH-13 · [DONE] Per-player information table (imperfect information)
+
+**[DONE] Shipped (2026-12-31).** On a map, players decide about teammates by what they see, remember
+or heard, never by where the teammate really is (sim_helpers/knowledge.py): the Resupply visit, the
+walks to the own Medic, whom a support walks to, the crowding of goals, Join, the visitor hold and
+the zone checks in the Action weights. A teammate's remembered cell seen empty is forgotten. A player looking
+for its supports calls out, and a support who hears it answers. Still known to all: who is
+Eliminated, and the last two enemies' sightings in a Hunt. Figures in docs/lfstats-import.md.
+
+Players currently act on **perfect information**, which is incorrect — each player should decide using
+only what they personally know. Add (or fully wire) a **per-player information table** that informs
+decision-making, so choices are made against believed/last-known state rather than ground truth.
+
+**Status:** a per-player view already exists via the MECH-06 `player_memory` dict (transient, staleness
+thresholds per role). Unclear how much of decision-making actually consults it today — audit current
+usage in goal/target selection, then route remaining perfect-information reads through the table.
+
 ---
 
 ---

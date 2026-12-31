@@ -371,7 +371,7 @@ Mechanics items can run in parallel with Phase 8, because they don't touch the f
 items that add pages (RES-05) should wait for ANG-06, so they are built once, in
 Angular.
 
-- **Phase 3 — Simulation Mechanics:** MECH-11..MECH-13, SIM-13, SIM-14,
+- **Phase 3 — Simulation Mechanics:** MECH-11, MECH-12, SIM-13, SIM-14,
   CAL-01.
 - **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
@@ -609,15 +609,7 @@ falloff should follow a **triangle-type formula** (sight removed grows with dist
 **Status:** this is a formula rework of the MAP-09 shoot-over / `SightLineConfig` computation, not a
 new subsystem. Lands in `compute_sight_lines` / `_has_los` (the `can_shoot_over_wall` path).
 
-### MECH-13 · Per-player information table (imperfect information)
-
-Players currently act on **perfect information**, which is incorrect — each player should decide using
-only what they personally know. Add (or fully wire) a **per-player information table** that informs
-decision-making, so choices are made against believed/last-known state rather than ground truth.
-
-**Status:** a per-player view already exists via the MECH-06 `player_memory` dict (transient, staleness
-thresholds per role). Unclear how much of decision-making actually consults it today — audit current
-usage in goal/target selection, then route remaining perfect-information reads through the table.
+MECH-13 (Per-player information table) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-14 (Memory/comms-driven adaptive role behaviour) is **[DONE]**; see `PLAN-completed.md`.
 

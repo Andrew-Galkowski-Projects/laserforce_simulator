@@ -329,7 +329,7 @@ def hold_allows(
     support teammate, a teammate on a visit or at ``CALLOUT_LIVES`` or fewer, one
     the other living support sees while Active, and anyone under the Ammo's
     singles case (``_ammo_singles_case``). No RNG."""
-    from . import teammates  # noqa: PLC0415 (teammates -> here)
+    from . import knowledge, teammates  # noqa: PLC0415 (teammates -> here)
     from .resupply_queue import _is_in_los  # noqa: PLC0415 (resupply_queue -> here)
 
     if teammate.role in SUPPORT_ROLES or teammate.visit is not None:
@@ -348,6 +348,7 @@ def hold_allows(
     return (
         other is not None
         and other is not teammate
+        and knowledge.in_touch(support, other, movement_ctx)  # MECH-13
         and other.is_active_at(second)
         and _is_in_los(teammate, other, movement_ctx)
     )

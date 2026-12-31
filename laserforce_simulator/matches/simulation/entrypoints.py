@@ -47,7 +47,7 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import field_of_view, locks, nuke_arming, pace, teammates
+from ..sim_helpers import field_of_view, knowledge, locks, nuke_arming, pace, teammates
 from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
 from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
@@ -1416,14 +1416,15 @@ class BatchSimulator:
                 actor_key = f"{actor.cell_row},{actor.cell_col}"
                 visible_cells = sight_data.get(actor_key, frozenset())
                 # Build list of players visible to this actor
-                seen = [
+                in_sight = [
                     p
                     for p in all_alive
                     if p is not actor
                     and p.cell_row is not None
                     and f"{p.cell_row},{p.cell_col}" in visible_cells
                 ]
-                seen = field_of_view.spot(actor, seen, movement_ctx)  # MECH-27
+                seen = field_of_view.spot(actor, in_sight, movement_ctx)  # MECH-27
+                knowledge.forget_empty(actor, in_sight, visible_cells)  # MECH-13
                 if seen and _update_player_memory(actor, seen, second):
                     _broadcast_communication(actor, all_alive, movement_ctx, second)
             for actor in all_alive:

@@ -2308,6 +2308,49 @@ class TestMech28LocksDeterminism:
 
 
 @pytest.mark.django_db
+class TestMech13KnowledgeDeterminism:
+    """What a player saw and heard follows from the player order, so a map round in
+    which players forget empty cells plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import knowledge
+
+        team_red, _ = make_team_with_slots("M13ParR")
+        team_blue, _ = make_team_with_slots("M13ParB")
+        arena_map = _move01_make_map("M13ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        forgotten: list = []
+        real_forget = knowledge.forget_empty
+
+        def spy_forget(player, *args):
+            real_forget(player, *args)
+            forgotten.extend(
+                e for e in player.player_memory.values() if e["cell"] is None
+            )
+
+        # The spy reaches only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(knowledge, "forget_empty", spy_forget)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=613)
+        monkeypatch.undo()
+        assert forgotten, "nobody forgot a cell"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=613,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestMech14TeammatesDeterminism:
     """The Status call rolls and the Cover draws run in a fixed player order, so a map
     round with calls plays the same serial and parallel."""

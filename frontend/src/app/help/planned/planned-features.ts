@@ -109,11 +109,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         title: 'Crouching and high ground',
         text: 'Duck behind half walls at a cost in stamina, and fairer sight lines from raised areas.',
       },
-      {
-        plan: 'MECH-13',
-        title: 'Acting on what players know',
-        text: 'Players decide only from what they saw or were told.',
-      },
     ],
   },
   {

@@ -45,6 +45,7 @@ from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
 from matches.simulation import BatchSimulator
 from matches.tests.test_downed_option import _map, _ps, _remember
+from matches.tests.test_teammates import say_status
 
 Cell = tuple[int, int]
 T = 200
@@ -1071,6 +1072,7 @@ class TestGoalOrder:
         medic = team[1]
         medic.reacting_to_nuke = True
         team[3].final_lives = 1  # the neediest ally: the Heavy on (4, 59)
+        say_status(team[3], medic, tick=T)
         _running(medic, team[0])
         assert _goal(medic, team, _bases()) == (4, 59)
 
@@ -1790,7 +1792,7 @@ class TestReturnDraw:
 
 #: Syracuse seeds that have, with ``often``, a pair run whose draw lands (MECH-26b) and a
 #: streak run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them.
-PAIR_SEED = 4
+PAIR_SEED = 6
 STREAK_SEED = 2
 
 
