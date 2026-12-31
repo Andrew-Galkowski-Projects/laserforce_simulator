@@ -371,7 +371,7 @@ Mechanics items can run in parallel with Phase 8, because they don't touch the f
 items that add pages (RES-05) should wait for ANG-06, so they are built once, in
 Angular.
 
-- **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
+- **Phase 3 — Simulation Mechanics:** MECH-11..MECH-13, SIM-13, SIM-14,
   CAL-01.
 - **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
@@ -619,22 +619,7 @@ decision-making, so choices are made against believed/last-known state rather th
 thresholds per role). Unclear how much of decision-making actually consults it today — audit current
 usage in goal/target selection, then route remaining perfect-information reads through the table.
 
-### MECH-14 · Memory/comms-driven adaptive role behaviour
-
-Now that memory (MECH-06) and communication are implemented, players should **change what they do**
-based on new information they receive, rather than following static role scripts. Concrete behaviours
-to encode:
-
-- **Ammo** can resupply the Heavy for free when the Commander is down.
-- **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
-  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
-  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
-  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
-- **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
-  changes how the others play (cover a low-lives ally, send the ammo).
-
-These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
-broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
+MECH-14 (Memory/comms-driven adaptive role behaviour) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-15 (Persisted start-of-game (tick-0) state event) is **[DONE]**; see `PLAN-completed.md`.
 

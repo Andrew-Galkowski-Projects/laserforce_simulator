@@ -47,7 +47,7 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import field_of_view, locks, nuke_arming, pace
+from ..sim_helpers import field_of_view, locks, nuke_arming, pace, teammates
 from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
 from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
@@ -1426,6 +1426,8 @@ class BatchSimulator:
                 seen = field_of_view.spot(actor, seen, movement_ctx)  # MECH-27
                 if seen and _update_player_memory(actor, seen, second):
                     _broadcast_communication(actor, all_alive, movement_ctx, second)
+            for actor in all_alive:
+                teammates.call_status(actor, all_alive, movement_ctx, second)
 
         # MECH-06: score broadcast every 180 s
         _apply_score_broadcast(all_alive, second)

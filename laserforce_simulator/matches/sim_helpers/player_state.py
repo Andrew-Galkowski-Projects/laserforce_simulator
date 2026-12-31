@@ -20,6 +20,7 @@ from matches.sim_helpers.time_constants import (
 if TYPE_CHECKING:
     from matches.sim_helpers.base_run import BaseRun
     from matches.sim_helpers.board_flip import Flip
+    from matches.sim_helpers.teammates import Cover, StatusCall
 
 
 @dataclass
@@ -257,6 +258,11 @@ class PlayerState:
     # CAL-03 rule 7 (supports): call-outs from teammates at 1-3 lives, freshest
     # first (``support_survival.Callout``).
     support_callouts: list[Callout] = field(default_factory=list)
+    # MECH-14 (transient), managed by ``teammates``: the last Status call heard from
+    # each teammate, the tick of this player's own last call, and the Cover it chose.
+    status_calls: dict[str, "StatusCall"] = field(default_factory=dict)
+    status_called: Optional[int] = None
+    cover: Optional["Cover"] = None
     downs_taken: int = 0
     downs_in_resupply_cooldown: int = 0
     # MECH-25: the Board flip, managed by ``board_flip``: the ticks of the

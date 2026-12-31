@@ -41,6 +41,7 @@ from matches.sim_helpers.time_constants import (
     _stale_table,
 )
 from matches.simulation import BatchSimulator, entrypoints
+from matches.tests.test_teammates import say_status
 
 
 def _player(role: str, team: str = "red", **fields: object) -> PlayerState:
@@ -1257,7 +1258,7 @@ class TestSupportsThroughChooseGoalCell:
 
 class TestDefenseResupplyGoal:
     """Decision 24: in Defense, ``resupply_ally`` sets a goal only at or below 75% of
-    the resource the support restores. The ally read stays true state.
+    the resource the support restores. The Ammo knows what the ally said (MECH-14).
 
     Measured with the support-survival switches off: since 2026-11-06 the Medic holds
     its position and gets no resupply walk at all (``test_support_survival``)."""
@@ -1267,6 +1268,7 @@ class TestDefenseResupplyGoal:
     def _goal(
         self, support: PlayerState, ally: PlayerState, ctx: MapContext | None = None
     ) -> tuple[int, int] | None:
+        say_status(ally, support)
         return pathfinding._goal_from_action(
             support,
             [support, ally],

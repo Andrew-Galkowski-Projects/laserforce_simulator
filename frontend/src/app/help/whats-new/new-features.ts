@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Teammates look after each other',
+    text:
+      'On a map, simulated players now tell their team when they run low on lives or shots. A Heavy ' +
+      'or Scout nearby comes to cover them, everyone shoots first at whoever threatens them, and the ' +
+      'Ammo player looks after the Heavy while the Commander is down.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Missiles used like real players do',
     text:
       'On a map, simulated Commanders and Heavies now lock on mostly to players who are just getting ' +

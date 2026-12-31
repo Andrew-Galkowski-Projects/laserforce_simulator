@@ -8,7 +8,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import engagement, skill, support_survival
+from . import engagement, skill, support_survival, teammates
 from .follow_rule import may_tag
 from .time_constants import TICK_SECONDS
 
@@ -103,16 +103,27 @@ def choose_tag_target(player, all_alive, second, movement_ctx=None, *, los_filte
             )
             for t in targets
         ]
-        if movement_ctx is not None:
-            w = engagement.focus_weights(player, targets, w, second)
-        return random.choices(targets, w)[0]
+        return random.choices(
+            targets, _teamwork(player, all_alive, targets, w, movement_ctx, second)
+        )[0]
     w = [
         role_weights.get(t.role, 1) + (10 if t.is_active_at(second) else 1)
         for t in targets
     ]
-    if movement_ctx is not None:
-        w = engagement.focus_weights(player, targets, w, second)
-    return random.choices(targets, w)[0]
+    return random.choices(
+        targets, _teamwork(player, all_alive, targets, w, movement_ctx, second)
+    )[0]
+
+
+def _teamwork(
+    player: Any, all_alive: list, targets: list, w: list, movement_ctx: Any, tick: float
+) -> list:
+    """MECH-14: *w* on a map, raised for the enemies a teammate is taking down (Focus
+    fire) and for those who threaten a teammate low on lives (Cover)."""
+    if movement_ctx is None:
+        return w
+    w = engagement.focus_weights(player, targets, w, tick)
+    return teammates.cover_weights(player, all_alive, targets, w, movement_ctx, tick)
 
 
 def _priority_targets(targets: list, second: float) -> list:

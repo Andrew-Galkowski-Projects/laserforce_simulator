@@ -11256,6 +11256,29 @@ it resets on a Down or loss of sight, which stats scale it, the real measure to 
 against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
 idle trade (P2) and MECH-18's re-engage rule.
 
+### MECH-14 · [DONE] Memory/comms-driven adaptive role behaviour
+
+**[DONE] Shipped (2026-12-31).** On a map a player low on lives or shots says so, and so does a
+Commander who is Down (sim_helpers/teammates.py). A Heavy or Scout nearby covers the low player,
+teammates shoot first at whoever threatens them, and the Ammo walks to whom it sees or heard is
+short. While its Commander is Down, the Ammo Resupplies the Heavy without waiting for the Medic.
+Down call-outs and Focus fire shipped 2026-12-30. Figures in docs/lfstats-import.md.
+
+Now that memory (MECH-06) and communication are implemented, players should **change what they do**
+based on new information they receive, rather than following static role scripts. Concrete behaviours
+to encode:
+
+- **Ammo** can resupply the Heavy for free when the Commander is down.
+- **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
+  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
+  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
+  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
+- **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
+  changes how the others play (cover a low-lives ally, send the ammo).
+
+These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
+broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
+
 ---
 
 ---

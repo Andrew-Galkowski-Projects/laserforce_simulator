@@ -270,7 +270,7 @@ def hide_allowed(
     time_domain: str,
 ) -> bool:
     """Whether an Active Medic or Ammo may hide: ``not needed and (threatened or
-    settled)`` (spec #550). Ally reads stay true-state until MECH-14. No RNG.
+    settled)`` (spec #550). Ally reads stay true-state until MECH-13. No RNG.
 
     Support-survival switches 3 (Medic) and 4 (Ammo): always, whatever the allies
     need; a low ally comes to the support instead."""

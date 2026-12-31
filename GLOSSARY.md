@@ -279,6 +279,10 @@ Noticing an enemy in **Line of sight**: at once inside the **Field of view** or 
 **Focus fire**:
 Preferring a target that a teammate has just hit and that is not **Down** yet.
 
+**Cover**:
+What a **Heavy** or **Scout** nearby does for a teammate who said they are low on **Lives**: go to where they can see the teammate and stay there. Everyone who heard it shoots first at the enemies who have that teammate in sight.
+_Avoid_: reading it as hiding behind a wall
+
 **Re-sighting**:
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
 _Avoid_: calling its Shot a **Reaction shot** (no enemy Shot is needed) or an **Overwatch shot** (the player is not **Hold**ing)
@@ -315,6 +319,9 @@ _Avoid_: reading a nuke activation with no detonation as proof of cancellation b
 A player telling teammates about something they saw (a **Nuke** starting, a **Down** and where it
 happened, their own **Shots** and **Lives**) so teammates can react without seeing it themselves.
 _Avoid_: calling every shared enemy position a Call-out (that is the general communication share)
+
+**Status call**:
+A **Call-out** about the caller: low on **Lives** or **Shots**, or, for a **Commander**, **Down**. Teammates in range remember it for a short while.
 
 **Rapid Fire**:
 The Scout **Special** that removes the shot-rate cooldown while active.

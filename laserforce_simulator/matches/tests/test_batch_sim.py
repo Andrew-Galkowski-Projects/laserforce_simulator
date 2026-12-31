@@ -2308,6 +2308,49 @@ class TestMech28LocksDeterminism:
 
 
 @pytest.mark.django_db
+class TestMech14TeammatesDeterminism:
+    """The Status call rolls and the Cover draws run in a fixed player order, so a map
+    round with calls plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import teammates
+
+        team_red, _ = make_team_with_slots("M14ParR")
+        team_blue, _ = make_team_with_slots("M14ParB")
+        arena_map = _move01_make_map("M14ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        calls: list = []
+        real_call = teammates.call_status
+
+        def spy_call(*args):
+            found = real_call(*args)
+            if found:
+                calls.append(args)
+            return found
+
+        # The spy reaches only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(teammates, "call_status", spy_call)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=614)
+        monkeypatch.undo()
+        assert calls, "nobody called"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=614,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestCal10HuntDeterminism:
     """The Hunt's sweep draws in the shuffled player order, so a map round with it
     plays the same serial and parallel."""

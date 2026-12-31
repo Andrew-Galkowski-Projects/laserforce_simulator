@@ -7,7 +7,7 @@ from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, board_flip, support_survival
+from . import base_run, board_flip, support_survival, teammates
 from .support_survival import SUPPORT_ROLES
 from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
@@ -18,7 +18,6 @@ from .retag import retag_goal
 from .modes import (
     DEFENSE_RESUPPLY_SHARE,
     Mode,
-    _resupply_share,
     attack_tag_goal,
     base_goal,
     mode_goal,
@@ -595,10 +594,10 @@ def _goal_from_action(
         # comes to it (on a Resupply visit, CAL-03 rule 6).
         if player.role == "medic" and support_survival.MEDIC_HOLDS_POSITION:
             return None
-        allies = [
-            p
-            for p in allies
-            if not exposed((p.cell_row, p.cell_col))
+        errands = [
+            (share, cell)
+            for p, share, cell in teammates.needs(player, allies, movement_ctx, second)
+            if not exposed(cell)
             and (
                 player.role != "ammo"
                 or support_survival.hold_allows(
@@ -606,24 +605,13 @@ def _goal_from_action(
                 )
             )
         ]
-        if allies:
-            shares = {id(p): _resupply_share(p, player.role) for p in allies}
-            target = min(allies, key=lambda p: shares[id(p)])
+        if errands:
+            share, target = min(errands, key=lambda errand: errand[0])
             # MECH-07: in Defense a support walks only to an ally who needs it, and
             # otherwise takes its place around the Heavy (mode_goal).
-            if (
-                player.mode is Mode.DEFENSE
-                and shares[id(target)] > DEFENSE_RESUPPLY_SHARE
-            ):
+            if player.mode is Mode.DEFENSE and share > DEFENSE_RESUPPLY_SHARE:
                 return None
-            return _goal_seeing(
-                player,
-                (target.cell_row, target.cell_col),
-                all_alive,
-                movement_ctx,
-                second,
-                hidden,
-            )
+            return _goal_seeing(player, target, all_alive, movement_ctx, second, hidden)
 
     # MECH-23: no "hide" branch. Its adjacent lowest-LOS goal was never walked
     # (a hider was Stationary); the hide goal is ``hiding.hide_cell`` now.
@@ -765,6 +753,8 @@ def choose_goal_cell(
     1c. A player on a ``base_trip`` with 3+ Shots: ``modes.base_goal``, held until
        reached. It does not stop the Commander shooting.
     1d. ``hunt.hunt_goal`` (CAL-10): the last two enemies are hunted.
+    1e. ``teammates.cover_goal`` (MECH-14): a Heavy or Scout covers a teammate nearby
+       who said it is low on lives.
     2. Action-driven movement: based on the action chosen last tick (intended_action):
        - tag_player / missile_player: a drawn cell that sees, in Attack, the nearest
          remembered enemy Medic or Ammo, then the nearest remembered enemy. With none
@@ -983,6 +973,11 @@ def choose_goal_cell(
         if prey is not None:
             player._committed_goal = None
             return prey
+        # ── 1e. MECH-14: Cover a teammate who said it is low on lives.
+        cover = teammates.cover_goal(player, all_alive, movement_ctx, int(second))
+        if cover is not None:
+            player._committed_goal = None
+            return cover
         committed = player._committed_goal
         if (
             committed is not None

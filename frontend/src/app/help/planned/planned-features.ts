@@ -110,9 +110,9 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'Duck behind half walls at a cost in stamina, and fairer sight lines from raised areas.',
       },
       {
-        plan: 'MECH-13, MECH-14',
+        plan: 'MECH-13',
         title: 'Acting on what players know',
-        text: 'Players decide only from what they saw or were told. The Ammo player looks after the Heavy when the Commander is down, and teammates cover whoever is low on lives.',
+        text: 'Players decide only from what they saw or were told.',
       },
     ],
   },

@@ -11,6 +11,7 @@ import pytest
 from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.support_survival import Visit
 from matches.sim_helpers.map_loader import load_map_context, resolve_map_data
+from matches.tests.test_teammates import say_status
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -417,6 +418,8 @@ class TestMap05RoleAwareGoal:
         ally_ok_shots = _make_player(
             "red_commander", "red", "commander", shots=50, cell_row=7, cell_col=7
         )
+        for ally in (ally_low_shots, ally_ok_shots):
+            say_status(ally, ammo, tick=0)
         ctx = _base_ctx(spawn_cells=spawn_cells)
 
         goal = choose_goal_cell(

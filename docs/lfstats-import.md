@@ -1273,6 +1273,31 @@ seven minutes, and the last player still outlives a real one (56 seconds against
 **Tried, no clear effect on wipes** (48 games each): aiming at the Commander more and the Ammo less; Commanders staying in Attack when low (they are in
 Control almost all Round, since they start at half their Lives and Shots); the rule above for unasked heals only.
 
+### Teammates look after each other (MECH-14, 2026-12-31)
+
+Nobody knew a teammate was in trouble, except the Ammo, who knew everyone's Shots wherever they were. On a map a player now says it
+when it runs low (`sim_helpers/teammates.py`); Heavies and Scouts cover it, and the Ammo goes by what it sees and hears. The same 128
+games, one Round each, on top of CAL-13 and MECH-28. "Covered": a healthy Commander, Heavy or Scout within 40 ft and in sight, of the
+time a player has a third of its Lives or fewer. "Short of Shots": a third of the cap or fewer.
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Medic low on Lives: covered | 12% | 28% | not in the logs |
+| Heavy low on Lives: covered | 10% | 14% | not in the logs |
+| Commander low on Lives: covered | 7% | 11% | not in the logs |
+| Heavy: time short of Shots | 12% | 8% | not in the logs |
+| Commander: time short of Shots | 31% | 33% | not in the logs |
+| Games that end in a team wipe | 65% | 66% | 67% |
+| Average win | 8,357 | 8,572 | 7,902 |
+| Team score | 30,810 | 30,658 | 29,895 |
+| Medic eliminated | 66% | 63% | 65% |
+
+Tags, times tagged and eliminations moved by less than chance for every Role.
+
+**Tried** (64 games each). Calling for Shots only at a third of the cap left the Commander short of Shots 37% of the time, against 32%
+in the same games before the change; at half it is back to 31% (59 games). Without the free Resupplies the Heavy was short of Shots
+as often as before.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.
