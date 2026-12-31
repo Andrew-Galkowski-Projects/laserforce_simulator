@@ -13,7 +13,8 @@ matplotlib>=3.8
 certifi==2025.4.26
 boto3>=1.34
 # An older Celery caps redis-py below what the newest kombu needs, and pip then picks a
-# pair whose worker cannot start. kombu also pins packaging, so neither may be held back.
+# pair whose worker cannot start. kombu also needs a new packaging, and on Windows a new
+# tzdata, so none of them may be held back.
 celery[redis]>=5.7
 dj-database-url>=2.0.0
 Django==5.2.6
@@ -30,5 +31,5 @@ packaging>=26.3
 python-decouple>=3.8
 sqlparse==0.5.3
 typing_extensions==4.13.2
-tzdata==2025.2
+tzdata>=2026.2
 urllib3==2.4.0
