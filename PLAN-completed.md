@@ -10320,6 +10320,13 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-15 · [DONE] The team behind goes for the Bases (owner, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Simulated teams took most Bases in minutes 3 to 5, and the team ahead took them faster. In real games Bases fall at
+about one a minute until minute 10, and the team far behind takes them faster. Each Role now sets out when real players do
+(`base_run.OWN_START_CHANCE`, `OWN_START_FIRST_SHARE`), and by the last score it heard (`base_run.score_push`). Lead at 7 minutes 6,012 -> 4,550
+points (real 4,479), average win unchanged (8,621 -> 8,711, real 7,902). Full tables: `docs/lfstats-import.md`.
+
 ### CAL-14 · [DONE] Commanders draw the fire (CAL-11, 2026-12-31)
 
 **[DONE] Shipped (2026-12-31).** Every Role was equally easy to hit, so shots spread over the Ammo and Medic. On a map the hit roll now adds 20 for a

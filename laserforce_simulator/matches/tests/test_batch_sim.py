@@ -3008,3 +3008,45 @@ class TestSm502DownedPackIsDark:
 
         movement_ctx, _ = load_map_context(_move01_make_map("Sm502Map"))
         self._assert_dark(self._run_round(monkeypatch, 7, movement_ctx))
+
+
+@pytest.mark.django_db
+class TestCal15BasePushDeterminism:
+    """CAL-15: how much a team goes for the Bases reads only the last score broadcast, so
+    a map round plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import base_run
+
+        team_red, _ = make_team_with_slots("C15ParR")
+        team_blue, _ = make_team_with_slots("C15ParB")
+        arena_map = _move01_make_map("C15ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        pushes: set = set()
+        real_push = base_run.score_push
+
+        def spy_push(player):
+            found = real_push(player)
+            pushes.add((found > 1) - (found < 1))
+            return found
+
+        # The spy reaches only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(base_run, "score_push", spy_push)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=15)
+        monkeypatch.undo()
+        assert pushes >= {1, -1}, "no team was behind"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=15,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key

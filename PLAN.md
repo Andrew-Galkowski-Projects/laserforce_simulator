@@ -224,6 +224,13 @@ CAL-10 (A lone Commander survives too long) is **[DONE]**; see `PLAN-completed.m
 **Parts 1 and 2 shipped (2026-12-31)** with CAL-12 and CAL-14: after the second minute a Commander is tagged as often as a real one. **Left:** in the
 first minute it is tagged 3.7 times against a real 5.6. **Open for the grill:** where real teams first meet. Tables: `docs/lfstats-import.md`.
 
+### CAL-16 · The losing team lasts too long (CAL-15, 2026-12-31)
+
+A simulated losing team loses its first player at 7.1 minutes against a real 6.0, and is out at 11.9 against 10.5, so the leader has longer to score. The average win is
+8,711 against a real 7,902 (512 games). **Open for the grill:** who should go out first, and why. Tables: `docs/lfstats-import.md`.
+
+CAL-15 (The team behind goes for the Bases) is **[DONE]**; see `PLAN-completed.md`.
+
 CAL-14 (Commanders draw the fire) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-13 (A losing team runs out together) is **[DONE]**; see `PLAN-completed.md`.

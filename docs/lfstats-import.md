@@ -1406,6 +1406,47 @@ quarter are at 53 or more. The same 256 games, one Round each, on top of SM5-03:
 No row is clearly more than luck. The average win rises by 407 points (standard error 289), which is the way this rule should push it:
 the losing team gets weaker. If wins need to come down, `HIT_COST` is the first number to lower.
 
+### The team behind goes for the Bases (CAL-15, 2026-12-31)
+
+With MECH-13, SM5-03 and SM5-05 in, the average win was reported at 9,056 and wipes at 73%. A fresh 256 games gave 8,621 and 65%, so
+part of that was luck, and SM5-05 is not behind it (the same 128 games: 8,811 without it, 8,699 with it). But leads did grow
+faster than in the 164 real logs, and most of the extra lead was Bases:
+
+- **When.** Simulated teams captured 1.6 to 2.2 Bases a minute in minutes 3 to 5 and had few left after minute 8. Real teams capture about one a
+  minute until minute 10.
+- **Who.** Of the Bases it has left, a real team far behind on Tags and Specials (3,000 points) takes 22% a minute, and one far ahead 15%.
+  In the simulator it was 18% and 30%.
+
+Now each Role sets out when real players do (Commanders and Scouts from the start, the others later), and a player who heard its team is behind is
+up to 5 times as likely to go, one who heard it is ahead down to 0.3 times. One Round a game:
+
+| | Before (256 games) | Now (512 games) | Real |
+|---|---|---|---|
+| Lead at 3 minutes | 3,023 | 2,920 | 2,494 |
+| Lead at 5 minutes | 4,814 | 3,765 | 3,486 |
+| Lead at 7 minutes | 6,012 | 4,715 | 4,479 |
+| Lead at 9 minutes | 6,852 | 5,578 | 5,984 |
+| Captures by a team by minute 7 (before: 40 games) | 9.0 | 7.3 | 6.5 |
+| Captures by a team in all (before: 40 games) | 10.9 | 10.2 | 10.5 |
+| Average win | 8,621 | 8,711 | 7,902 |
+| Games that end in a team wipe | 65% | 65% | 67% |
+| Commander eliminated | 38% | 37% | 38% |
+| Heavy eliminated | 44% | 44% | 43% |
+| Scout eliminated | 42% | 42% | 44% |
+| Ammo eliminated | 47% | 47% | 44% |
+| Medic eliminated | 63% | 62% | 65% |
+| Team score | 30,857 | 30,806 | 29,895 |
+
+On the same 256 games the leads at 5, 7 and 9 minutes fall by more than luck (7 minutes: -1,461, standard error 321). **The average win does not**
+(-233, standard error 398 on those games; the next 256 gave 9,034). Measured on the 164 logs the real average win is 8,094 (standard error 352), so
+the 512 games are about 600 above it, 1.4 standard errors. Left for later: the losing team's first player goes out at 7.1 minutes against a real 6.0, and
+a wipe comes at 11.9 against 10.5, so the leader has longer to score.
+
+**Tried:** only spreading the captures out, without the score, on 128 games. The team ahead still took the most, and the average win rose
+to 10,552. With the score, a lower
+`ENOUGH_LIVES_SHARE` (0.64) looked better on 256 games (wipes 71 against 60%), but the next 256 went the other way (60 against 70%): no difference
+over 512, so it stays 0.67. Wipes on 256 games swing by 10 points on luck alone.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

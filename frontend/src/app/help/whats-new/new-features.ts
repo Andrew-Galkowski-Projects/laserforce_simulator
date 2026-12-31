@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'The team behind goes for the bases',
+    text:
+      'On a map, simulated teams no longer rush every base in the first minutes. They take them ' +
+      'through the round, and a team that hears it is behind goes for them more, as in real ' +
+      'tournaments. Early leads are a quarter smaller.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Less adaptable players struggle when behind',
     text:
       'On a map, simulated players hear the score every three minutes. When their team is behind, ' +
