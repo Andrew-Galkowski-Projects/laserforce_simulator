@@ -251,12 +251,7 @@ SM5-03 (Resource-aware aggression) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-04 (Missile dodge from flexibility) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-05 · Losing-state modifier (adaptability)
-
-adaptability is never read. While the score broadcast says a player's team is behind, low
-adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
-the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
-whether the deficit's size scales it.
+SM5-05 (Losing-state modifier) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-06 (Control-zone positioning) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -335,7 +330,7 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-05, SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
+SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map

@@ -10538,6 +10538,19 @@ and the Control value rule. What is left is how far forward to play, set from a 
 and lives. **Open question:** how "how far forward" shares work with SM5-03(a). Once zones are defined, the three zone synergies (rejected for
 LFS-02) are candidate modifiers here.
 
+### SM5-05 · [DONE] Losing-state modifier (adaptability)
+
+**[DONE] Shipped (2026-12-31).** On a map, a simulated player with below-average adaptability (under
+50) shoots and decides worse while the last score broadcast says its team is behind
+(sim_helpers/composure.py). Choices made here: the deficit's size scales it, in full from 5,000
+points; at worst 15 points of hit chance and half of decision_making. Average and better players
+hold steady, so losing teams do not collapse. Figures in docs/lfstats-import.md.
+
+adaptability is never read. While the score broadcast says a player's team is behind, low
+adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
+the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
+whether the deficit's size scales it.
+
 ---
 
 ---

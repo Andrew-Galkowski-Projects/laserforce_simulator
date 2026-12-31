@@ -795,6 +795,16 @@ It moves goals, not Modes: MECH-19 owns when a player is in Control. When a play
 
 **Tests:** `matches/tests/test_boldness.py`; serial == parallel: `test_batch_sim.py::TestSm503BoldnessDeterminism`.
 
+## composure.py
+
+**SM5-05 losing with little adaptability.** Map rounds only, no RNG, simulated players only (not `is_live`). `HIT_COST = 0` and `DECISION_COST = 0` turn it off.
+
+- **`strain(player)`**, 0 to 1: `(1 - adaptability / STEADY)` x `margin / FULL_DEFICIT` (at most 1) while the last score broadcast says the player's team is behind; 0 from `STEADY` (50) adaptability on. The broadcast stores the gap as `score_broadcast_state["margin"]` (`round_loop._apply_score_broadcast`, every 180 s), so strain moves only when a score is called. `FULL_DEFICIT` is 5,000 points.
+- **`hit_cost`**: `HIT_COST` (15) x strain off the hit roll (`shot.resolve_shot`), before elevation and stamina.
+- **`decision_making`**: up to `DECISION_COST` (half) of the stat off the action spread (`combat.plan_action`). Other readers of `decision_making` are unchanged.
+
+**Tests:** `matches/tests/test_composure.py`; serial == parallel: `test_batch_sim.py::TestSm505ComposureDeterminism`.
+
 ---
 
 ## knowledge.py

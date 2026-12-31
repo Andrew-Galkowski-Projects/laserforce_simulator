@@ -41,7 +41,7 @@ from .mechanics import cooldown_ticks, same_target_barred
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
 from .skill import skill_edge
-from . import engagement, field_of_view, locks
+from . import composure, engagement, field_of_view, locks
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -347,6 +347,7 @@ def resolve_shot(
                     - defender.survival
                     + skill_edge(attacker, defender)
                     + role_hit_bonus(defender, ctx.movement_ctx)
+                    - composure.hit_cost(attacker, ctx.movement_ctx)
                 )
                 * elev_mod
                 * attacker.stamina_hit_modifier

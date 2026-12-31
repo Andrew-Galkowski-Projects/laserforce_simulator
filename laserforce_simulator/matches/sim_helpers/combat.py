@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 
 from . import (
     base_run,
+    composure,
     engagement,
     field_of_view,
     knowledge,
@@ -441,7 +442,7 @@ def plan_action(
         weights[_ACTION_IDX["hide"]] = 0
 
     weights = apply_decision_making_spread(
-        weights, getattr(player, "decision_making", 50)
+        weights, composure.decision_making(player, movement_ctx)
     )
 
     # CAL-03 rule 6: on a map a non-support asks for a Resupply only on a visit.

@@ -25,11 +25,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',
       },
       {
-        plan: 'SM5-05',
-        title: 'Handling a losing game',
-        text: 'Less adaptable players shoot and decide worse when their team is behind.',
-      },
-      {
         plan: 'SM5-07',
         title: 'Nuke call-outs',
         text: 'Players react to a nuke after a short delay, unless a teammate calls it out.',

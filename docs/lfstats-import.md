@@ -98,7 +98,7 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 | stamina | Fatigue at each 10% of the round when stamina < checkpoint: -5% hit chance, -10% movement per penalty (`weights.py`, `player_state.py`) | Late- vs early-game performance (TDF) | `50` for now | Deferred |
 | speed | Cells per tick `max(1, ceil(speed/100 * max_movement))` (`pathfinding.py`) | None (no position data, even in TDF) | `50` for now (see below) | Deferred |
 | positioning | MOVE-06: sharpens the positioning-goal draw, `T = 0.05 + 0.45 x (1 - positioning/100)` (`goal_scoring.py`; high = picks near the best cell); also feeds `overall_rating` | `avg_uptime_pct` + `avg_hit_diff` per position | Mean of an uptime part and a hit-diff part (see below) | Decided |
-| adaptability | Part of the Skill rating (CAL-07); also feeds `overall_rating` | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
+| adaptability | Part of the Skill rating (CAL-07); below 50, costs hit chance and decision sharpness while the team is behind (`composure.py`, SM5-05); also feeds `overall_rating` | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
 | communication | Each tick and after a tag, with probability `comm/100`, shares enemy memory with allies within half the map diagonal; allies pathfind to known enemies (`round_loop.py`, `pathfinding.py`). Not the nuke call-out: every enemy learns the Commander's cell the tick a nuke starts, with no reaction delay (SM5-07) | `avg_assists` per position (team uplift later) | `50 + 25 * log2(player_assists / position_avg_assists)`, weighted by games (see below) | Decided |
 | teamwork | Above 50, with probability `tw/100`, moves to a high-sight cell an ally can see (`pathfinding.py`); medic/ammo `_stress_fail` (higher lowers the fail chance, SM5-01) | `avg_resupplies_given` (ammo/medic), `avg_assists` (others), per position (team uplift later) | Log ratio vs position average, weighted by games (see below) | Decided |
 | Offensive_synergy | None (only feeds `overall_rating`) | `avg_medic_hits` + `avg_eliminations` per position | Mean of two log-ratio parts vs position average (see below) | Decided |
@@ -1356,21 +1356,22 @@ who forgot it stepped out: team wipes 80% (66% before, 128 games), one more play
 
 A player went as far forward with two lives left as with fifteen, and nobody used the enemy lives they had noticed. On a map a
 Commander, Heavy or Scout now draws its goals further forward with plenty of lives and shots and further back when running out, and
-everyone goes first for an enemy they know has 3 lives or fewer (`sim_helpers/boldness.py`). The same 128 games, one Round each, on
+everyone goes first for an enemy they know has 3 lives or fewer (`sim_helpers/boldness.py`). The same 384 games, one Round each, on
 top of CAL-14 and MECH-13:
 
 | | Before | Now | Real |
 |---|---|---|---|
-| Commander eliminated | 35% | 39% | 38% |
-| Heavy eliminated | 42% | 45% | 43% |
-| Scout eliminated | 40% | 42% | 44% |
-| Ammo eliminated | 43% | 47% | 44% |
+| Commander eliminated | 37% | 38% | 38% |
+| Heavy eliminated | 43% | 45% | 43% |
+| Scout eliminated | 41% | 42% | 44% |
+| Ammo eliminated | 45% | 47% | 44% |
 | Medic eliminated | 61% | 65% | 65% |
-| Games that end in a team wipe | 66% | 72% | 67% |
-| Average win | 8,229 | 8,465 | 7,902 |
-| Team score | 31,408 | 31,119 | 29,895 |
+| Games that end in a team wipe | 69% | 71% | 67% |
+| Average win | 8,717 | 8,588 | 7,902 |
+| Team score | 31,081 | 30,919 | 29,895 |
 
-No single row is clearly more than luck; all eliminations together rise by 0.4 a game (two standard errors).
+Only the Medic row is more than luck (3.5 points, standard error 1.6). The first 128 games had wipes go from 66% to 72%; the next 256
+did not repeat it (1.8 points over all 384, standard error 3.2), so nothing was tuned back.
 
 How far forward players stand on average, 0 at their own Base and 1 at the enemy's ("before": 64 of the games, with the depth off):
 
@@ -1384,13 +1385,33 @@ Action: those are pulled too now, and a player running out no longer searches ne
 its own changed very little (0.1 more eliminated a game). Every imported player has a `resource_awareness` of 50, so all of them
 follow the rule at half strength.
 
+### Less adaptable players struggle when behind (SM5-05, 2026-12-31)
+
+`adaptability` was only a tenth of the Skill rating. On a map, a player under 50 now shoots and decides worse while the last score
+broadcast says its team is behind, in full from 5,000 points behind (`sim_helpers/composure.py`). At the worst (adaptability 0) that is
+15 points of hit chance and half of its `decision_making`; an imported player at 40 loses 3 points. Imported players average 46, and a
+quarter are at 53 or more. The same 256 games, one Round each, on top of SM5-03:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Commander eliminated | 38% | 39% | 38% |
+| Heavy eliminated | 44% | 45% | 43% |
+| Scout eliminated | 42% | 44% | 44% |
+| Ammo eliminated | 46% | 49% | 44% |
+| Medic eliminated | 65% | 63% | 65% |
+| Games that end in a team wipe | 70% | 73% | 67% |
+| Average win | 8,649 | 9,056 | 7,902 |
+| Team score | 30,819 | 30,674 | 29,895 |
+
+No row is clearly more than luck. The average win rises by 407 points (standard error 289), which is the way this rule should push it:
+the losing team gets weaker. If wins need to come down, `HIT_COST` is the first number to lower.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.
 
-- Six stats are never read by the simulation, only by `overall_rating`, which drives salary,
-  seeding, rankings and development: `positioning`, `flexibility`, `adaptability`,
-  `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`.
+- Three stats are never read by the simulation, only by `overall_rating`, which drives salary,
+  seeding, rankings and development: `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`.
 - The `player_state.py` comment says `resupply_efficiency` "doubles speed for Medic/Ammo".
   This is not implemented.
 

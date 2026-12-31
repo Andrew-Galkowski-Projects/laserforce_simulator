@@ -194,7 +194,7 @@ def _apply_score_broadcast(
     """MECH-06: every ``period`` time-units, compute which team is winning and
     update score_broadcast_state.
 
-    Stores {"winning_team": "red"|"blue"|"tied", "timestamp": second} on each
+    Stores {"winning_team": "red"|"blue"|"tied", "margin": points, "timestamp": second} on each
     player. Players whose score_broadcast_next <= second get the update.
 
     TIME-01: ``period`` is the broadcast cadence in the caller's time domain.
@@ -218,6 +218,7 @@ def _apply_score_broadcast(
         if second >= next_broadcast:
             player.score_broadcast_state = {
                 "winning_team": winning_team,
+                "margin": abs(red_pts - blue_pts),
                 "timestamp": second,
             }
             player.score_broadcast_next = next_broadcast + period

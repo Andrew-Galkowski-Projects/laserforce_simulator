@@ -522,6 +522,10 @@ _Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo on
 How far forward a **Commander**, **Heavy** or **Scout** plays, by the lower of their own **Lives** and **Shots**: near the enemy **Base** with plenty of both, on their own side when running out. A player with better resource awareness follows it more strongly, and counts on a **Nuke** the enemy Commander has had time to earn.
 _Avoid_: reading it as a **Mode** (it moves the **Goal cell** within one)
 
+**Strain**:
+How much losing bothers a player with below-average adaptability, from the score at the last **Broadcast**: the further behind their team, the worse they shoot and decide. Average and better players have none.
+_Avoid_: "pressure", "tilt"
+
 **Player memory**:
 A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS, **Call-outs** and **Broadcasts**. On a map every choice about a teammate goes by it, by what the player sees now and by **Status calls**; whether a **Resupply** lands still goes by the true state. A player who sees that a teammate is no longer on the remembered **Cell** forgets that cell.
 

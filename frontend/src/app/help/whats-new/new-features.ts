@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Less adaptable players struggle when behind',
+    text:
+      'On a map, simulated players hear the score every three minutes. When their team is behind, ' +
+      'players with below-average adaptability shoot and decide worse, more so the further behind ' +
+      'they are. Average and better players hold steady.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Players push or fall back with their lives and shots',
     text:
       'On a map, simulated Commanders, Heavies and Scouts push forward while they have plenty of lives ' +
