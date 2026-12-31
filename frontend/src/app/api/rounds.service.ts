@@ -10,6 +10,7 @@ import {
   LiveEngine,
   NewGame,
   NewGameParams,
+  MatchFileImportResult,
   RoundImportResult,
   RoundInput,
   RoundHeatmap,
@@ -51,6 +52,13 @@ export class RoundsService {
     const form = new FormData();
     form.append('tdf_file', file);
     return this.api.upload<RoundImportResult>('rounds/import/', form);
+  }
+
+  /** Imports an `fps_sm5` match file (`POST match-files/`, multipart): the file under `match_file`. */
+  importMatchFile(file: File): Observable<MatchFileImportResult> {
+    const form = new FormData();
+    form.append('match_file', file);
+    return this.api.upload<MatchFileImportResult>('match-files/', form);
   }
 
   /**

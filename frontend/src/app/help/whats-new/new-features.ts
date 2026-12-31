@@ -15,6 +15,14 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2026-12-31',
+    title: 'Import whole matches from the first-person game',
+    text:
+      'Import Game Log now takes the match file fps_sm5 saves. Every round of the match comes in ' +
+      "at once, with the game's own MVP scores, special points and winner.",
+    links: [{ label: 'Import Game Log', path: '/rounds/import' }],
+  },
+  {
     date: '2026-12-30',
     title: 'Medics save lives for whoever needs them',
     text:

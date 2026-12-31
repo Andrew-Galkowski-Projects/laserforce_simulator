@@ -89,7 +89,9 @@ refused). A log at the limits takes at most about 4 seconds. Keep `_attach`, `_a
 gunicorn stops a request at 30.
 
 **Page.** `/rounds/import` (`frontend/src/app/matches/round-import/`), opened by "Import Game Log" on
-Match History: one file, then the Round's Playback. Leaving the page cancels the upload.
+Match History: one file, then the Round's Playback. A `.gz` or `.json` name goes to
+`POST /api/match-files/` (IMPORT-13) and opens the match's first Round; any other goes to the `.tdf`
+endpoint. Leaving the page cancels the upload.
 
 ## IMPORT-07 Imported games in Match History
 
@@ -151,8 +153,7 @@ special points, and who was a bot. One file is one whole match.
 Besides a login it takes a **Host key** (`accounts/CLAUDE.md`), so a game server can send matches.
 From the command line: `manage.py import_match_file <file> --user <email>`.
 
-Not done yet: Laserball and other modes, the `/rounds/import` page (still `.tdf` only), and showing bots or
-test matches in the SPA.
+Not done yet: Laserball and other modes, and showing bots or test matches in the SPA.
 
 Tests: `test_match_file.py` (the reader; a round reads as its `.tdf` does), `test_match_file_import.py`,
 over `match_file_fixtures.py` and `fps_sm5_files/` (that project's made-up fixtures).
