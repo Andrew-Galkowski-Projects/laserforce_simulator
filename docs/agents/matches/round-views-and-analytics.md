@@ -234,6 +234,8 @@ The Angular screen is `/rounds/:id/playback` (`frontend/src/app/matches/playback
 after LFstats's Replay tab, within ADR-0043.
 
 - **The shell** (`playback.ts`):
+  - **Drop in at m:ss** (LIVE-02) opens `/rounds/:id/play?t=<seconds>`; only for a Simulated round
+    with a map, and not when embedded (`live-round.md`).
   - It loads round + timeline + playback with `forkJoin` and owns the `cursor` tick.
   - A 100 ms loop advances the cursor by `speed × 0.2` ticks.
   - Controls: 1x / 2x / 4x / 8x, start / end, and step to the previous / next event tick, skipping
@@ -265,6 +267,11 @@ after LFstats's Replay tab, within ADR-0043.
     the object URL on destroy.
   - It draws on a canvas, ported from the Django overlay's Catmull-Rom and 16 s trails.
   - It dims a player's marker and trail while they are deactivated (`deactivatedAt`).
+  - MECH-27: it draws each active player's sight cone under the trails (`drawCones`), from the
+    map's `cone_degrees` and the player's `headings` (`[tick, degrees]` per turn, out of
+    `GameRound.headings_json`; `routeHeadingAt`). A Round from before that has no `headings`, no
+    cones and no "Show where players look" box. Walls are not cut out of a cone. An Imported
+    round keeps its arrowhead (`PlayerPath.pointer`).
   - RV-06a: each marker is the player's SM5 role icon (`public/roles/<role>.png`, restored from
     the Django templates), tinted in the Side colour by `matches/shared/role-icon.ts`
     (`tintPixels`: line art takes the colour, the white fill stays; `tintedRoleIcon` caches per

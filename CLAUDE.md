@@ -118,6 +118,9 @@ python manage.py score_averages --rounds 100 --team-red "Team A" --team-blue "Te
 # Analyse events from a completed DB round
 python manage.py game_analysis --round <id>
 
+# LIVE-08: the game server for shared games (port 8010 is what the dev SPA expects)
+python manage.py live_server --port 8010
+
 # UX-01: stamp every Unmanaged row (manager IS NULL) on all five Ownership
 # roots to one Account. Idempotent; a second run reports 0 for every model.
 python manage.py claim_unmanaged --user <email>

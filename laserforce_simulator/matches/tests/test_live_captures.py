@@ -226,11 +226,16 @@ class TestCaptureRoll:
         assert [plan["base_id"] for plan in plans] == [15]
 
 
+def _going(role: str, *args: Any, **fields: Any) -> PlayerState:
+    """A player that has set out for its Bases (CAL-11: a Commander does so too)."""
+    return _placed(role, *args, base_trip=True, **fields)
+
+
 class TestBaseGoal:
     def test_it_draws_over_the_uncaptured_bases_at_full_value(
         self, draws: list
     ) -> None:
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         goal = base_goal(cmdr, [cmdr], "blue", _bases(), NOW)
         assert len(draws) == 1
         candidates, value_of = draws[0]
@@ -239,17 +244,17 @@ class TestBaseGoal:
         assert goal in candidates
 
     def test_a_captured_neutral_base_is_left_out(self, draws: list) -> None:
-        cmdr = _placed("commander", neutral_base_destroyed=True)
+        cmdr = _going("commander", neutral_base_destroyed=True)
         assert base_goal(cmdr, [cmdr], "blue", _bases(), NOW) in ENEMY_RANGE
         assert draws[0][0] == ENEMY_RANGE
 
     def test_a_captured_enemy_base_is_left_out(self, draws: list) -> None:
-        cmdr = _placed("commander", opposing_base_destroyed=True)
+        cmdr = _going("commander", opposing_base_destroyed=True)
         assert base_goal(cmdr, [cmdr], "blue", _bases(), NOW) in NEUTRAL_RANGE
         assert draws[0][0] == NEUTRAL_RANGE
 
     def test_with_no_base_left_there_is_none(self, draws: list) -> None:
-        cmdr = _placed(
+        cmdr = _going(
             "commander", neutral_base_destroyed=True, opposing_base_destroyed=True
         )
         assert base_goal(cmdr, [cmdr], "blue", _bases(), NOW) is None
@@ -257,11 +262,12 @@ class TestBaseGoal:
 
     @pytest.mark.parametrize("shots, has_goal", [(2, False), (3, True)])
     def test_it_takes_three_shots(self, shots: int, has_goal: bool) -> None:
-        cmdr = _placed("commander", final_shots=shots)
+        cmdr = _going("commander", final_shots=shots)
         assert (base_goal(cmdr, [cmdr], "blue", _bases(), NOW) is not None) is has_goal
 
-    @pytest.mark.parametrize("role", ["heavy", "scout", "medic", "ammo"])
-    def test_no_other_role_gets_one(self, role: str) -> None:
+    @pytest.mark.parametrize("role", ["commander", "heavy", "scout", "medic", "ammo"])
+    def test_nobody_gets_one_before_setting_out(self, role: str) -> None:
+        """CAL-11: a Commander too fights until ``base_run.roll_own_start`` sends it."""
         player = _placed(role)
         assert base_goal(player, [player], "blue", _bases(), NOW) is None
 
@@ -275,19 +281,19 @@ class TestBaseGoal:
         assert base_goal(player, [player], "blue", _bases(), NOW) is None
 
     def test_with_no_reachable_cell_there_is_none(self) -> None:
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         ctx = _grid_map(base_sight={"blue": {"50,50"}})
         assert base_goal(cmdr, [cmdr], "blue", ctx, NOW) is None
 
     def test_a_map_with_no_base_data_has_none(self) -> None:
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         assert base_goal(cmdr, [cmdr], "blue", _grid_map(), NOW) is None
 
 
 @pytest.mark.usefixtures("best_draw", "no_hunt")
 class TestChooseGoalCellGoesForBases:
     def test_it_beats_an_action_goal(self) -> None:
-        cmdr = _placed("commander", mode=Mode.CONTROL)
+        cmdr = _going("commander", mode=Mode.CONTROL)
         _remember(cmdr, "blue_scout", (9, 9), NOW, "scout")
         goal = _choose(cmdr, [cmdr, _enemy("scout")], _bases(), action="tag_player")
         assert goal == NEUTRAL_RANGE[0]
@@ -295,11 +301,11 @@ class TestChooseGoalCellGoesForBases:
 
     def test_it_replaces_an_action_goal_already_committed(self) -> None:
         expiry = NOW + GOAL_RECOMPUTE_PERIOD_TICKS
-        cmdr = _placed("commander", _committed_goal=((9, 9), True, expiry))
+        cmdr = _going("commander", _committed_goal=((9, 9), True, expiry))
         assert _choose(cmdr, [cmdr], _bases()) == NEUTRAL_RANGE[0]
 
     def test_it_is_held_until_reached(self, draws: list) -> None:
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         ctx = _bases()
         goal = _choose(cmdr, [cmdr], ctx)
         later = NOW + 10 * GOAL_RECOMPUTE_PERIOD_TICKS
@@ -307,37 +313,37 @@ class TestChooseGoalCellGoesForBases:
         assert len(draws) == 1
 
     def test_a_goal_on_a_base_captured_on_the_way_is_dropped(self) -> None:
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         ctx = _bases()
         assert _choose(cmdr, [cmdr], ctx) == NEUTRAL_RANGE[0]
         cmdr.neutral_base_destroyed = True
         assert _choose(cmdr, [cmdr], ctx, tick=NOW + 1) in ENEMY_RANGE
 
     def test_a_held_goal_off_the_bases_gives_way(self) -> None:
-        cmdr = _placed("commander", _committed_goal=((9, 9), False, HELD_GOAL_EXPIRY))
+        cmdr = _going("commander", _committed_goal=((9, 9), False, HELD_GOAL_EXPIRY))
         assert _choose(cmdr, [cmdr], _bases()) == NEUTRAL_RANGE[0]
 
     def test_a_nuke_reaction_comes_first(self) -> None:
-        cmdr = _placed("commander", reacting_to_nuke=True)
+        cmdr = _going("commander", reacting_to_nuke=True)
         _remember(cmdr, "blue_commander", (9, 9), NOW, "commander")
         assert _choose(cmdr, [cmdr], _bases()) == (9, 9)
 
     def test_a_resupply_visit_comes_first(self) -> None:
         # CAL-03c (#591): a visit's goal replaced step 1's walk to a support at
         # low lives or shots.
-        cmdr = _placed("commander", final_lives=1)
+        cmdr = _going("commander", final_lives=1)
         cmdr.visit = Visit(phase="go", started=NOW, goal=(7, 7))
         medic = _placed("medic", (7, 7))
         assert _choose(cmdr, [cmdr, medic], _bases()) == (7, 7)
 
     def test_low_resources_alone_do_not_skip_the_bases(self) -> None:
-        cmdr = _placed("commander", final_shots=3)
+        cmdr = _going("commander", final_shots=3)
         ammo = _placed("ammo", (7, 7))
         assert _choose(cmdr, [cmdr, ammo], _bases()) != (7, 7)
 
     def test_a_downed_option_comes_first(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(pathfinding, "downed_goal", lambda *_a: (8, 8))
-        cmdr = _placed("commander")
+        cmdr = _going("commander")
         assert _choose(cmdr, [cmdr], _bases()) == (8, 8)
 
     def test_a_heavy_keeps_its_action_goal(self) -> None:
@@ -352,7 +358,7 @@ class TestChooseGoalCellGoesForBases:
         )
 
     def test_with_every_base_taken_the_action_goal_is_back(self) -> None:
-        cmdr = _placed(
+        cmdr = _going(
             "commander", neutral_base_destroyed=True, opposing_base_destroyed=True
         )
         _remember(cmdr, "blue_scout", (9, 9), NOW, "scout")

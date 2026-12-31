@@ -49,6 +49,10 @@ ANONYMOUS_API_VIEWS = {
     # ``oauth_pending`` cookie the sign-in callback set.
     "accounts.oauth_api_views.OAuthPendingAPIView",
     "accounts.oauth_api_views.OAuthCompleteAPIView",
+    # LIVE-09: guests play shared games. Both know the caller only by their login or
+    # by the random id in their own ``lf_guest`` cookie, and show only their results.
+    "matches.shared_game_api_views.SharedGameResultsAPIView",
+    "matches.shared_game_api_views.SharedGamePassAPIView",
 }
 
 HOSTED_URLCONF = "laserforce_simulator.urls"

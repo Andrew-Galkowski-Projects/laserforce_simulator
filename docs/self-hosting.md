@@ -71,6 +71,9 @@ The app container runs `migrate` on every start (`entrypoint.sh`); the worker sk
 is also reachable at <http://localhost:8000/> (the SPA, `/api/` and `/admin/`) on the PC itself,
 bound to loopback only.
 
+The `live` container holds the games people play together (`/play`, ADR-0055). Updating or
+restarting it ends those games. Run only one.
+
 Then, once the node appears under *Machines* in the admin console:
 
 - open its menu and choose **Disable key expiry**, or the URL stops working after 180 days;
@@ -128,7 +131,8 @@ must match the registered one exactly, trailing slash included.
 | Copy a local map's configs to the live site | Export on the PC: `python scripts/lfstats_import/export_map_fixture.py "<map name>" <zone size> map.json` (local database). Then `docker cp map.json <app container>:/tmp/map.json` and `dc exec app python laserforce_simulator/manage.py seed_demo /tmp/map.json`. The configs go on the live map of the same name if it has none yet (an uploaded map keeps its image); a missing map is created without an image. The committed `data/maps/syracuse.json` is already in the image |
 | Make or refresh the demo Account | `dc exec app python laserforce_simulator/manage.py seed_demo data/maps/syracuse.json`: creates `demo@laserforce.demo` with two Teams on the first run, sets a new password every run and plays one more full-fidelity Round on the map; prints the email, password and Round id |
 | First update after ANG-10 (nginx removed) | `git pull`, `dc up -d --build --remove-orphans` (drops the old nginx container), then `dc restart tailscale` (re-reads `serve.json`, now proxying to `app:8000`) |
-| Logs | `dc logs -f app worker` |
+| First update after LIVE-08 (games with other people) | `git pull`, `dc up -d --build`, then `dc restart tailscale` (re-reads `serve.json`, which now sends `/live/` to the `live` container) |
+| Logs | `dc logs -f app worker live` |
 | Funnel status / URL | `dc exec tailscale tailscale funnel status` |
 | Back up the DB | `dc exec -T db pg_dump -U laserforce laserforce > backup.sql` |
 | Restore a backup | `dc exec -T db psql -U laserforce laserforce < backup.sql` |

@@ -110,3 +110,17 @@ def test_the_build_refuses_to_run_without_a_build_record(
     monkeypatch.delenv("LF_BUILD_INFO", raising=False)
     with pytest.raises(KeyError, match="LF_BUILD_INFO"):
         _run_spec(monkeypatch)
+
+
+def test_the_build_bundles_the_simulator_source_for_live_rounds(
+    monkeypatch: pytest.MonkeyPatch, build_info: Path
+) -> None:
+    # matches.live_bundle reads these .py files next to its own __file__.
+    matches = Path(templates_module.__file__).parent
+    datas = _run_spec(monkeypatch)
+    for folder in ("sim_helpers", "simulation"):
+        source = str(matches / folder / "*.py")
+        assert Path({src: dest for src, dest in datas}[source]) == Path(
+            "matches", folder
+        )
+    assert (str(matches / "live_round.py"), "matches") in datas

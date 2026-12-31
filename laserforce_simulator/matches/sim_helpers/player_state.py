@@ -87,7 +87,10 @@ class PlayerState:
     # one (``mechanics.same_target_barred``), and per enemy the Down a Re-tag was
     # rolled for (``retag.retag_attempts``). Transient.
     last_hit_by: Optional[str] = None
+    last_hit_time: float = -99.0  # MECH-14: when, for ``engagement.under_fire``
     retag_rolls: dict[str, int] = field(default_factory=dict)
+    #: CAL-11: per enemy, the Down and whether the player goes for it (``retag._goes``).
+    retag_goes: dict[str, tuple[int, bool]] = field(default_factory=dict)
 
     # base bookkeeping
     neutral_base_destroyed: bool = False
@@ -98,6 +101,24 @@ class PlayerState:
     # MECH-17: set by ``combat.plan_action`` on map rounds: ``modes.known_threats``.
     # None on map-less rounds, which is how the weights tell the two apart.
     known_threats: Optional[int] = None
+
+    # MECH-27: the Field of view (``field_of_view``). ``heading`` is in whole degrees on
+    # the map's image, None (sees all round) until the first tick ends. ``spotted`` holds
+    # the enemies in sight it has noticed, by ``tag_id_key``, and ``in_view_ticks`` how
+    # long each has stood in its cone. Transient; ``heading_trail`` (tick, heading) is
+    # saved as ``GameRound.headings_json``.
+    heading: Optional[int] = None
+    facing_until: float = 0
+    looked_from: Optional[tuple[int, int]] = None
+    spotted: set[str] = field(default_factory=set)
+    in_view_ticks: dict[str, int] = field(default_factory=dict)
+    heading_trail: list[tuple[int, int]] = field(default_factory=list)
+
+    # LIVE-01: a person plays this slot (``matches.live_round``). The simulator then
+    # plans, moves and rolls no Reaction or Follow-up for it. ``called_by`` is the live
+    # player who asked this Medic or Ammo over. Transient.
+    is_live: bool = False
+    called_by: Optional["PlayerState"] = None
 
     # DB identity — populated by _make_players so _flush_to_db can resolve FKs
     player_id: int = 0
@@ -246,7 +267,7 @@ class PlayerState:
     flips_started: int = 0
     # MECH-26: the live Base run (``base_run.BaseRun``), None without one.
     base_run: Optional["BaseRun"] = None
-    # CAL-06: a Heavy or Scout that has set out for its Bases (``modes.base_goal``).
+    # CAL-06: a Commander, Heavy or Scout that has set out for its Bases (``modes.base_goal``).
     base_trip: bool = False
 
     # CAL-10, managed by ``hunt``: where a hunter is sweeping to, and the tick of the

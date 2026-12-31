@@ -142,7 +142,7 @@ Then open http://localhost:8000/ in your browser: Django serves the Angular SPA,
 
 ### Option C — self-host on a home PC (public HTTPS URL)
 
-The canonical deploy. `docker-compose.selfhost.yml` runs the app (serving the SPA at `/`), a Celery worker, Postgres and
+The canonical deploy. `docker-compose.selfhost.yml` runs the app (serving the SPA at `/`), a game server for shared games, a Celery worker, Postgres and
 Redis, and publishes them at `https://<name>.<tailnet>.ts.net` through Tailscale Funnel. See
 [docs/self-hosting.md](docs/self-hosting.md).
 
@@ -331,6 +331,10 @@ The SPA's screens (served at `/` by Django in the Docker image, or at http://loc
 | `/leagues/<id>/new-team` | New Team picker shown after a firing — choose from the five worst-performing eligible teams |
 | `/matches` | Match History, New Match (`/matches/new`) and Batch Simulate (`/matches/batch`) |
 | `/rounds/new` | Create a standalone game round |
+| `/rounds/new-game` | Play one player of a new game yourself |
+| `/rounds/host-game` | Set up a game to play with other people |
+| `/play`, `/play/<code>` | Join a public game or one you got a link to, without an account |
+| `/play/results` | Your results from games with other people |
 | `/rounds/import` | Upload a real game's `.tdf` log and watch it in Playback |
 | `/rounds/<id>` | Per-player round stats, with each player's score, shots, lives and SP over time, and its Event log, Playback, Missile log and Heatmap screens |
 | `/teams/<id>/history` | Team match history |

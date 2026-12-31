@@ -19,7 +19,7 @@ from __future__ import annotations
 import random
 from typing import Any, Collection
 
-from . import pace, support_survival
+from . import field_of_view, pace, support_survival
 from .combat import _get_los_targets
 from .mechanics import choose_tag_target, cooldown_ticks, medic_passed_over
 
@@ -65,6 +65,7 @@ def sighting_attempts(
             for enemy in all_alive
             if enemy.team_color != player.team_color
             and f"{enemy.cell_row},{enemy.cell_col}" in seen_cells
+            and field_of_view.has_spotted(player, enemy, movement_ctx)
         ]
         before = player.enemies_in_sight
         player.enemies_in_sight = {enemy.tag_id_key for enemy in in_sight}

@@ -16,6 +16,71 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2026-12-30',
+    title: 'Medics save lives for whoever needs them',
+    text:
+      'Simulated Medics no longer top up a teammate who has plenty of lives, and Scouts come back ' +
+      'for lives sooner. A losing team now runs out together, so about two in three Rounds end ' +
+      'with a whole team eliminated, as in real tournaments.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Closer fights between teams',
+    text:
+      'Two simulated players facing each other can now tag each other at the same moment. Only some ' +
+      'of a team waits for a downed player to come back, and Commanders fight before they go for ' +
+      'the bases. Wins are a little smaller, closer to real tournaments.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Players look somewhere, and work together',
+    text:
+      'Simulated players now face a direction. They notice what is in front of them, can be ' +
+      'surprised from behind, and shoot sooner at an enemy who stays in view. They also call out ' +
+      'who they see right now and finish off an enemy a teammate is hitting. The Playback map ' +
+      'shows where everyone looks, for Rounds played from now on.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Play a game with other people',
+    text:
+      'Host a game and send the link, or list it for everyone. Each person picks a player, without an ' +
+      'account, and the simulator plays the rest. You can drop in while a game is on. Your results are kept.',
+    links: [
+      { label: 'Play with others', path: '/play' },
+      { label: 'Your results', path: '/play/results' },
+    ],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Fairer chase rule',
+    text:
+      'Simulated players are no longer barred from tagging someone they only crossed paths with. ' +
+      'The rule still applies after following a downed player for ten feet.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Play a new game from the start',
+    text:
+      'Play It Yourself starts a new game without a saved Round: pick two teams and a map, take one ' +
+      'of the twelve players and play the whole Round. Every game is different, and none is saved.',
+    links: [{ label: 'Play It Yourself', path: '/rounds/new-game' }],
+  },
+  {
+    date: '2026-12-30',
+    title: 'Drop in and play a slot yourself',
+    text:
+      "On a Round's Playback, press Drop in, pick one of the twelve players and play on from that " +
+      'moment. The simulator plays the other eleven and they react to you. You only see what is in ' +
+      "front of you; arrows point at sounds you can't see. Keys can be changed in Settings, and " +
+      'nothing you do is saved.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-30',
     title: 'SP over time on the scoreboard',
     text:
       "The arrow on a scoreboard row now shows that player's SP over the Round, with their score, " +

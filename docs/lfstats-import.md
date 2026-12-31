@@ -1122,6 +1122,134 @@ difference and were dropped: hunting from three players left, and remembering a 
 **What it does not fix.** A lone player still lasts more than twice as long as a real one. At full strength a Commander is
 hit 3.4 times a minute against a real 5.1, while Heavies match (4.2 against 4.3). That is CAL-11.
 
+### The Follow rule's false bans (2026-12-30)
+
+Crossing a **Trail** that bends back on itself counted as walking the whole bend, so players were barred from
+Tagging someone they had not followed. One step now counts as one step. The same 128 games, one Round each, average per player:
+
+| | Before | Now | Change |
+|---|---|---|---|
+| Bans a Round | 53.4 | 23.3 | -30.1 +/- 1.5 |
+| Commander score | 8,991 | 9,191 | +201 +/- 209 |
+| Heavy score | 6,389 | 6,172 | -217 +/- 193 |
+| Scout score | 4,653 | 4,579 | -73 +/- 107 |
+| Ammo score | 2,953 | 2,879 | -74 +/- 98 |
+| Medic score | 2,014 | 2,034 | +20 +/- 81 |
+| Average win | 9,035 | 9,906 | +871 +/- 651 |
+| Games that end in a team wipe | 62% | 63% | +2 +/- 6 |
+
+Only the bans moved by more than luck.
+
+### Sight cones, trades and Focus fire (MECH-27, MECH-22, MECH-14, 2026-12-30)
+
+Players face one way, shoot sooner at an enemy who stays in front of them, call out whom they see right now and
+finish off an enemy a teammate is hitting. The same 128 games, one Round each, average per player. *Before* is without
+the Follow rule fix above; *Now* has it.
+
+| | Before | Now | Change | Real |
+|---|---|---|---|---|
+| Commander: times tagged | 45.1 | 51.8 | +6.7 +/- 1.6 | 57.4 |
+| Commander: Tags | 51.5 | 54.8 | +3.3 +/- 1.6 | 54.5 |
+| Heavy: times tagged | 46.2 | 47.3 | +1.1 +/- 1.7 | 46.8 |
+| Heavy: Tags | 42.6 | 46.6 | +4.0 +/- 1.5 | 43.5 |
+| Heavy: eliminated | 50% | 45% | -5 +/- 2 | 43% |
+| Scout: times tagged | 30.6 | 32.5 | +1.9 +/- 1.0 | 32.6 |
+| Scout: Tags | 35.4 | 37.8 | +2.4 +/- 1.2 | 36.4 |
+| Ammo: times tagged | 26.8 | 26.6 | -0.2 +/- 0.9 | 22.5 |
+| Medic: times tagged | 12.6 | 12.6 | +0.1 +/- 0.3 | 9.9 |
+| Medic: eliminated | 70% | 68% | -2 +/- 3 | 65% |
+| Team score | 28,795 | 29,883 | | 29,895 |
+| Games that end in a team wipe | 68% | 68% | | 67% |
+| Average win | 9,731 | 10,334 | | 7,902 |
+
+**What it does not fix.** Wins are still too big, and Medics and Ammos are tagged too often. Tried on 48 games: cones without
+the faster trades left Commanders tagged as little as before, and without the call-outs and Focus fire the Heavy was tagged
+54 times.
+
+### Skirmishes less one-sided, and when players go for the Bases (CAL-11, CAL-12, 2026-12-30)
+
+The average win was still a quarter too big. In the real logs the gap in Tags between the teams changes little within ten seconds; in the simulator it
+swung 1.5 times as much, and three rules explain it:
+
+- **The Re-tag.** Everybody who saw an enemy go Down left what they were doing to watch it come back, up to three times in a
+  row. With the Re-tag off the swings matched the real ones, but only 13% of Downs were followed by a Reset Tag (real 29%). Now each
+  player goes with a chance of 0.5, once per Down, and for the first Reset only (`retag.GOAL_CHANCE`, `MAX_RESETS`): 21%.
+- **The Crossed shot.** In 7% of real Downs the Downed player Tags the shooter within 0.15 s. The simulator resolved one Shot first, and
+  the other never came (1 to 2%). Now a player Downed by an enemy it was facing, gun ready, fires with a chance of 0.3
+  (`shot.CROSSED_SHOT_CHANCE`).
+- **The Bases.** Commanders ran straight for them: 73% of their captures came in the first two minutes, against a real 33%. They
+  now set out by chance, as the others do, and the chance grows over the first four minutes
+  (`base_run.OWN_START_CHANCE`, `OWN_START_FULL_TICK`): 37%. A flat, lower chance matched the opening too, but fewer Bases were captured in all, so
+  a wipe awarded the winners more, and the average win was 10,200.
+
+Before: 128 games, one Round each, with the sight cones above. Now: the same 128 games, two Rounds each.
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Average win | 10,172 | 8,719 | 7,902 |
+| Gap in Tags between the teams | 57.7 | 49.9 | 44.6 |
+| Commander: times tagged | 53.5 | 57.1 | 58.5 |
+| Commander: tagged a minute, minutes 1 and 2 | 2.8, 3.9 | 3.5, 5.3 | 5.6, 6.2 |
+| Heavy: times tagged | 49.1 | 51.4 | 47.5 |
+| Scout: times tagged | 33.4 | 36.4 | 33.4 |
+| Ammo: times tagged | 27.6 | 29.1 | 23.0 |
+| Medic: times tagged | 12.9 | 12.7 | 10.1 |
+| Commander eliminated | 37% | 30% | 38% |
+| Heavy eliminated | 45% | 42% | 43% |
+| Scout eliminated | 49% | 49% | 44% |
+| Ammo eliminated | 46% | 45% | 44% |
+| Medic eliminated | 66% | 68% | 65% |
+| Games that end in a team wipe | 66% | 55% | 67% |
+| Team score | 30,085 | 31,505 | about 29,900 |
+
+On the same games the average win fell by 1,453 +/- 497.
+
+**What it does not fix.** Fewer games end in a team wipe, and Commanders are eliminated less often than before. Letting everybody go for the Re-tag
+against the last two enemies made no difference to that (56%). Commanders are still tagged too little in the first two minutes, and Ammos and
+Medics too often.
+
+**Tried, no clear effect on the swings** (40 games each): Focus fire off, quicker or slower trades, no skill edge, no Re-sighting, the
+tagged player not learning who hit it. Turning off the fresh call-outs did reduce them, by about half as much as the Re-tag.
+
+### A losing team runs out together (CAL-13, 2026-12-30)
+
+After CAL-12 only 55% of games ended in a team wipe (real 67%), and Commanders were eliminated too seldom. As many simulated teams as
+real ones got down to their last player, but it was a Commander in 6 of 10 cases (real 3 to 4), and it lasted 64 seconds against 41. When its second
+player went out, a simulated team still held 45 Lives between the other four, a real one 32.
+
+The Medic was the cause. 37% of a Commander's heals came while it had over 80% of its Lives (real 18%), and 67% of the Ammo's (real
+45%), while over half of a Scout's came below 40% (real 22%). Two changes:
+
+- **Enough Lives** (`support_survival.ENOUGH_LIVES_SHARE`, 0.67): on a map, a Medic gives no Lives to a teammate above two-thirds of its cap,
+  whether it picks the teammate itself, answers a request or completes a double. The Ammo's Shots still come.
+- **Scouts come back sooner** (`VISIT_LIVES_SHARE`, 0.65 of their Lives instead of about a third). A real Scout is healed at a median of 17 of 30.
+
+The same 256 games, one Round each:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Games that end in a team wipe | 55% | 68% | 67% |
+| Average win | 8,719 | 8,656 | 7,902 |
+| Commander eliminated | 30% | 38% | 38% |
+| Heavy eliminated | 42% | 47% | 43% |
+| Scout eliminated | 49% | 46% | 44% |
+| Ammo eliminated | 45% | 50% | 44% |
+| Medic eliminated | 68% | 67% | 65% |
+| Commander: times tagged | 57.1 | 55.6 | 58.5 |
+| Heavy: times tagged | 51.4 | 48.8 | 47.5 |
+| Scout: times tagged | 36.4 | 36.8 | 33.4 |
+| Ammo: times tagged | 29.1 | 27.5 | 23.0 |
+| Medic: times tagged | 12.7 | 12.4 | 10.1 |
+| Team score | 31,505 | 31,062 | about 29,900 |
+
+The average win did not change (-63 +/- 404 on the same games).
+
+**What it does not fix.** Heavies and Ammos are now eliminated a little too often. A Commander is still tagged about a fifth too little in the first
+seven minutes, and the last player still outlives a real one (56 seconds against 41).
+
+**Tried, no clear effect on wipes** (48 games each): aiming at the Commander more and the Ammo less; Commanders staying in Attack when low (they are in
+Control almost all Round, since they start at half their Lives and Shots); the rule above for unasked heals only.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

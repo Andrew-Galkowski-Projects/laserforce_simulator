@@ -35,6 +35,8 @@ export const GUIDES: readonly Guide[] = [
     notes: [
       'Match: two Rounds of 15 minutes. The teams swap colours between them. The team that wins more Rounds wins, then total points decide.',
       'Single Round: one Round on its own.',
+      'Play It Yourself: take one player in a new game and play it live, while the simulator plays the other eleven. Nothing is saved.',
+      'Play with others: host a game, send the link and play it live with other people. They need no account, and the simulator plays every player nobody picks. Not in the Desktop App.',
       'Batch Simulate: the same two teams play 10 to 500 Rounds, to see who usually wins. Nothing is saved until you save a game from the results.',
       'Tournament: a bracket, round robin, Swiss, Trios or Duos event with your own teams, or a copy of a real past event.',
       'League: run one team over many Seasons, with a schedule, playoffs, finances and players who age and develop.',

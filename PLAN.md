@@ -198,18 +198,7 @@ MECH-25 (Board flip: supports move across the arena when hiding fails) is **[DON
 
 MECH-26 (Base run by the supports) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-27 · Field of view: a heading and a sight cone (owner, 2026-11-12)
-
-From real play. Every player on the map has a **heading** and a sight cone of 75-110 degrees
-(width to be settled). The heading faces the direction of movement, except while tagging, when
-it faces the player being tagged. Inside the cone a player trades Tags more readily, and an
-Active player never leaves a taggable enemy in its cone untagged; outside the cone or behind, the
-trading chance is lower. The cone shows on the Playback map. **Open for the grill:** the cone
-width and whether a stat sets it; how "higher" and "lower" trading chances enter the shot and
-Reaction-shot rolls; whether the cone also limits memory updates and detection (who "sees"
-whom); heading while Stationary (hide, hold, capture); how "never leaves untagged" sits with
-shot cadence and the stamina spend; the Playback drawing; the engine cost of an angle check per
-pair per tick.
+MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-28 · The locker Locks like a real player (MECH-24 grill, 2026-11-13)
 
@@ -241,13 +230,16 @@ CAL-05 (The Medic is tagged at twice the real rate in the opening) is **[DONE]**
 
 CAL-10 (A lone Commander survives too long) is **[DONE]**; see `PLAN-completed.md`.
 
-### CAL-11 · Commanders are tagged too little (CAL-10, 2026-12-29)
+### CAL-11 · Commanders are tagged too little early on (CAL-10, 2026-12-29)
 
-With all six players in, a Commander is hit 3.4 times a minute against a real 5.1, while Heavies match. On average
-1.5 enemies have seen the Commander in the last 10 seconds, against 3.7 for the Heavy. A lone player still lasts 99 seconds
-against 41, and the Medic is tagged about 1.5 times a minute in the first six minutes against 1.1. **Open for the grill:**
-why enemies lose track of Commanders (keeping a sighting for 30 seconds instead of 15 made no clear difference), and why only 22% of Downs were answered by a Reset Tag before
-CAL-10 (real 30%; MECH-09's note in `PLAN-completed.md`).
+**Part 1 shipped (2026-12-30)** with CAL-12: Commanders fight first and go for the Bases later. Too few games ended in a wipe; CAL-13 fixed
+that. **Left:** in the first seven minutes a Commander is tagged about 4.3 times a minute against a real 5.2 (3.5 against 5.6 in the
+first), and Heavies and Ammos are eliminated 4 to 6 points too often. **Open for the grill:** where a Commander stands early on (it is in Control
+almost all Round). Tables: `docs/lfstats-import.md`.
+
+CAL-13 (A losing team runs out together) is **[DONE]**; see `PLAN-completed.md`.
+
+CAL-12 (Wins are too big) is **[DONE]**; see `PLAN-completed.md`.
 
 LFS-01 (Tune the numbers so imported players reproduce their LFstats results) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -599,15 +591,7 @@ today (if not, the event or column that carries them, and its size on a 1800-tic
 the dot shows the goal, the action roll or both, the legend's categories, and whether it is a
 toggle.
 
-### MECH-22 · An enemy in sight for several ticks is tagged quickly (owner, 2026-11-10)
-
-From CAL-03's review: players sit in each other's sight without tagging. In real games that
-almost never happens. When an enemy has been in sight for more than one tick, the chance of
-choosing to tag it should rise very quickly with each further tick in sight. **Open for the
-grill:** the curve (per-tick ramp and cap), whether it counts per enemy or for any enemy, whether
-it resets on a Down or loss of sight, which stats scale it, the real measure to calibrate it
-against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
-idle trade (P2) and MECH-18's re-engage rule.
+MECH-22 (An enemy in sight for several ticks is tagged quickly) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-08 (Reset-timing miss penalty) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -654,8 +638,9 @@ to encode:
 
 - **Ammo** can resupply the Heavy for free when the Commander is down.
 - **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
-  to finish the downed enemy. Memory entries already carry `downed` / `reset_window` status;
-  nothing reads it yet.
+  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
+  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
+  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
 - **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
   changes how the others play (cover a low-lives ally, send the ammo).
 
@@ -787,6 +772,38 @@ PyTorch), offer it as a per-player or per-team controller option, and record the
 ADR.
 
 ---
+
+---
+
+## Phase 3.7 — Drop-in play (owner, 2026-12-29)
+
+A person takes over one slot of a saved Round, at any moment, and plays it on: movement, aiming, a
+sight cone with fog of war, and arrows for sounds outside it. The simulator plays the other eleven,
+in the browser (Pyodide), so no server holds a live game. LIVE-01, the engine part, is built
+(`docs/agents/matches/live-round.md`).
+
+Settled by the owner: the map never turns; a wide cone; no accuracy loss with distance; keys can be
+rebound (Z sneak, E request resupply, Q special, F ping); the camera sits between the player and
+the cursor; Ammo never runs out of Shots.
+
+LIVE-02 (The simulator in the browser) is **[DONE]**; see `PLAN-completed.md`.
+
+LIVE-03 (Drop in from Playback) is **[DONE]**; see `PLAN-completed.md`.
+
+LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
+
+### LIVE-05 · The result screen
+
+The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
+never counts in career stats.
+
+LIVE-07 (Start a new game on a map) is **[DONE]**; see `PLAN-completed.md`.
+
+LIVE-08 (Several people in one game) is **[DONE]**; see `PLAN-completed.md`.
+
+LIVE-09 (Keep a guest's stats from shared games) is **[DONE]**; see `PLAN-completed.md`.
+
+LIVE-10 (Matchmaking) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 

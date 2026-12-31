@@ -44,16 +44,20 @@ PRE_DRAW_MAX_TICKS = 8
 DRAW_AMMO_TO_MEDIC = 0.6
 DRAW_MUTUAL = 0.2  # the remaining 0.2 of the draw is nothing
 
-#: CAL-06: Role -> the chance each Active tick that the player decides on its own to
+#: CAL-06: Role -> the full chance each Active tick that the player decides on its own to
 #: go for the Bases it has left, tuned so live captures a round match real games
-#: (Heavy 1.62, Scout 1.81, Ammo 1.78, Medic 1.53). Commanders always go
-#: (``modes.base_goal``).
+#: (Heavy 1.62, Scout 1.81, Ammo 1.78, Medic 1.53). CAL-11 added the
+#: Commander, whose Bases fell in the first minute, and tuned when each Role sets off:
+#: 33% of real Commander captures come in the first 2 minutes.
 OWN_START_CHANCE: dict[str, float] = {
+    "commander": 0.012,
     "heavy": 0.003,
-    "scout": 0.004,
-    "ammo": 0.007,
-    "medic": 0.005,
+    "scout": 0.006,
+    "ammo": 0.011,
+    "medic": 0.008,
 }
+#: CAL-11: the chance grows from nothing at the start to its full value at this tick.
+OWN_START_FULL_TICK: int = 480
 
 BaseRunEndReason = Literal[
     "down",
@@ -223,6 +227,7 @@ def start_on_nuke_fire(
         for p in teammates
         if p.role in ("medic", "ammo")
         and p.final_lives > 0
+        and not getattr(p, "is_live", False)  # LIVE-01
         and p.base_run is None
         and not board_flip.is_flipping(p)
         and run_order(p, mc, window)  # empty for an unplaced player
@@ -308,7 +313,7 @@ def streak_roll(player: Any, tick: int, ctx: Any, events: Any) -> bool:
 def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
     """CAL-06: once a tick, an Active placed player with a Base left may set out for
     it unprompted (``OWN_START_CHANCE``). A Medic or Ammo starts an ``"own"`` run; a
-    Heavy or Scout gets ``base_trip``, which makes the Bases its goal
+    Commander, Heavy or Scout gets ``base_trip``, which makes the Bases its goal
     (``modes.base_goal``) until it has taken them. No draw for anyone who can't go."""
     chance = OWN_START_CHANCE.get(player.role, 0.0)
     if not chance or player.base_trip or is_running(player) or player.flip is not None:
@@ -317,9 +322,9 @@ def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
         return
     if not ctx.base_sight_data or not player.is_active_at(tick):
         return
-    if random.random() >= chance:
+    if random.random() >= chance * min(1.0, tick / OWN_START_FULL_TICK):
         return
-    if player.role in ("heavy", "scout"):
+    if player.role in ("commander", "heavy", "scout"):
         player.base_trip = True
         player._committed_goal = None
         return

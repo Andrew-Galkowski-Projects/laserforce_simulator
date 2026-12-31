@@ -336,6 +336,11 @@ export interface PlaybackRoutePlayer extends PlaybackMapPlayerBase {
   spawn: [number, number];
   /** `[tick, polyline]`: the cells walked that Advance, ending at the end cell. */
   moves: [number, [number, number][]][];
+  /**
+   * MECH-27: `[tick, degrees]` at each turn, 0 right and 90 down the image; absent for a Round
+   * simulated before players had a heading.
+   */
+  headings?: [number, number][];
 }
 
 /** `[tick, x_px, y_px, yaw]`: yaw in degrees, 0 up the image, positive counter-clockwise. */
@@ -363,6 +368,8 @@ export interface PlaybackMap {
    * scoreboards tag them `NO MAP`); absent for a Simulated round.
    */
   untracked?: number[];
+  /** MECH-27: how wide a player's sight cone is; absent for an Imported round. */
+  cone_degrees?: number;
 }
 
 /** `GET rounds/{id}/playback/`: the Round's Playback snapshots per player, plus the map. */
@@ -378,6 +385,64 @@ export interface RoundPlayback {
   map: PlaybackMap | null;
   /** IMPORT-03: why an Imported round has no `map`, `null` when it has one; absent otherwise. */
   map_notice?: string | null;
+}
+
+/** One player of a Live round's roster snapshot. */
+export interface LiveRosterEntry {
+  player_id: number;
+  name: string;
+  role: Role;
+  stats: Record<string, number>;
+}
+
+/** What the simulator needs to run a game in the browser. */
+export interface LiveSetup {
+  /** A 63-bit number as text: JavaScript cannot hold it. `null`: a new one for each game. */
+  seed: string | null;
+  red: LiveRosterEntry[];
+  blue: LiveRosterEntry[];
+  /** `pack_map`: the page reads only the floor and the scale, the simulator the rest. */
+  map: { zones: number[][]; feet_per_square: number; [rest: string]: unknown };
+  /** Each Base, in squares. */
+  bases: { type: string; x: number; y: number }[];
+}
+
+/** `GET rounds/{id}/live/` (LIVE-03): what the browser needs to replay a Round and drop in to it. */
+export interface RoundLive extends LiveSetup {
+  round_id: number;
+}
+
+/** The setup of a game to play from the start: Team and map ids. */
+export interface NewGameParams {
+  team_red: number;
+  team_blue: number;
+  arena_map: number;
+}
+
+/** One of the twelve in a new game, with their role's limits as `PlaybackMapPlayerBase` has them. */
+export interface NewGamePlayer {
+  id: number;
+  name: string;
+  team: Side;
+  role: string;
+  start_lives: number;
+  max_lives: number;
+  max_shots: number;
+  max_missiles: number;
+  special_cost: number | null;
+}
+
+/** `GET rounds/new-game/` (LIVE-07): a game with no saved Round behind it. */
+export interface NewGame extends LiveSetup {
+  team_red_name: string;
+  team_blue_name: string;
+  arena_map_name: string;
+  players: NewGamePlayer[];
+}
+
+/** `GET rounds/live-engine/`: the simulator's own source files, by path. */
+export interface LiveEngine {
+  files: Record<string, string>;
 }
 
 /** One **Missiled event** row of the Missile log (`MissileRow`; roles only, no player names). */

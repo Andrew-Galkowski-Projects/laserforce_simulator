@@ -233,6 +233,7 @@ describe('Match History (/matches)', () => {
     expect(links(header?.querySelector('.match-list__actions'))).toEqual([
       ['New Match', '/matches/new'],
       ['New Single Round', '/rounds/new'],
+      ['Play It Yourself', '/rounds/new-game'],
       ['Batch Simulate', '/matches/batch'],
       ['Import Game Log', '/rounds/import'],
     ]);
@@ -244,6 +245,7 @@ describe('Match History (/matches)', () => {
   it.each([
     ['New Match', '/matches/new'],
     ['New Single Round', '/rounds/new'],
+    ['Play It Yourself', '/rounds/new-game'],
     ['Batch Simulate', '/matches/batch'],
     ['Import Game Log', '/rounds/import'],
   ])('opens %s at %s from the header', async (label, url) => {
@@ -280,6 +282,7 @@ describe('Match History (/matches)', () => {
     expect(links(empty)).toEqual([
       ['New Match', '/matches/new'],
       ['New Single Round', '/rounds/new'],
+      ['Play It Yourself', '/rounds/new-game'],
       ['Batch Simulate', '/matches/batch'],
       ['Import Game Log', '/rounds/import'],
     ]);

@@ -21,6 +21,14 @@ _Avoid_: "standalone round", "detailed round"
 A **Round** produced by the **Simulator**, carrying `GameRound.is_simulated = True` — the provenance distinction that drives the "[Simulated]" watermark on the **Round report** (RV-03). A Round paired with an **Actual game log** is an **Imported round** instead.
 _Avoid_: inferring simulated-vs-real from `rng_seed` presence (a null seed means "predates SIM-07", not "real game") — provenance is the explicit `is_simulated` flag.
 
+**Live round**:
+A **Simulated round** a person **drops in** to: from the tick they join, they play one slot and the **Simulator** plays the other eleven. It is never saved as a Round and never counts in career stats.
+_Avoid_: "live game" for an **Imported round** or a Round shown on Playback
+
+**Shared game**:
+A **Live round** several people play at once, each in their own slot, from a lobby one of them hosts. Joining needs no **Account**; hosting does. The Round is not saved; each person's result is, apart from all career stats.
+_Avoid_: "multiplayer match", "Match" (a Shared game is one Round)
+
 **Actual game log**:
 The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`. It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).
@@ -145,7 +153,7 @@ _Avoid_: "swap"; calling it a **Combo resupply** or a double (both supports Resu
 An action by any player signalling they need a **Resupply**, resolved at end of tick against eligible nearby support players. On a map round a Commander, Heavy or Scout makes one only on a **Resupply visit**.
 
 **Resupply visit**:
-A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Each of them also makes an **opening visit** as the **Round** starts, before going out (CAL-09). Map rounds only.
+A Commander, Heavy or Scout low on **Lives** or **Shots** (about a third of the cap; a Scout at two-thirds of its **Lives**, CAL-13) walks back to its Medic and Ammo, waits briefly for both, takes its **Resupplies** (as **Combo resupplies** where it can) until it is **Satisfied**, then goes back out and does not start another for 160 ticks, unless it makes a **Critical visit** (CAL-03, CAL-04). Each of them also makes an **opening visit** as the **Round** starts, before going out (CAL-09). A Medic gives no **Lives** to a teammate above two-thirds of its cap (CAL-13). Map rounds only.
 _Avoid_: calling one Resupply a visit; in `round_probe` a visit is measured from the Resupply events (a gap of 15 s or less), which is not the engine's visit.
 
 **Critical visit**:
@@ -242,9 +250,26 @@ An extra shot the attacker may fire after a **Hit** that did *not* **Down** the 
 **Reaction shot**:
 A shot the defender may fire back after being **Tagged** or **Missed** — it *requires a prior enemy **Shot** at the defender*. Distinct from an **Overwatch shot** (pre-emptive, no prior Shot).
 
+**Crossed shot**:
+A **Reaction shot** fired in the same instant as the **Tag** that **Down**ed the shooter: both players faced each other and both pulled the trigger, so both can go Down.
+_Avoid_: "trade" for it (a trade is any exchange of Shots)
+
 **Overwatch shot**:
 The shot a player in **Overwatch** (a **Hold**ing player) fires automatically the moment an enemy enters its **Line of sight**, *with no prior enemy **Shot** against the holder* — a pre-emptive trigger, the inverse of a **Reaction shot**. A full **Shot** in every other respect: consumes one **Shot**, rolls the normal hit chance, can **Tag**/**Down**, chains a **Follow-up shot**, and provokes a **Reaction shot** from its victim.
 _Avoid_: calling it a **Reaction shot** (a Reaction shot is retaliation *after* being shot at; an Overwatch shot fires *first*).
+
+**Field of view**:
+The part of the arena a player is looking at: a cone round its **Heading**, inside its **Line of sight**. A player shoots at an enemy who stays in it sooner and sooner.
+_Avoid_: using it for the **Line of sight**, which is what walls allow on every side
+
+**Heading**:
+The way a player faces: where it walks, or the enemy it is trading with; standing still, the enemy it expects.
+
+**Spotting**:
+Noticing an enemy in **Line of sight**: at once inside the **Field of view** or right beside the player, by a chance glance anywhere else (better player awareness, likelier). Only a spotted enemy is remembered or shot at, and it stays spotted until it leaves sight. An attacker the player had not spotted draws fewer **Reaction shots**.
+
+**Focus fire**:
+Preferring a target that a teammate has just hit and that is not **Down** yet.
 
 **Re-sighting**:
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
@@ -255,7 +280,7 @@ The player who last hit someone cannot **Tag** them again in their **Reset windo
 _Avoid_: "lock" (a **Lock** is a missile's)
 
 **Re-tag**:
-Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
+Going after a **Down**ed enemy to **Tag** it again in its **Reset window**. A player who saw the enemy go Down keeps the cell where it last saw it in sight, or walks to a cell that sees it, and attempts a **Shot** the moment the enemy is **Taggable**. Not everybody who could go does. The **Same-target rule** makes it mostly a teammate's Tag, not the first tagger's.
 _Avoid_: reading it as a chase (the **Follow rule** still bars a **Chaser**)
 
 **Hunt**:

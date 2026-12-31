@@ -15,7 +15,7 @@ from unittest import mock
 
 import pytest
 
-from matches.sim_helpers import goal_scoring
+from matches.sim_helpers import goal_scoring, map_context
 from matches.sim_helpers.goal_scoring import (
     draw_goal,
     enemy_base_cells,
@@ -592,6 +592,11 @@ class TestArrayScoresMatchTheFormula(unittest.TestCase):
             values = {c: rng.choice([0.0, 0.1, 0.35, 1.0]) for c in candidates}
             args = (me, candidates, values.__getitem__, [me, mate, other], ctx, 5)
             assert score_candidates(*args) == _plain_scores(*args)
+            # LIVE-03: the browser has no numpy.
+            ctx.__dict__.pop("_walk_rows", None)
+            with mock.patch.object(goal_scoring, "np", None):
+                with mock.patch.object(map_context, "np", None):
+                    assert score_candidates(*args) == _plain_scores(*args)
 
     def test_no_candidates_give_nothing(self) -> None:
         me = _ps("a", "red", (0, 0))

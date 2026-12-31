@@ -1325,14 +1325,13 @@ class TestDefenseResupplyGoal:
         ctx = _grid_map(high_los=[(1, 1)])
         assert _choose(medic, [medic, ally], ctx, action="resupply_ally") == (1, 1)
 
-    @pytest.mark.parametrize(
-        "role, plan_type", [("medic", "resupply_lives"), ("ammo", "resupply_ammo")]
-    )
+    @pytest.mark.parametrize("role, planned", [("medic", False), ("ammo", True)])
     def test_the_action_itself_is_unaffected(
-        self, role: str, plan_type: str, monkeypatch: pytest.MonkeyPatch
+        self, role: str, planned: bool, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Decision 24 is about where the support walks. Rolling the Action still
-        # plans a Resupply on an ally who is well above the share.
+        # plans a Resupply on an ally who is well above the share. CAL-13: only the
+        # Ammo's; a Medic keeps its lives for someone who is running out.
         support = _placed(role)
         ally = _placed("scout", (0, 1))
         ally.final_lives = ally.max_lives - 1
@@ -1352,7 +1351,10 @@ class TestDefenseResupplyGoal:
         other = _placed("ammo" if role == "medic" else "medic", (0, 2))
         ctx = _grid_map(sight={"0,0": {"0,1"}, "0,1": {"0,2"}})
         plans = combat.plan_action(support, [support, ally, other], 100, ctx)
-        assert [(p["type"], p["target"]) for p in plans] == [(plan_type, ally)]
+        resupplies = [
+            (p["type"], p["target"]) for p in plans if "resupply" in p["type"]
+        ]
+        assert resupplies == ([("resupply_ammo", ally)] if planned else [])
 
 
 @pytest.mark.usefixtures("no_hunt")

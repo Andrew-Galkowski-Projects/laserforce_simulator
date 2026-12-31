@@ -87,6 +87,20 @@ describe('PlaybackMap (beta, contract only)', () => {
     http.expectNone(() => true);
   });
 
+  it('offers the sight cones, on at first, only for a Round that has them (MECH-27)', async () => {
+    const open = async (map: PlaybackMapData): Promise<HTMLInputElement | null> => {
+      await render(map);
+      await openMap();
+      http.match(() => true);
+      return host().querySelector<HTMLInputElement>('.pm-cones input');
+    };
+    expect(await open(playbackMap())).toBeNull();
+    const players = [playbackMapPlayer({ headings: [[0, 90]] })];
+    const box = await open(playbackMap({ players, cone_degrees: 110 }));
+    expect(box?.checked).toBe(true);
+    expect(text(host().querySelector('.pm-cones'))).toBe('Show where players look');
+  });
+
   async function openMap(): Promise<void> {
     toggle()?.click();
     await fixture.whenStable();

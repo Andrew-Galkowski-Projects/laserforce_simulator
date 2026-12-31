@@ -154,7 +154,7 @@ const MIN_TEXT_CONTRAST = 4.5;
 
 /**
  * Colour tokens painted over the always-white processed map image, so dark mode keeps the
- * light value (the dark block still declares them).
+ * light value (the dark block still declares them), and Drop in's arena, dark in both modes.
  */
 const SAME_IN_BOTH_SCHEMES: readonly string[] = [
   '--lf-map-marker-off',
@@ -164,6 +164,7 @@ const SAME_IN_BOTH_SCHEMES: readonly string[] = [
   '--lf-gauge-track',
   ...Array.from({ length: 10 }, (_, i) => `--lf-special-lap-${i + 1}`),
   '--lf-special-stripe',
+  ...LF_COLOUR_TOKENS.filter((name) => name.startsWith('--lf-arena-')),
 ];
 
 /** The special bar's ten lap colours (RV-07b): green, orange, red, then ever darker reds. */

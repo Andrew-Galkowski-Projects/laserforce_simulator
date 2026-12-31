@@ -34,6 +34,7 @@ from laserforce_simulator.api.exceptions import (
     validate_form_or_raise,
 )
 from laserforce_simulator.api.forms import plain_form_data
+from matches.shared_results import claim_guest_results
 
 from .api_forms import OAuthStartParamsForm
 from .api_views import save_or_form_error
@@ -303,6 +304,7 @@ class OAuthCompleteAPIView(views.APIView):
             )
         except IdentityLinkedElsewhere as error:
             raise LinkedElsewhere(provider_name(identity.provider)) from error
+        claim_guest_results(request, user)
         response = Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
         set_refresh_cookie(response, str(RefreshToken.for_user(user)))
         delete_pending_cookie(response)

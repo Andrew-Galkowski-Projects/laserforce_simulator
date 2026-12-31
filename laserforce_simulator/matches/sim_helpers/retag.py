@@ -8,6 +8,7 @@ does two things, both on map rounds only:
   Commander, Heavy or Scout keeps the remembered cell in its sights, or walks to a
   cell that sees it when it can be there before the enemy is Active again. It gives
   up when it sees the cell empty, and after ``MAX_RESETS`` Reset Downs in a row.
+  CAL-11: each player goes for a given Down with ``GOAL_CHANCE``, one roll a Down.
 - **The Shot** (``retag_attempts``, beside ``sighting.sighting_attempts``). The tick
   the enemy is Taggable it fires, with the chance ``player_awareness`` in 100: one
   roll a Down, waiting for the shot cooldown. Any Role, and a Holding player whose
@@ -22,6 +23,7 @@ from __future__ import annotations
 import random
 from typing import Any, Collection
 
+from . import field_of_view
 from .follow_rule import may_tag
 from .mechanics import cooldown_ticks, medic_passed_over, same_target_barred
 from .time_constants import RESPAWN_TICKS, TICK_SECONDS
@@ -30,7 +32,12 @@ from .time_constants import RESPAWN_TICKS, TICK_SECONDS
 RETAG: bool = True
 
 #: Reset Downs in a row on one enemy before a player stops waiting for the next.
-MAX_RESETS: int = 3
+MAX_RESETS: int = 1
+
+#: CAL-11: the chance that a player who could go for a Re-tag does, decided once a
+#: Down. With everybody going, whole teams stood guard over one Reset player, and
+#: skirmishes ended more one-sided than in the real logs.
+GOAL_CHANCE: float = 0.5
 
 #: The Roles that leave what they were doing for it; the supports only shoot.
 GOAL_ROLES: frozenset[str] = frozenset({"commander", "heavy", "scout"})
@@ -102,6 +109,7 @@ def retag_attempts(
                 if player.retag_rolls.get(enemy.tag_id_key) != enemy.last_downed_time
                 and _open_to(player, enemy, tick)
                 and movement_ctx.can_see(here, (enemy.cell_row, enemy.cell_col))
+                and field_of_view.has_spotted(player, enemy, movement_ctx)
             ),
             None,
         )
@@ -115,6 +123,15 @@ def retag_attempts(
                 {"attacker": player, "defender": target, "overwatch": False}
             )
     return attempts
+
+
+def _goes(player: Any, enemy: Any) -> bool:
+    """Whether *player* makes this Down of *enemy* its goal: one roll a Down."""
+    down, goes = player.retag_goes.get(enemy.tag_id_key, (None, False))
+    if down != enemy.last_downed_time:
+        goes = random.random() < GOAL_CHANCE
+        player.retag_goes[enemy.tag_id_key] = (enemy.last_downed_time, goes)
+    return goes
 
 
 def retag_goal(
@@ -143,6 +160,8 @@ def retag_goal(
         if sees_cell and not movement_ctx.can_see(
             here, (enemy.cell_row, enemy.cell_col)
         ):
+            continue
+        if not _goes(player, enemy):
             continue
         steps = abs(cell[0] - here[0]) + abs(cell[1] - here[1])
         known.append((not sees_cell, steps, enemy.tag_id_key, cell, enemy))

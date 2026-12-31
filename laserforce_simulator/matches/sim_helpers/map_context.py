@@ -16,7 +16,10 @@ from bisect import bisect_left
 from dataclasses import dataclass
 from typing import Any
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # LIVE-03: the browser plays without it, to load 5 MB less
+    np = None  # type: ignore[assignment]
 
 #: MOVE-08: the square of hand-built contexts and ``from_dict`` (30 px at
 #: ``core.models.DEFAULT_FEET_PER_PIXEL`` = 1/6 ft a pixel). Syracuse's real
@@ -160,6 +163,17 @@ class MapContext:
             cells.append((int(r), int(c)))
         return sorted(cells)
 
+    def open_side(self, cell: tuple[int, int]) -> int:
+        """MECH-27: the direction *cell* sees the most floor in, in whole degrees (0 is
+        right, 90 is down). Kept per cell."""
+        sides = self.__dict__.setdefault("_open_sides", {})
+        if cell not in sides:
+            seen = self.cells_visible_from(cell)
+            down = sum(r - cell[0] for r, _ in seen)
+            right = sum(c - cell[1] for _, c in seen)
+            sides[cell] = round(math.degrees(math.atan2(down, right))) % 360
+        return sides[cell]
+
     def elevation_at(self, r: int, c: int) -> float:
         """Return the elevation of cell (r, c), defaulting to 0.0.
 
@@ -246,14 +260,18 @@ class MapContext:
             }
         return index
 
-    def walk_row(self, start: tuple[int, int]) -> np.ndarray:
-        """``walk_distances(start)`` as an array over ``cell_index``; -1 is
+    def walk_row(self, start: tuple[int, int]) -> np.ndarray | list[int]:
+        """``walk_distances(start)`` as an array (a list without numpy) over ``cell_index``; -1 is
         unreachable. Kept per start, because the goal draw asks for the same cells
         again and again. Read-only."""
         rows = self.__dict__.setdefault("_walk_rows", {})
         row = rows.get(start)
         if row is None:
             index = self.cell_index()
+            if np is None:
+                steps_to = self.walk_distances(start)
+                rows[start] = [steps_to.get(cell, -1) for cell in index]
+                return rows[start]
             small = len(index) <= np.iinfo(np.int16).max
             row = np.full(len(index), -1, dtype=np.int16 if small else np.int32)
             for cell, steps in self.walk_distances(start).items():

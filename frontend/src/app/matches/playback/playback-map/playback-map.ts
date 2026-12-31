@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { MatCheckbox } from '@angular/material/checkbox';
 import { MapBase } from '../../../api/maps.models';
 import { MapsService } from '../../../api/maps.service';
 import {
@@ -157,10 +158,43 @@ interface Scene {
   overlays: Overlays;
   locks: LockOverlays;
   bases: readonly BaseMarker[];
+  /** MECH-27: the sight cones' width in radians; 0 draws none. */
+  cone: number;
+}
+
+/** A sight cone's two layers, as (reach in marker sizes, opacity): stronger near the player. */
+const CONE_LAYERS = [
+  [1.8, 0.16],
+  [3.4, 0.14],
+] as const;
+
+/**
+ * MECH-27: each player's sight cone in its Side colour. It shows the way the player looks, not
+ * how far: walls are not cut out of it. A deactivated player has none.
+ */
+function drawCones(ctx: CanvasRenderingContext2D, scene: Scene, colours: Palette): void {
+  const tick = scene.t * TICKS_PER_SECOND;
+  for (const { path, off, side } of scene.markers) {
+    if (!path.heading || off(tick)) {
+      continue;
+    }
+    const [x, y] = path.at(tick);
+    const angle = path.heading(tick);
+    ctx.fillStyle = colours.side[side];
+    for (const [reach, alpha] of CONE_LAYERS) {
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.arc(x, y, reach * scene.size, angle - scene.cone / 2, angle + scene.cone / 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 /**
- * Draws bases, trails, Tag lines and bursts, missile Locks, then markers; ported from the
+ * Draws bases, sight cones, trails, Tag lines and bursts, missile Locks, then markers; ported from the
  * Django overlay.
  */
 function drawMap(ctx: CanvasRenderingContext2D, scene: Scene, colours: Palette): void {
@@ -172,6 +206,9 @@ function drawMap(ctx: CanvasRenderingContext2D, scene: Scene, colours: Palette):
   ctx.strokeStyle = colours.border;
   ctx.strokeRect(1.5, 1.5, w - 3, h - 3);
   drawBases(ctx, scene.bases, scene.zone, colours);
+  if (scene.cone) {
+    drawCones(ctx, scene, colours);
+  }
   drawTrails(ctx, scene.markers, scene.zone, scene.t, colours);
   drawOverlays(ctx, scene.overlays, scene.zone, scene.size, colours);
   drawLocks(ctx, scene.locks, scene.zone, scene.size, colours);
@@ -493,7 +530,7 @@ function drawMarkers(
     const [x, y] = marker.path.at(tick);
     const look = markerLook(marker.side, marker.off(tick), colours);
     ctx.globalAlpha = look.alpha;
-    if (marker.path.heading) {
+    if (marker.path.pointer && marker.path.heading) {
       // Under the pips and the special bar, which a player facing down the image points at.
       drawPointer(ctx, headingPointer([x, y], size, marker.path.heading(tick)), look.colour);
     }
@@ -708,7 +745,7 @@ function drawRolling(
  */
 @Component({
   selector: 'app-playback-map',
-  imports: [MatButton],
+  imports: [MatButton, MatCheckbox],
   templateUrl: './playback-map.html',
   styleUrl: './playback-map.scss',
 })
@@ -736,6 +773,12 @@ export class PlaybackMap {
   /** The map editor's bases, once the zone config arrives; none when it fails. */
   private readonly bases = signal<readonly MapBase[]>([]);
   private requested = false;
+  /** MECH-27: whether the map draws the sight cones. */
+  protected readonly showCones = signal(true);
+  /** Whether this Round has any: an Imported round and an older one have none. */
+  protected readonly hasCones = computed(
+    () => !!this.map()?.cone_degrees && this.markers().some((m) => m.path.heading),
+  );
 
   private readonly image = viewChild<ElementRef<HTMLImageElement>>('image');
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('canvas');
@@ -812,6 +855,8 @@ export class PlaybackMap {
       const spans = this.spans();
       const bases = this.bases();
       const marks = this.baseMarks();
+      const degrees = this.showCones() ? (this.map()?.cone_degrees ?? 0) : 0;
+      const cone = (degrees * Math.PI) / 180;
       // Redraw when a role icon's PNG arrives, so a paused map swaps its dots for icons.
       roleIconLoads();
       const img = this.image()?.nativeElement;
@@ -833,7 +878,7 @@ export class PlaybackMap {
       const overlays = overlaysAt(events, cursor, at, bases);
       const locks = lockOverlaysAt(spans, cursor, at);
       const t = cursor / TICKS_PER_SECOND;
-      const scene = { markers, zone, size, t, now, overlays, locks, bases: marks };
+      const scene = { markers, zone, size, t, now, overlays, locks, bases: marks, cone };
       drawMap(ctx, scene, readPalette(canvas));
     });
     this.destroyRef.onDestroy(() => {

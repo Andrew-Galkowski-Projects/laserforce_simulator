@@ -22,7 +22,10 @@ Moved verbatim from `laserforce_simulator/matches/CLAUDE.md`; the app index ther
 - `test_serializers.py` — unit tests for all five serializer classes (including list vs detail split)
 - `test_apis.py` — HTTP-level tests for `/api/matches/` and `/api/rounds/` (including `/events/` action), reading through the ANG-01a envelope
 - `test_api_filters.py` — ANG-01a `MatchFilterSet` / `GameRoundFilterSet` / events filters (incl. typed-filter 400s), events `timestamp` order + pagination, match / round ordering
+- `test_lives_where_needed.py` — CAL-13: a Medic's lives go to whoever is running out (own pick, request, double), a Scout's earlier visit; no DB required
 - `test_life_loss.py` — CAL-09 and MECH-30: the opening Resupply visit, a Shot needing sight when it lands, the Medic taking cover and being passed over; no DB required
+- `test_field_of_view.py` — MECH-27 and MECH-22: the cone, spotting, the heading, reactions to an unseen attacker, the Shot at an enemy who stays in the cone; no DB required
+- `test_focus_fire.py` — MECH-14: Focus fire, and a call-out of what the caller sees now; no DB required
 - `test_hunt.py` — CAL-10: who hunts and when, shared sightings, the sweep, the step in `choose_goal_cell`; no DB required
 - `test_retag.py` — MECH-09: the Same-target rule at every Shot kind, the missile and Overwatch; `retag_attempts` (the window, one roll a Down, who may not) and `retag_goal`; no DB required
 - `test_tag_cooldown.py` — 23 pure-unit tests for MECH-02 same-target restriction and `game_awareness` gate; no DB required

@@ -10320,6 +10320,39 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-13 · [DONE] A losing team runs out together (CAL-11, 2026-12-30)
+
+**[DONE] Shipped (2026-12-30).** Medics kept topping up a nearly full Commander or Ammo while Scouts ran out, so the last player left had Lives to
+spare. Now a Medic gives none above two-thirds of the cap (`support_survival.ENOUGH_LIVES_SHARE`), and Scouts come back sooner
+(`VISIT_LIVES_SHARE`). Team wipes 55 -> 68% (real 67), Commanders eliminated 30 -> 38% (real 38), average win unchanged. Full tables:
+`docs/lfstats-import.md`.
+
+### CAL-12 · [DONE] Wins are too big (owner, 2026-12-30)
+
+**[DONE] Shipped (2026-12-30).** Skirmishes were too one-sided: whole teams went for a Re-tag, and two players could not Down
+each other in the same instant. Now half go, for the first Reset only (`retag.GOAL_CHANCE`), a Downed player may land a Crossed
+shot (`shot.CROSSED_SHOT_CHANCE`), and everyone sets out for the Bases later (`base_run.OWN_START_FULL_TICK`). Average win
+10,172 -> 8,719 (real 7,902); team wipes 66 -> 55% (real 67). Full tables: `docs/lfstats-import.md`. What is left: CAL-11.
+
+### MECH-27 · [DONE] Field of view: a heading and a sight cone (owner, 2026-11-12)
+
+**[DONE] Shipped (2026-12-30).** Every simulated player has a heading and a sight cone of 110
+degrees (sim_helpers/field_of_view.py). It spots enemies in the cone, beside it, or by a chance
+glance that player awareness helps; only a spotted enemy is remembered or shot at, and a Hit from an
+unseen attacker draws fewer Reaction shots. Standing still, a player watches the enemy it expects.
+The Playback map draws the cones (GameRound.headings_json).
+
+From real play. Every player on the map has a **heading** and a sight cone of 75-110 degrees
+(width to be settled). The heading faces the direction of movement, except while tagging, when
+it faces the player being tagged. Inside the cone a player trades Tags more readily, and an
+Active player never leaves a taggable enemy in its cone untagged; outside the cone or behind, the
+trading chance is lower. The cone shows on the Playback map. **Open for the grill:** the cone
+width and whether a stat sets it; how "higher" and "lower" trading chances enter the shot and
+Reaction-shot rolls; whether the cone also limits memory updates and detection (who "sees"
+whom); heading while Stationary (hide, hold, capture); how "never leaves untagged" sits with
+shot cadence and the stamina spend; the Playback drawing; the engine cost of an angle check per
+pair per tick.
+
 ---
 
 ---
@@ -10550,6 +10583,10 @@ survival time over a fixed seed set, so the PR can show the rule moves them.
 Draws no new RNG; every replay and parallel path runs the same `_simulate_round`.
 **Changes seeded outcomes**, so it folds into the `CAL-01` re-baseline and
 `lfstats_calibrate` is re-run after it.
+
+**Fixed (owner, 2026-12-30).** Crossing a bent Trail counted the whole bend as walked, so players were
+barred from Tagging someone they had not followed. One step now counts as one step: bans 53 -> 23 a
+Round, scores unchanged within luck (`docs/lfstats-import.md`, "The Follow rule's false bans").
 
 ### MOVE-08 · [DONE] Downed players move off
 
@@ -11186,6 +11223,20 @@ CAL-02 counter (Downs given and taken per role, times tagged in the Reset window
 `round_probe`. Pairs with MOVE-10, which makes the Downed player move away: the two together are
 the chase the arena's logs show (76% of a 1-hit player's three-tag Downs go unanswered).
 
+### MECH-22 · [DONE] An enemy in sight for several ticks is tagged quickly (owner, 2026-11-10)
+
+**[DONE] Shipped (2026-12-30).** An Active enemy who stays in a player's sight cone is shot at with
+a chance of 10%, 30%, then 50% a tick (field_of_view.TRADE_RAMP), less a player's hesitation and at
+the supports' idle-trade share. Built with MECH-27; measured in docs/lfstats-import.md.
+
+From CAL-03's review: players sit in each other's sight without tagging. In real games that
+almost never happens. When an enemy has been in sight for more than one tick, the chance of
+choosing to tag it should rise very quickly with each further tick in sight. **Open for the
+grill:** the curve (per-tick ramp and cap), whether it counts per enemy or for any enemy, whether
+it resets on a Down or loss of sight, which stats scale it, the real measure to calibrate it
+against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
+idle trade (P2) and MECH-18's re-engage rule.
+
 ---
 
 ---
@@ -11541,5 +11592,102 @@ Highlights tab:
 (`highlights_json`). **Acceptance:** every Highlight in `highlights_json` appears as a timeline pip
 and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
 prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
+
+---
+
+## Phase 3.7 — Drop-in play (owner, 2026-12-29)
+
+### LIVE-02 · [DONE] The simulator in the browser
+
+**[DONE] Shipped (2026-12-30).** The simulator runs in a web worker (Pyodide, served with the app),
+fed by GET /api/rounds/live-engine/. numpy became optional in the engine, so the browser does not
+download it.
+
+A web worker runs `matches/live_round.py` with stand-ins for the Django imports, and the prototype's
+screen draws it. A playable prototype exists outside the repo; this task brings the worker and its
+build step into `frontend/`.
+
+### LIVE-03 · [DONE] Drop in from Playback
+
+**[DONE] Shipped (2026-12-30).** Drop in button on Playback, the Play screen /rounds/:id/play, GET
+/api/rounds/<id>/live/, and a line that says when the replay differs from the saved Round.
+
+A **Drop in** button on Playback and a Play screen, for any Simulated round on any map. An endpoint
+serves the seed, the roster snapshot and `pack_map`. Compare the replay with the saved events and
+say so when they differ (the engine or the map changed since).
+
+### LIVE-04 · [DONE] Full rules on screen
+
+**[DONE] Shipped (2026-12-30).** Missile locks both ways with a warning, nukes, bases and
+eliminations, in the same change as LIVE-03.
+
+Missile Locks both ways with a warning, enemy nukes, bases, eliminations.
+
+### LIVE-06 · [DONE] Tags, sounds and status you can read
+
+**[DONE] Shipped (2026-12-30).** From Andrew's first try of LIVE-04: tags did not seem to register,
+the down time counted in seconds, and a nuke went unnoticed.
+
+A Shot answers at the click, and one that cannot tag says why. Players show shields, lives, shots,
+missiles and special as in Playback. Being down shows a clock without a number. A nuke has a siren, a
+flash and a wave. The sounds come from the fps_sm5 generator. See `docs/agents/matches/live-round.md`.
+
+### LIVE-07 · [DONE] Start a new game on a map (owner, 2026-12-29: "eventually")
+
+**[DONE] Shipped (2026-12-30).** Play It Yourself (`/rounds/new-game`) picks two teams and a map;
+the Play screen then plays the Round from tick 0. `GET /api/rounds/new-game/` sends the rosters and
+the map; the browser draws the seed, a new one each game. The result card shows both teams' scores.
+See `docs/agents/matches/live-round.md`.
+
+Pick a map, two teams and a slot, and play from tick 0, with no saved Round. `LiveRound` already
+plays from tick 0 with a person in a slot. Left: a New game screen, an endpoint that sends two
+rosters, `pack_map` and a fresh seed (`live_payload` takes a saved `GameRound` only), and a result
+card with no saved Round to compare with. Still in the browser. Needs LIVE-03.
+
+### LIVE-08 · [DONE] Several people in one game (owner, 2026-12-29: "eventually")
+
+**[DONE] Shipped (2026-12-30).** Host a game, send the link or list it, and up to twelve people play
+one simulated game, guests too. A game server process (`manage.py live_server`, ADR-0055) runs it
+and decides which tags count; each person is sent only what they can see or hear. People drop in and
+out while it runs. See `docs/agents/matches/shared-games.md`.
+
+The in-browser simulator serves one person: `LiveRound.live` is one slot, the page decides its own
+hits, gets all twelve positions and can pause. A shared game needs:
+
+- One place that runs it. Recommended: a game server process beside gunicorn (whose three sync
+  workers cannot hold a game or a constant connection), running the same `LiveRound`. A browser as
+  host saves the server, but the game ends with the host and the host could cheat.
+- Several person slots in `LiveRound`, an action for each a tick, and the simulator back in a slot
+  when its person leaves. No pause.
+- People's positions sent several times a second: a half-second tick would show them late.
+- Tags decided by the shared game, and each person sent only what they can see or hear.
+
+Shared games are saved, because guests keep their stats (LIVE-09). Ask the owner first: where the
+server runs; where these stats show (suggested: apart from the simulated career stats). Needs an
+ADR. Needs LIVE-07.
+
+### LIVE-09 · [DONE] Keep a guest's stats from shared games
+
+**[DONE] Shipped (2026-12-30).** Each person's result in a shared game is saved when it ends and
+shown at `/play/results`, apart from all career stats. A guest is known by a cookie; signing up in
+that browser, still with an Invite, moves their results to the new Account. See
+`docs/agents/matches/shared-games.md`.
+
+The lobbies shipped with LIVE-08: a code link for every game, a public list, joining without an
+Account. Left: saving shared games and their stats.
+
+A guest's stats are kept and linked if they make a profile later (owner, 2026-12-29): a cookie holds
+only a private, unguessable guest ID, the server saves the stats under it, and signing up in that
+browser moves them to the new Account. A cleared cookie or another device loses the link. Ask the
+owner: whether a guest may sign up without an **Invite**, which they need today; where these stats
+show (suggested: apart from the simulated career stats).
+
+### LIVE-10 · [DONE] Matchmaking
+
+**[DONE] Shipped (2026-12-30).** Find a game on `/play` opens a public game with room, one still in
+its lobby first; with none, an Account goes to the hosting form. No waiting queue.
+
+A Find a game button that picks a lobby. Only worth it once enough people are online at the same
+time. Needs LIVE-09.
 
 ---

@@ -2213,6 +2213,58 @@ class TestMech09RetagDeterminism:
 
 
 @pytest.mark.django_db
+class TestMech27FieldOfViewDeterminism:
+    """Glances and trades roll in the shuffled player order, so a map round with sight
+    cones, trades and Focus fire plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import engagement, field_of_view
+
+        team_red, _ = make_team_with_slots("M27ParR")
+        team_blue, _ = make_team_with_slots("M27ParB")
+        arena_map = _move01_make_map("M27ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        trades: list = []
+        focused: list = []
+        real_trades = field_of_view.trade_attempts
+        real_under_fire = engagement.under_fire
+
+        def spy_trades(*args):
+            found = real_trades(*args)
+            trades.extend(found)
+            return found
+
+        def spy_under_fire(*args):
+            hit = real_under_fire(*args)
+            if hit:
+                focused.append(args)
+            return hit
+
+        # The spies reach only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(field_of_view, "trade_attempts", spy_trades)
+        monkeypatch.setattr(engagement, "under_fire", spy_under_fire)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=627)
+        monkeypatch.undo()
+        assert trades, "no player shot at an enemy who stayed in its cone"
+        assert focused, "no player saw an enemy under a teammate's fire"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=627,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestCal10HuntDeterminism:
     """The Hunt's sweep draws in the shuffled player order, so a map round with it
     plays the same serial and parallel."""
@@ -2675,7 +2727,9 @@ class TestSm502DownedPackIsDark:
         real_resolve = shot_mod.resolve_shot
 
         def spy_resolve(attacker, defender, tick, **kwargs):
-            invalid = not attacker.is_active_at(tick) or (
+            # CAL-11: a Crossed shot left its gun in the instant its shooter went Down.
+            dark = not kwargs.get("crossed") and not attacker.is_active_at(tick)
+            invalid = dark or (
                 defender.final_lives > 0 and not defender.is_taggable_at(tick)
             )
             stats["entries"] += 1

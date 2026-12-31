@@ -3,4 +3,6 @@
 export const environment = {
   production: true,
   apiBaseUrl: '/api',
+  /** The game server (LIVE-08): an address, or a path on this page's own host. */
+  liveUrl: '/live/',
 };

@@ -281,6 +281,8 @@ describe('app routes', () => {
     it.each([
       ['/matches/new', 'match', MatchDetail, 'New Match - Laserforce Simulator'],
       ['/rounds/new', 'round', RoundDetail, 'New Single Round - Laserforce Simulator'],
+      ['/rounds/new-game', 'play', RoundDetail, 'Play It Yourself - Laserforce Simulator'],
+      ['/rounds/host-game', 'host', RoundDetail, 'Host a Game - Laserforce Simulator'],
     ])(
       'resolves %s to the setup form (kind %s), not to a detail page',
       async (url, kind, detail, title) => {

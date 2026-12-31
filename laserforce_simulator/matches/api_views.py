@@ -28,10 +28,17 @@ from matches.filters import GameEventFilterSet, GameRoundFilterSet, MatchFilterS
 from matches.forms import (
     MatchSetupForm,
     SaveBatchGamesForm,
+    NewGameForm,
     SingleRoundSetupForm,
     TdfUploadForm,
 )
 from matches.job_status import build_batch_status_response, build_save_status_response
+from matches.live_bundle import (
+    NotPlayableError,
+    live_payload,
+    new_game_payload,
+    simulator_files,
+)
 from matches.models import GameRound, Match, PlayerRoundState
 from matches.playback import round_playback
 from matches.serializers import (
@@ -41,6 +48,7 @@ from matches.serializers import (
     MatchDetailSerializer,
     MatchSerializer,
 )
+from matches.live_server.tickets import make_ticket
 from matches.services import (
     MatchSetupError,
     build_heatmap,
@@ -48,6 +56,7 @@ from matches.services import (
     build_round_comparison,
     build_round_player_report_data,
     build_round_report_data,
+    check_matchup,
     create_sandbox_match,
     create_sandbox_round,
     resolve_batch_teams,
@@ -277,6 +286,54 @@ class GameRoundViewSet(ListOnlyFilterMixin, ReadOnlyModelViewSet):
         game_round = self.get_object()
         BatchSimulator().ensure_fidelity(game_round, "full")
         return Response(round_playback(game_round))
+
+    @action(detail=True, methods=["get"], url_path="live", url_name="live")
+    def live(self, request: Request, pk: str | None = None) -> Response:
+        """LIVE-03: what the browser needs to replay the Round and let a person
+        drop in to it; 400 with the reason when it cannot be played."""
+        try:
+            return Response(live_payload(self.get_object()))
+        except NotPlayableError as exc:
+            raise ValidationError(str(exc))
+
+    @action(detail=False, methods=["get"], url_path="new-game", url_name="new-game")
+    def new_game(self, request: Request) -> Response:
+        """LIVE-07: two teams and a map for the browser to play from the start. Saves
+        nothing, so it is a GET; 400 for a setup that cannot be played."""
+        form = NewGameForm(request.query_params, user=request.user)
+        validate_form_or_raise(form)
+        try:
+            return Response(
+                new_game_payload(
+                    form.cleaned_data["team_red"],
+                    form.cleaned_data["team_blue"],
+                    form.cleaned_data["arena_map"],
+                )
+            )
+        except (MatchSetupError, NotPlayableError) as exc:
+            raise ValidationError(str(exc))
+
+    @action(detail=False, methods=["post"], url_path="shared-ticket", url_name="ticket")
+    def shared_ticket(self, request: Request) -> Response:
+        """LIVE-08: a ticket to host two teams on a map on the game server, which
+        trusts it instead of a login. 400 for a setup that cannot be played."""
+        form = NewGameForm(
+            data=plain_form_data(NewGameForm, request.data), user=request.user
+        )
+        validate_form_or_raise(form)
+        red, blue = form.cleaned_data["team_red"], form.cleaned_data["team_blue"]
+        try:
+            check_matchup(red, blue)
+        except MatchSetupError as exc:
+            raise ValidationError(str(exc))
+        public = request.data.get("public") is True
+        ticket = make_ticket(red.pk, blue.pk, form.cleaned_data["arena_map"].pk, public)
+        return Response({"ticket": ticket})
+
+    @action(detail=False, methods=["get"], url_path="live-engine", url_name="engine")
+    def live_engine(self, request: Request) -> Response:
+        """LIVE-03: the simulator's source files, for the browser to run."""
+        return Response({"files": simulator_files()})
 
     @action(
         detail=True, methods=["get"], url_path="missile-log", url_name="missile-log"

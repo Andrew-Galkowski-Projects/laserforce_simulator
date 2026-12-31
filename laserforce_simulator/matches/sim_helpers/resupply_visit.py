@@ -135,8 +135,8 @@ def _forget(player: Any, supports: Iterable[Any]) -> None:
 
 
 def _start(player: Any, tick: float) -> Optional[Visit]:
-    """A new visit when lives or shots fall to ``visit_share`` of the cap outside
-    the cooldown (``visit_next_tick``); a Critical visit, at ``VISIT_SEEK_SHARE``
+    """A new visit when lives fall to ``visit_lives_share`` (CAL-13) or shots to
+    ``visit_share`` of the cap outside the cooldown (``visit_next_tick``); a Critical visit, at ``VISIT_SEEK_SHARE``
     or less, needs only ``tick >= critical_visit_next_tick`` (CAL-04b). Else None."""
     if tick == 0 and support_survival.OPENING_DOUBLES.get(player.role, 0) > 0:
         return Visit(phase="go", started=0, opening=True)
@@ -146,7 +146,8 @@ def _start(player: Any, tick: float) -> Optional[Visit]:
         return None
     share = support_survival.visit_share(player)
     low = critical or (
-        player.final_lives <= share * player.max_lives
+        player.final_lives
+        <= support_survival.visit_lives_share(player) * player.max_lives
         or player.final_shots <= share * player.max_shots
     )
     return Visit(phase="go", started=int(tick)) if low else None

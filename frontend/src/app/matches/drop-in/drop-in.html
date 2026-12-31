@@ -1,0 +1,149 @@
+@if (load.notFound()) {
+  <app-record-not-found noun="Round" />
+} @else if (load.loadError(); as message) {
+  <p class="dr-error" role="alert">
+    {{ message }}
+    @if (setup) {
+      <a routerLink="/rounds/new-game">Pick teams and a map</a>
+    }
+  </p>
+} @else if (load.record(); as rec) {
+  <div class="dr-head">
+    <div>
+      <p class="dr-kicker">
+        {{ setup ? 'New game on ' + rec.mapName : 'Drop in at ' + moment() }}
+      </p>
+      <h1>{{ rec.names.red }} vs {{ rec.names.blue }}</h1>
+    </div>
+    <div class="dr-actions">
+      <button mat-stroked-button type="button" (click)="showSettings.set(!showSettings())">
+        Settings
+      </button>
+      @if (setup) {
+        <a mat-stroked-button routerLink="/rounds/new-game" [queryParams]="setup">
+          Change teams or map
+        </a>
+      } @else {
+        <a
+          mat-stroked-button
+          [routerLink]="['/rounds', rec.roundId, 'playback']"
+          [queryParams]="{ t: seconds() }"
+        >
+          Back to Playback
+        </a>
+      }
+    </div>
+  </div>
+
+  @if (simulator.error(); as reason) {
+    <p class="dr-error" role="alert">
+      The Live round stopped: the simulator could not run in this browser.
+      {{ setup ? '' : 'The Playback still works.' }}
+      <small>{{ reason }}</small>
+    </p>
+  }
+
+  @if (game(); as g) {
+    @if (drifted()) {
+      <p class="dr-note" role="status">
+        The simulator has changed since this Round was played, so the Live round differs from its
+        Playback.
+      </p>
+    }
+    @for (current of [g]; track current) {
+      <app-drop-in-stage
+        [game]="current"
+        [(settings)]="settings"
+        [(paused)]="paused"
+        [covered]="showSettings() || !!result()"
+        (left)="leave()"
+        (finished)="ended()"
+      >
+        @if (result(); as r) {
+          <section class="dr-card" aria-labelledby="dr-result">
+            <h2 id="dr-result">{{ r.title }}</h2>
+            @if (!setup) {
+              <p>From when you dropped in:</p>
+            }
+            <dl>
+              @for (line of r.lines; track line.label) {
+                <dt>{{ line.label }}</dt>
+                <dd>{{ line.value }}</dd>
+              }
+            </dl>
+            <div class="dr-actions">
+              <button mat-flat-button type="button" (click)="dropIn()">Play again</button>
+              <button mat-stroked-button type="button" (click)="leave()">Pick a player</button>
+            </div>
+          </section>
+        }
+        @if (showSettings()) {
+          <app-drop-in-settings-panel
+            class="dr-settings"
+            [(settings)]="settings"
+            (closed)="closeSettings()"
+          />
+        }
+      </app-drop-in-stage>
+    }
+  } @else {
+    @if (showSettings()) {
+      <app-drop-in-settings-panel
+        class="dr-panel"
+        [(settings)]="settings"
+        (closed)="showSettings.set(false)"
+      />
+    }
+    <section class="dr-panel" aria-labelledby="dr-pick">
+      <h2 id="dr-pick">Pick a player to take over</h2>
+      <p>
+        {{
+          setup
+            ? 'You play them from the first second.'
+            : 'You start where they stand at ' + moment() + '.'
+        }}
+        The simulator plays the other eleven, and they react to you. Nothing you do here is saved.
+      </p>
+      <app-slot-picker [sides]="sides()" [picked]="picked()" (pick)="picked.set($event)" />
+      @if (pickedSlot(); as slot) {
+        <div class="dr-actions">
+          @if (waiting()) {
+            <button mat-stroked-button type="button" (click)="leave()">Cancel</button>
+          } @else {
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="!!simulator.error()"
+              (click)="dropIn()"
+            >
+              {{ setup ? 'Play as' : 'Drop in as' }} {{ slot.name }}
+            </button>
+          }
+          @if (!simulator.ready() && !simulator.error()) {
+            <div class="dr-loading" role="status">
+              <span>
+                {{
+                  setup ? 'Getting the game ready.' : 'Playing the Round up to ' + moment() + '.'
+                }}
+                @if (waiting()) {
+                  {{ setup ? 'You start' : 'You drop in' }} when this is done.
+                }
+              </span>
+              <mat-progress-bar
+                mode="determinate"
+                aria-label="Getting the Live round ready"
+                [value]="simulator.progress() * 100"
+              />
+            </div>
+          }
+        </div>
+        <dl class="dr-keys">
+          @for (line of help(); track line.does) {
+            <dt>{{ line.key }}</dt>
+            <dd>{{ line.does }}</dd>
+          }
+        </dl>
+      }
+    </section>
+  }
+}

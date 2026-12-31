@@ -28,5 +28,21 @@ services:
       db:
         condition: service_healthy
 
+  # LIVE-08: the game server for shared games.
+  live:
+    build: .
+    entrypoint:
+      ["python", "laserforce_simulator/manage.py", "live_server", "--host", "0.0.0.0"]
+    ports:
+      - "8001:8001"
+    volumes:
+      - .:/app
+    env_file:
+      - laserforce_simulator/.env
+    environment:
+      DATABASE_URL: postgres://laserforce:laserforce@db:5432/laserforce
+    depends_on:
+      - app
+
 volumes:
   postgres_data:

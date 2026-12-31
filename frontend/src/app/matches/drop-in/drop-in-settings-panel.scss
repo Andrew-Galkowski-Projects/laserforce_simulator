@@ -1,0 +1,99 @@
+section {
+  color: var(--lf-text);
+  font-size: 0.875rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font: 700 1rem var(--lf-font-heading);
+
+  ul + &,
+  label + & {
+    margin-top: 1.25rem;
+  }
+}
+
+label {
+  display: block;
+  margin-top: 0.6rem;
+}
+
+label > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+output {
+  color: var(--lf-text-muted);
+}
+
+input {
+  accent-color: var(--lf-accent);
+}
+
+input[type='range'] {
+  width: 100%;
+  height: 1.75rem;
+  margin: 0;
+}
+
+.dp-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0;
+  }
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+}
+
+p {
+  color: var(--lf-text-muted);
+}
+
+button {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--lf-border);
+  border-radius: var(--lf-radius);
+  background: var(--lf-surface-alt);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--lf-accent);
+    outline-offset: 2px;
+  }
+}
+
+.dp-key {
+  min-width: 8.5rem;
+
+  &.is-waiting {
+    border-color: var(--lf-accent);
+    color: var(--lf-accent);
+  }
+}
+
+.dp-actions {
+  display: flex;
+  gap: 0.5rem;
+}

@@ -13,7 +13,7 @@ import { routes } from '../../app.routes';
 import { authInterceptor } from '../../auth/auth.interceptor';
 import { RoundDetail } from '../round-detail/round-detail';
 import { roundDetail } from '../testing/match-fixtures';
-import { playbackMap, roundPlayback } from '../testing/playback-fixtures';
+import { playbackMap, roundPlayback, trackedMapPlayer } from '../testing/playback-fixtures';
 import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
 import { Playback } from './playback';
 import { PlaybackFeed } from './playback-feed/playback-feed';
@@ -66,6 +66,23 @@ describe('Playback (/rounds/:id/playback)', () => {
     http.expectOne(`${BASE}/rounds/9/playback/`).flush({ data: p, meta: {} });
     await harness.fixture.whenStable();
   }
+
+  describe('Drop in (LIVE-02)', () => {
+    it('opens the Live round at the second on the clock', async () => {
+      await open(timeline(), roundPlayback({ map: playbackMap() }), '?t=125');
+      const drop = link('Drop in at 2:05');
+      expect(drop?.getAttribute('href')).toBe('/rounds/9/play?t=125');
+    });
+
+    it('is not offered without a map, or for an Imported round', async () => {
+      await open(timeline(), roundPlayback({ map: null }));
+      expect(link('Drop in')).toBeUndefined();
+      TestBed.resetTestingModule();
+      const imported = playbackMap({ players: [trackedMapPlayer()] });
+      await open(timeline(), roundPlayback({ map: imported }));
+      expect(link('Drop in')).toBeUndefined();
+    });
+  });
 
   describe('?t= (HX-05)', () => {
     const clock = (): string => text(page().querySelector('.pb-clock'));

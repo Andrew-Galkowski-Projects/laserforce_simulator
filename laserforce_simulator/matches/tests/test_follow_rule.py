@@ -182,6 +182,30 @@ class TestNotAChase(_Hallway):
         self.assertFalse(may_tag(self.chaser, self.downed, 110))
 
 
+class TestCrossingABentTrail(_Hallway):
+    """The Trail runs out along row 12 and back along row 16, so a step across the
+    middle goes from the start of the path to its end: one square, not fifty."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        back = [(r, 30) for r in range(13, 17)] + _row(16, 29, 0)
+        _walk(self.downed, back, 102, self.everyone, self.adj)
+        self.crosser = _ps("red_scout_2", "red", (13, 5))
+        self.everyone.append(self.crosser)
+
+    def test_a_step_between_the_two_arms_is_no_chase(self) -> None:
+        _walk(self.crosser, [(14, 5), (15, 5)], 103, self.everyone, self.adj)
+        self.assertTrue(may_tag(self.crosser, self.downed, 110))
+        _walk(self.crosser, _row(15, 4, 0), 104, self.everyone, self.adj)
+        self.assertTrue(may_tag(self.crosser, self.downed, 110))
+
+    def test_following_the_way_back_still_is(self) -> None:
+        _walk(self.crosser, [(14, 5), (15, 5)], 103, self.everyone, self.adj)
+        self.crosser.cell_row, self.crosser.cell_col = 16, 25
+        _walk(self.crosser, _row(16, 24, 14), 104, self.everyone, self.adj)
+        self.assertFalse(may_tag(self.crosser, self.downed, 110))
+
+
 class TestWalls(_Hallway):
     adj = TWO_HALLS
     row = 3
@@ -470,8 +494,8 @@ class TestSeededRoundOnAMap:
         red, _ = make_team_with_slots("FRRed")
         blue, _ = make_team_with_slots("FRBlue")
         movement_ctx, _ = load_map_context(_move01_make_map("FollowRuleArena"))
-        # A ban is rare on this open floor (9 of seeds 1-120), so these are ones with it.
-        for seed in (22, 39, 70):
+        # A ban is rare on this open floor (5 of seeds 1-48), so these are ones with it.
+        for seed in (17, 26, 31):
             random.seed(seed)
             BatchSimulator()._simulate_round(
                 list(red.active_roster),

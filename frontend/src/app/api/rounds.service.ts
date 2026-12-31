@@ -7,10 +7,14 @@ import {
   GameRound,
   GameRoundListItem,
   ImportedGame,
+  LiveEngine,
+  NewGame,
+  NewGameParams,
   RoundImportResult,
   RoundInput,
   RoundHeatmap,
   RoundListParams,
+  RoundLive,
   RoundMissileLog,
   RoundPlayback,
   RoundTimeline,
@@ -78,6 +82,26 @@ export class RoundsService {
   /** The Round's **Playback snapshots** per player plus the beta map; full fidelity server-side. */
   playback(roundId: number): Observable<RoundPlayback> {
     return this.api.get<RoundPlayback>(`rounds/${roundId}/playback/`);
+  }
+
+  /** What the browser needs to play the Round live (LIVE-03); 400 says why it cannot. */
+  live(roundId: number): Observable<RoundLive> {
+    return this.api.get<RoundLive>(`rounds/${roundId}/live/`);
+  }
+
+  /** Two Teams and a map to play from the start (LIVE-07); saves nothing. */
+  newGame(params: NewGameParams): Observable<NewGame> {
+    return this.api.get<NewGame>('rounds/new-game/', { ...params });
+  }
+
+  /** A ticket to host a game on the game server (LIVE-08). */
+  sharedTicket(setup: NewGameParams & { public: boolean }): Observable<{ ticket: string }> {
+    return this.api.post<{ ticket: string }>('rounds/shared-ticket/', setup);
+  }
+
+  /** The simulator's source, for the browser to run. */
+  liveEngine(): Observable<LiveEngine> {
+    return this.api.get<LiveEngine>('rounds/live-engine/');
   }
 
   /** The Round's **Missile log**; the server upgrades the Round to combat fidelity. */

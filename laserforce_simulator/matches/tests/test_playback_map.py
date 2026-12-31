@@ -381,3 +381,47 @@ class TestSimulationPersistsRoute(TestCase):
             route = m.metadata["route"]
             self.assertIsInstance(route, list)
             self.assertEqual(route[-1], [m.metadata["end_row"], m.metadata["end_col"]])
+
+
+class TestHeadings(TestCase):
+    """MECH-27: where each player looked goes from the simulator to the map payload."""
+
+    def _simulate(self, prefix: str, fidelity: str) -> GameRound:
+        from unittest.mock import patch
+
+        from core.map_processing import compute_sight_lines
+        from matches.simulation import BatchSimulator
+
+        arena_map, _ = _make_arena_map(prefix)
+        SightLineConfig.objects.filter(arena_map=arena_map).update(
+            sight_data=compute_sight_lines([[1] * 4 for _ in range(4)])
+        )
+        red, _r = make_team_with_slots(prefix + "R")
+        blue, _b = make_team_with_slots(prefix + "B")
+        with patch.object(BatchSimulator, "ROUND_TICKS", 120):
+            return BatchSimulator().simulate_single_round_detailed(
+                red, blue, arena_map=arena_map, fidelity=fidelity, rng_seed=42
+            )
+
+    def test_a_full_round_ships_every_players_turns(self) -> None:
+        gr = self._simulate("PbHead", "full")
+        payload = build_playback_map(gr)
+        assert payload is not None
+        self.assertEqual(payload["cone_degrees"], 110)
+        self.assertEqual(len(payload["players"]), 12)
+        for player in payload["players"]:
+            ticks = [tick for tick, _degrees in player["headings"]]
+            self.assertEqual(ticks, sorted(set(ticks)))
+            for _tick, degrees in player["headings"]:
+                self.assertIn(degrees, range(360))
+
+    def test_a_scores_round_keeps_none(self) -> None:
+        self.assertIsNone(self._simulate("PbHeadLow", "scores").headings_json)
+
+    def test_a_round_from_before_headings_ships_none(self) -> None:
+        gr = self._simulate("PbHeadOld", "full")
+        gr.headings_json = None
+        payload = build_playback_map(gr)
+        assert payload is not None
+        self.assertTrue(payload["players"])
+        self.assertNotIn("headings", payload["players"][0])

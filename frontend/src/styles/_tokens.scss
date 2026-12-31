@@ -9,6 +9,41 @@
 // share palette B's all-mono typography and shape. The mode follows the OS setting.
 // What changed from the ANG-04b samples, and why: see ADR-0043.
 
+// Drop in (LIVE-03): a blacklight arena, dark in both modes. `lit` is what the player sees now.
+@mixin arena {
+  --lf-arena-void: #120a1b;
+  --lf-arena-floor: #211530;
+  --lf-arena-floor-lit: #54336f;
+  --lf-arena-wall-lit: #2b1a3c;
+  --lf-arena-edge: #5d4474;
+  --lf-arena-edge-lit: #d9b5ff;
+  --lf-arena-fleck-1: #8b4fb5;
+  --lf-arena-fleck-2: #3fb7a5;
+  --lf-arena-fleck-3: #e0559a;
+  --lf-arena-fleck-4: #cfe85a;
+  --lf-arena-shadow: rgb(0 0 0 / 0.5);
+  --lf-arena-panel: #24182f;
+  --lf-arena-ink: #ffffff;
+  --lf-arena-soft: #c3b0d0;
+  --lf-arena-red: #ff6467;
+  --lf-arena-blue: #62b0ff;
+  --lf-arena-you: #d8ff5e;
+  --lf-arena-off: #5b4d66;
+  --lf-arena-hurt: #ff3b3f;
+  --lf-arena-warn: #ffb84d;
+  --lf-arena-missile: #ff5ad1;
+  --lf-arena-steps: #b79bc9;
+  --lf-arena-resupply: #6fe3a5;
+  // What the player carries (the Playback map's gauges, brighter for the dark floor).
+  --lf-arena-track: rgb(255 255 255 / 0.22);
+  --lf-arena-full: #3ddc68;
+  --lf-arena-mid: #ffc23d;
+  --lf-arena-low: #ff4a4a;
+  --lf-arena-lap-1: #3ddc68;
+  --lf-arena-lap-2: #ff9d2e;
+  --lf-arena-lap-3: #ff5252;
+}
+
 :root {
   color-scheme: light dark;
 
@@ -102,6 +137,8 @@
   --lf-special-lap-10: #1c0404;
   // A running special's rolling stripes over its bar.
   --lf-special-stripe: #ffffff;
+
+  @include arena;
 
   // Fonts and shape (shared by both modes). JetBrains Mono is self-hosted (`@fontsource`).
   --lf-font-body: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
@@ -198,5 +235,7 @@
     --lf-special-lap-9: #260505;
     --lf-special-lap-10: #1c0404;
     --lf-special-stripe: #ffffff;
+
+    @include arena;
   }
 }

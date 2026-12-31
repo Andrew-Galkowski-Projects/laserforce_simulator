@@ -33,6 +33,10 @@ from matches.api_views import (
 )
 from matches.imported_game_api_views import ImportedGameViewSet
 from matches.league_api_views import LeagueViewSet, SeasonViewSet
+from matches.shared_game_api_views import (
+    SharedGamePassAPIView,
+    SharedGameResultsAPIView,
+)
 from matches.tournament_api_views.base import TournamentViewSet
 from teams.api_views import PlayerViewSet, TeamViewSet
 
@@ -51,6 +55,17 @@ router.register("tournaments", TournamentViewSet, basename="tournament")
 # `simulate-batch/save/save/` matches both; Celery ids are UUIDs, so a batch
 # job id of literally "save" does not occur in practice.
 urlpatterns = router.urls + [
+    # LIVE-09 - open to guests.
+    path(
+        "shared-games/",
+        SharedGameResultsAPIView.as_view(),
+        name="api_shared_games",
+    ),
+    path(
+        "shared-games/pass/",
+        SharedGamePassAPIView.as_view(),
+        name="api_shared_games_pass",
+    ),
     # ANG-01g — the Accounts API.
     path("accounts/me/", MeAPIView.as_view(), name="api_accounts_me"),
     path(

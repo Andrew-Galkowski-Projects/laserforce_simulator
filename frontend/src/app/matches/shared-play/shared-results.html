@@ -1,0 +1,59 @@
+<header class="sh-top">
+  <a routerLink="/">{{ title }}</a>
+  <a mat-button routerLink="/play">All games</a>
+</header>
+<main class="sh-main">
+  <h1>Your results</h1>
+  @if (!signedIn) {
+    <p class="dr-note">
+      These are kept for this browser. When you make an account in it, which takes an invite, they
+      move there.
+    </p>
+  }
+  @if (error(); as message) {
+    <p class="dr-error" role="alert">{{ message }}</p>
+  } @else if (results(); as rows) {
+    <ul class="sh-games">
+      @for (r of rows; track r.id) {
+        <li>
+          <div>
+            <b>{{ r.team_red_name }} vs {{ r.team_blue_name }}</b>
+            <small>
+              {{ r.ended_at | date: 'mediumDate' }}, {{ r.arena_map_name }}. {{ outcome(r) }}, red
+              {{ points(r.red_points) }}, blue {{ points(r.blue_points) }}
+            </small>
+            <small [attr.data-lf-side]="r.side">
+              You were {{ r.player_name }}, {{ r.side }} {{ r.role | titlecase }}
+            </small>
+          </div>
+          <dl class="sh-numbers">
+            <div>
+              <dt>Score</dt>
+              <dd>{{ points(r.points) }}</dd>
+            </div>
+            <div>
+              <dt>Tags</dt>
+              <dd>{{ r.tags }}</dd>
+            </div>
+            <div>
+              <dt>Accuracy</dt>
+              <dd>{{ accuracy(r) }}</dd>
+            </div>
+            <div>
+              <dt>Times tagged</dt>
+              <dd>{{ r.times_tagged }}</dd>
+            </div>
+            <div>
+              <dt>Played</dt>
+              <dd>{{ time(r) }}</dd>
+            </div>
+          </dl>
+        </li>
+      } @empty {
+        <li>No results yet. They appear when a game you played in ends.</li>
+      }
+    </ul>
+  } @else {
+    <p role="status">Loading your results.</p>
+  }
+</main>

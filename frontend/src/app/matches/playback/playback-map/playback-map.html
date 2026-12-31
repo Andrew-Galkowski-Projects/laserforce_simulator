@@ -13,6 +13,14 @@
     <div class="pm-head">
       <h2 id="pm-title">{{ map()?.arena_map?.name ?? 'Map' }}</h2>
       <span class="pm-beta">Beta</span>
+      @if (hasCones() && !failed()) {
+        <mat-checkbox
+          class="pm-cones"
+          [checked]="showCones()"
+          (change)="showCones.set($event.checked)"
+          >Show where players look</mat-checkbox
+        >
+      }
     </div>
     @if (!map() || failed()) {
       <p class="pm-notice">{{ notice() ?? 'No map — playback map unavailable' }}</p>

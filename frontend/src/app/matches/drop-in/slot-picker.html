@@ -1,0 +1,21 @@
+@for (team of sides(); track team.side) {
+  <div [attr.data-lf-side]="team.side">
+    <h3>{{ team.name }}</h3>
+    <div class="dr-slots" role="group" [attr.aria-label]="team.name">
+      @for (s of team.slots; track s.id) {
+        <button
+          type="button"
+          class="dr-slot"
+          [class.is-picked]="picked() === s.id"
+          [attr.aria-pressed]="picked() === s.id"
+          [disabled]="s.disabled"
+          (click)="pick.emit(s.id)"
+        >
+          <app-role-icon [role]="s.role" [side]="team.side" />
+          <span>{{ s.name }}</span>
+          <small>{{ s.note }}</small>
+        </button>
+      }
+    </div>
+  </div>
+}

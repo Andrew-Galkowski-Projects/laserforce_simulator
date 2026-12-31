@@ -25,7 +25,10 @@ import random
 from math import exp
 from typing import TYPE_CHECKING, Callable, Optional
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # LIVE-03: the browser plays without it, to load 5 MB less
+    np = None  # type: ignore[assignment]
 
 if TYPE_CHECKING:
     from .map_context import MapContext
@@ -69,6 +72,49 @@ def _teammate_marks(player, all_alive: list, tick: Optional[float]) -> list[list
     return marks
 
 
+def _score_without_numpy(
+    player,
+    candidates: list[Cell],
+    value_of: Callable[[Cell], float],
+    all_alive: list,
+    movement_ctx: MapContext,
+    tick: Optional[float],
+) -> list[tuple[float, Cell]]:
+    """``score_candidates`` cell by cell: the same doubles, in the same order."""
+    row, col = start = (player.cell_row, player.cell_col)
+    index = steps = None
+    if start in movement_ctx.get_adjacency():
+        index = movement_ctx.cell_index()
+        steps = movement_ctx.walk_row(start)
+    radius = movement_ctx.squares(CROWD_RADIUS_FEET)
+    marks = _teammate_marks(player, all_alive, tick)
+    feet = float(movement_ctx.feet_per_square)
+    scored = []
+    for cell in dict.fromkeys(candidates):
+        r, c = cell
+        if index is None or steps is None:
+            walk = abs(r - row) + abs(c - col)
+        else:
+            at = index.get(cell)
+            if at is None or steps[at] < 0:
+                continue
+            walk = steps[at]
+        crowding = 0
+        for cells in marks:
+            for mr, mc in cells:
+                if abs(r - mr) <= radius and abs(c - mc) <= radius:
+                    crowding += 1
+                    break
+        score = (
+            VALUE_WEIGHT * value_of(cell)
+            - DISTANCE_WEIGHT * (walk * feet / 100)
+            - CROWDING_WEIGHT * crowding
+        )
+        scored.append((score, cell))
+    scored.sort(key=lambda pair: (-pair[0], pair[1]))
+    return scored
+
+
 def score_candidates(
     player,
     candidates: list[Cell],
@@ -81,6 +127,10 @@ def score_candidates(
     row, col). ``tick`` drops teammates' expired commitments from crowding."""
     if player.cell_row is None:
         return []
+    if np is None:
+        return _score_without_numpy(
+            player, candidates, value_of, all_alive, movement_ctx, tick
+        )
     start = (player.cell_row, player.cell_col)
     cells = list(dict.fromkeys(candidates))
     if start in movement_ctx.get_adjacency():

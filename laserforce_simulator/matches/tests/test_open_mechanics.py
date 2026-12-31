@@ -147,9 +147,7 @@ class TestOnePlayerPerCell:
         for tick in range(400):
             for p, end in moves.get(tick, []):
                 cells[p.player_id] = end
-            living = [
-                cells[p.player_id] for p in players if p.was_eliminated_at >= tick
-            ]
+            living = [cells[p.player_id] for p in players if p.was_eliminated_at > tick]
             assert len(set(living)) == len(living), tick
 
     ROW = build_movement_adjacency([[1] * 8])
