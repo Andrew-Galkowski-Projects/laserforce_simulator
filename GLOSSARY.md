@@ -518,6 +518,10 @@ A role-weighted per-player round score emphasising that role's primary contribut
 A **Player**'s rating from **Round** results, on the career page: 1500 to start, up after a won Round, down after a lost one, by more the less expected the result was. A Side's strength is the mean Elo of its Players, and all of them move by the same amount. Worked out from the Rounds each time it is read, never stored.
 _Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo only comes out of its results); reading it as individual play (that is the **MVP score**).
 
+**Boldness**:
+How far forward a **Commander**, **Heavy** or **Scout** plays, by the lower of their own **Lives** and **Shots**: near the enemy **Base** with plenty of both, on their own side when running out. A player with better resource awareness follows it more strongly, and counts on a **Nuke** the enemy Commander has had time to earn.
+_Avoid_: reading it as a **Mode** (it moves the **Goal cell** within one)
+
 **Player memory**:
 A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS, **Call-outs** and **Broadcasts**. On a map every choice about a teammate goes by it, by what the player sees now and by **Status calls**; whether a **Resupply** lands still goes by the true state. A player who sees that a teammate is no longer on the remembered **Cell** forgets that cell.
 

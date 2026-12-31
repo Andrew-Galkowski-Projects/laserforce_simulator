@@ -367,6 +367,7 @@ class TestChooseGoalCellGoesForBases:
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestControlDrawnToNeutralBases:
     NEUTRAL: Cell = (3, 3)
     PLAIN: Cell = (3, 4)

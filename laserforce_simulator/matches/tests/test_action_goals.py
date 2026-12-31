@@ -91,6 +91,7 @@ def _assert_a_full_value_draw_over(draws: list, candidates: list[Cell]) -> None:
 
 
 @pytest.mark.usefixtures("best_draw", "no_hunt")
+@pytest.mark.usefixtures("no_depth")
 class TestTagGoalSeesItsTarget:
     @pytest.mark.parametrize("action", TAG_ACTIONS)
     def test_the_nearest_remembered_enemy_is_seen_not_stood_on(

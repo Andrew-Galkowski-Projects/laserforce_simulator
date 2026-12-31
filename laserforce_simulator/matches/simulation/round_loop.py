@@ -88,7 +88,11 @@ def _update_player_memory(observer, seen_players: list, second: float) -> bool:
                 changed = True
             observed_lives = _observe_lives(observer, seen)
             if observed_lives is not None:
-                entry["lives"] = observed_lives
+                entry["lives"], entry["lives_at"] = observed_lives, second
+            elif existing is not None and existing.get("lives") is not None:
+                # SM5-03: it still knows what it noticed before.
+                entry["lives"] = existing["lives"]
+                entry["lives_at"] = existing.get("lives_at", existing["timestamp"])
             observer_memory[tag_id] = entry
     return changed
 
@@ -289,6 +293,7 @@ def _apply_nuke_reaction_flags(all_alive: list, pending_nukes: list) -> None:
             soonest = getattr(p, "nuke_detonates_at", None)
             if soonest is None or pending_nuke.complete_time < soonest:
                 setattr(p, "nuke_detonates_at", pending_nuke.complete_time)
+            p.last_enemy_nuke = pending_nuke.complete_time  # SM5-03
             ga, pa = awareness[id(p)]
             if random.random() < (ga + pa) / 200.0:
                 setattr(p, "reacting_to_nuke", True)

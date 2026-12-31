@@ -10504,6 +10504,40 @@ of a memory update; a jog moves about 60% speed with full awareness. decision_ma
 game_awareness picks the pace. **Open questions:** which stat picks; whether stamina limits
 sprinting (MECH-11 also spends stamina).
 
+### SM5-03 · [DONE] Resource-aware aggression (resource_awareness)
+
+**[DONE] Shipped (2026-12-31).** On a map, Commanders, Heavies and Scouts with plenty of lives and
+shots draw their goals further forward, and further back when running out (sim_helpers/boldness.py),
+as strongly as resource_awareness says. They count on a nuke the enemy Commander has had time to
+earn. A player running out does not search near the enemy Base. Everyone rather shoots at enemies
+they know have 3 lives or fewer. Choices made here: careful at a third of the cap, bold at two
+thirds, for every Role; home stays the supports (a Resupply visit). Figures in
+docs/lfstats-import.md.
+
+resource_awareness has no effect: `_observe_lives` (`simulation/round_loop.py`) writes the
+enemy's lives into memory and nothing reads them back. Two parts:
+- **(a) Own resources.** Replace the flat 30% lives/shots retreat rule (`_apply_seek_ally`,
+  the `pathfinding.py` medic/ammo goals) with the talk's bands: about 9-13 lives is safe and
+  6-7 means head home, adjusted for the nukes the enemy Commander is likely holding.
+  resource_awareness sets how reliably a player follows the bands.
+- **(b) Enemy resources.** Read the remembered enemy lives back, so a player prefers
+  low-lives targets and finishes Eliminations.
+
+**Open questions:** the exact bands per role; what "home" is (medic, own base); how the
+likely-nukes estimate is made. Reads memory, so it composes with MECH-13. The importer writes
+resource_awareness = 50 for everyone until the TDF route exists.
+
+### SM5-06 · [DONE] Control-zone positioning (positioning)
+
+**[DONE] Shipped (2026-12-31).** Shipped as part of SM5-03: a player's own lives and shots set how
+far forward its goals are (boldness.with_depth). The offensive, defensive and midfield synergies
+stay unread; they remain candidate modifiers, with no task.
+
+`positioning` sets how sharply a player draws a goal (MOVE-06), and MECH-07 defines Control cells
+and the Control value rule. What is left is how far forward to play, set from a player's own shots
+and lives. **Open question:** how "how far forward" shares work with SM5-03(a). Once zones are defined, the three zone synergies (rejected for
+LFS-02) are candidate modifiers here.
+
 ---
 
 ---

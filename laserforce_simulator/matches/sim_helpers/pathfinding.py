@@ -7,7 +7,7 @@ from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, board_flip, knowledge, support_survival, teammates
+from . import base_run, board_flip, boldness, knowledge, support_survival, teammates
 from .support_survival import SUPPORT_ROLES
 from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
@@ -544,13 +544,19 @@ def _goal_from_action(
     if intended_action in ("tag_player", "missile_player"):
         # MECH-10: a Chaser's Tag goals skip the players they Chased.
         chased = chased_tag_ids(player, all_alive, second)
+        # SM5-03: from further forward or further back, by its own lives and shots.
+        worth = boldness.with_depth(
+            player, lambda cell: 1.0, all_alive, movement_ctx, second
+        )
         # MECH-07: in Attack, the nearest remembered enemy Medic or Ammo comes first.
         if player.mode is Mode.ATTACK:
             target = attack_tag_goal(
                 player, all_alive, enemy_color, second, time_domain, exclude=chased
             )
             if target:
-                return _goal_seeing(player, target, all_alive, movement_ctx, second)
+                return _goal_seeing(
+                    player, target, all_alive, movement_ctx, second, worth
+                )
         # MECH-06: use memory when entries exist.
         known_cells = _known_enemies_from_memory(
             player, enemy_color, second, time_domain, exclude=chased
@@ -558,7 +564,12 @@ def _goal_from_action(
         if known_cells:
             target = _nearest_cell(cell_row, cell_col, known_cells)
             if target:
-                return _goal_seeing(player, target, all_alive, movement_ctx, second)
+                return _goal_seeing(
+                    player, target, all_alive, movement_ctx, second, worth
+                )
+        # SM5-03: a player running out does not go and look for a fight.
+        if boldness.stays_back(player, all_alive, second):
+            return None
         # MECH-17: nothing remembered, so search toward the enemy base. No true enemy
         # cell is read here.
         return draw_goal(

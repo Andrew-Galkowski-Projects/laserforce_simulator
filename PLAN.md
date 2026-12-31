@@ -247,20 +247,7 @@ SM5-01 (`_stress_fail` rewards weak supports) is **[DONE]**; see `PLAN-completed
 
 SM5-02 (Downed players can still fire) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-03 · Resource-aware aggression (resource_awareness)
-
-resource_awareness has no effect: `_observe_lives` (`simulation/round_loop.py`) writes the
-enemy's lives into memory and nothing reads them back. Two parts:
-- **(a) Own resources.** Replace the flat 30% lives/shots retreat rule (`_apply_seek_ally`,
-  the `pathfinding.py` medic/ammo goals) with the talk's bands: about 9-13 lives is safe and
-  6-7 means head home, adjusted for the nukes the enemy Commander is likely holding.
-  resource_awareness sets how reliably a player follows the bands.
-- **(b) Enemy resources.** Read the remembered enemy lives back, so a player prefers
-  low-lives targets and finishes Eliminations.
-
-**Open questions:** the exact bands per role; what "home" is (medic, own base); how the
-likely-nukes estimate is made. Reads memory, so it composes with MECH-13. The importer writes
-resource_awareness = 50 for everyone until the TDF route exists.
+SM5-03 (Resource-aware aggression) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-04 (Missile dodge from flexibility) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -271,12 +258,7 @@ adaptability costs hit chance and decision sharpness; high adaptability holds st
 the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
 whether the deficit's size scales it.
 
-### SM5-06 · Control-zone positioning (positioning)
-
-`positioning` sets how sharply a player draws a goal (MOVE-06), and MECH-07 defines Control cells
-and the Control value rule. What is left is how far forward to play, set from a player's own shots
-and lives. **Open question:** how "how far forward" shares work with SM5-03(a). Once zones are defined, the three zone synergies (rejected for
-LFS-02) are candidate modifiers here.
+SM5-06 (Control-zone positioning) is **[DONE]**; see `PLAN-completed.md`.
 
 ### SM5-07 · Nuke call-outs and reaction delay (communication)
 
@@ -353,7 +335,7 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-03..SM5-09  SM5 talk follow-ups (from LFS-02)
+SM5-05, SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map

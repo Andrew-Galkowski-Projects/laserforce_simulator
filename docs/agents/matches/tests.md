@@ -26,6 +26,7 @@ Moved verbatim from `laserforce_simulator/matches/CLAUDE.md`; the app index ther
 - `test_life_loss.py` — CAL-09 and MECH-30: the opening Resupply visit, a Shot needing sight when it lands, the Medic taking cover and being passed over; no DB required
 - `test_field_of_view.py` — MECH-27 and MECH-22: the cone, spotting, the heading, reactions to an unseen attacker, the Shot at an enemy who stays in the cone; no DB required
 - `test_locks.py` — MECH-28: who a player Locks, the aim it keeps, the step after a target who slipped out of sight; no DB required
+- `test_boldness.py` — SM5-03: boldness by lives, shots and a likely nuke, goals further forward or back, enemies nearly out of lives; no DB required
 - `test_knowledge.py` — MECH-13: where a player thinks a teammate is, a cell seen empty, finding the supports, teammates out of touch; no DB required
 - `test_teammates.py` — MECH-14: Status calls, Cover, the Ammo going by what it saw or heard and Resupplying the Heavy while the Commander is Down; no DB required
 - `test_focus_fire.py` — MECH-14: Focus fire, and a call-out of what the caller sees now; no DB required

@@ -8,7 +8,7 @@ import random
 from collections.abc import Callable
 from typing import Any
 
-from . import engagement, skill, support_survival, teammates
+from . import boldness, engagement, skill, support_survival, teammates
 from .follow_rule import may_tag
 from .time_constants import TICK_SECONDS
 
@@ -119,10 +119,12 @@ def _teamwork(
     player: Any, all_alive: list, targets: list, w: list, movement_ctx: Any, tick: float
 ) -> list:
     """MECH-14: *w* on a map, raised for the enemies a teammate is taking down (Focus
-    fire) and for those who threaten a teammate low on lives (Cover)."""
+    fire), for those the player knows to be nearly out of lives (SM5-03) and for those
+    who threaten a teammate low on lives (Cover)."""
     if movement_ctx is None:
         return w
     w = engagement.focus_weights(player, targets, w, tick)
+    w = boldness.finish_weights(player, targets, w, tick)
     return teammates.cover_weights(player, all_alive, targets, w, movement_ctx, tick)
 
 

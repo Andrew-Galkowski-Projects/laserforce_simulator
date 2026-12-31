@@ -1793,7 +1793,7 @@ class TestReturnDraw:
 #: Syracuse seeds that have, with ``often``, a pair run whose draw lands (MECH-26b) and a
 #: streak run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them.
 PAIR_SEED = 6
-STREAK_SEED = 2
+STREAK_SEED = 3
 
 
 def _syracuse_round(seed: int) -> list[dict]:

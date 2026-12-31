@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from .player_state import PlayerState
 
 from . import support_survival
+from .boldness import with_depth
 from .follow_rule import Cell, chased_tag_ids, open_trail
 from .goal_scoring import draw_goal
 from .map_context import _NEUTRAL_BASE_TYPES
@@ -529,7 +530,14 @@ def _attack_goal(
     )
     values = _attack_candidates(targets, movement_ctx)
     goal = (
-        _draw(player, list(values), values.__getitem__, all_alive, movement_ctx, tick)
+        _draw(
+            player,
+            list(values),
+            with_depth(player, values.__getitem__, all_alive, movement_ctx, tick),
+            all_alive,
+            movement_ctx,
+            tick,
+        )
         if values
         else None
     )
@@ -538,7 +546,7 @@ def _attack_goal(
     return _draw(
         player,
         _as_cells(movement_ctx.get_high_los_cells()),
-        movement_ctx.los_rank,
+        with_depth(player, movement_ctx.los_rank, all_alive, movement_ctx, tick),
         all_alive,
         movement_ctx,
         tick,
@@ -664,10 +672,13 @@ def _control_goal(
     if _update_control_hold(player, tick):
         return cast(Cell, (player.cell_row, player.cell_col))
     spots = movement_ctx.get_strong_spots() if player.role == "heavy" else []
+    value = _control_value(
+        player, all_alive, enemy_color, movement_ctx, tick, time_domain
+    )
     return _draw(
         player,
         _as_cells(spots or movement_ctx.get_high_los_cells()),
-        _control_value(player, all_alive, enemy_color, movement_ctx, tick, time_domain),
+        with_depth(player, value, all_alive, movement_ctx, tick),
         all_alive,
         movement_ctx,
         tick,

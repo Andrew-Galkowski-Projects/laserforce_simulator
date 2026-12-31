@@ -93,7 +93,7 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 | survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below), moved like accuracy (CAL-07), then shifted so the position average is 50 (CAL-08) | Decided |
 | player_awareness | As the target: return-fire chance, blocks attacker follow-up chains (`shot.py`); nuke reaction `(ga + pa)/200` (`round_loop.py`) | `avg_hit_diff` + `avg_nukes_canceled` per position | Hit-diff part plus a nukes-canceled bonus of up to +10 (see below) | Decided |
 | game_awareness | Below 35, sometimes shoots enemies who are already down (`mechanics.py`); commander nuke SP banking tiers 30/50/70 (`weights.py` `_commander_nuke_gate`); half of the nuke-reaction roll | `avg_mvp` per position | `50 + 25 * log2(player_mvp / position_avg_mvp)`, weighted by games (see below) | Decided |
-| resource_awareness | None today: `_observe_lives` (`round_loop.py`) records enemy lives, but nothing reads them back | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
+| resource_awareness | How far forward a player goes by its own lives and shots, and noticing enemy lives (`boldness.py`, SM5-03) | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
 | decision_making | Sharpens action choice: top weight x`(1 + dm/100)`, the rest divided by it (`weights.py`); medic/ammo `_stress_fail` (`resupply_queue.py`; higher lowers the fail chance, SM5-01) | `win_rate`, `avg_penalties`, `avg_shots_hit` per position | Mean of a results part and an activity part (see below) | Decided (revised after the Kodama talk) |
 | stamina | Fatigue at each 10% of the round when stamina < checkpoint: -5% hit chance, -10% movement per penalty (`weights.py`, `player_state.py`) | Late- vs early-game performance (TDF) | `50` for now | Deferred |
 | speed | Cells per tick `max(1, ceil(speed/100 * max_movement))` (`pathfinding.py`) | None (no position data, even in TDF) | `50` for now (see below) | Deferred |
@@ -1352,6 +1352,38 @@ support answers.
 who forgot it stepped out: team wipes 80% (66% before, 128 games), one more player eliminated a game. Forgetting only teammates
 (64 games) had none of that, so an enemy's last cell stays until it is stale.
 
+### Players push or fall back with their lives and shots (SM5-03, 2026-12-31)
+
+A player went as far forward with two lives left as with fifteen, and nobody used the enemy lives they had noticed. On a map a
+Commander, Heavy or Scout now draws its goals further forward with plenty of lives and shots and further back when running out, and
+everyone goes first for an enemy they know has 3 lives or fewer (`sim_helpers/boldness.py`). The same 128 games, one Round each, on
+top of CAL-14 and MECH-13:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Commander eliminated | 35% | 39% | 38% |
+| Heavy eliminated | 42% | 45% | 43% |
+| Scout eliminated | 40% | 42% | 44% |
+| Ammo eliminated | 43% | 47% | 44% |
+| Medic eliminated | 61% | 65% | 65% |
+| Games that end in a team wipe | 66% | 72% | 67% |
+| Average win | 8,229 | 8,465 | 7,902 |
+| Team score | 31,408 | 31,119 | 29,895 |
+
+No single row is clearly more than luck; all eliminations together rise by 0.4 a game (two standard errors).
+
+How far forward players stand on average, 0 at their own Base and 1 at the enemy's ("before": 64 of the games, with the depth off):
+
+| Lower of lives and shots | Commander | Heavy | Scout |
+|---|---|---|---|
+| A third or less, before / now | 0.50 / 0.47 | 0.48 / 0.45 | 0.48 / 0.45 |
+| Two thirds or more, before / now | 0.46 / 0.53 | 0.46 / 0.50 | 0.49 / 0.51 |
+
+**Tried:** the pull on the Attack and Control goals only (64 games) moved nobody, because most goals of these Roles come from a Tag
+Action: those are pulled too now, and a player running out no longer searches near the enemy Base. Going for enemies nearly out on
+its own changed very little (0.1 more eliminated a game). Every imported player has a `resource_awareness` of 50, so all of them
+follow the rule at half strength.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.
@@ -1359,8 +1391,6 @@ Found while tracing how the sim uses each stat. Not yet acted on.
 - Six stats are never read by the simulation, only by `overall_rating`, which drives salary,
   seeding, rankings and development: `positioning`, `flexibility`, `adaptability`,
   `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`.
-- `resource_awareness` has no gameplay effect: `_observe_lives` (`matches/simulation/round_loop.py`)
-  records enemy lives in memory, but nothing reads them back.
 - The `player_state.py` comment says `resupply_efficiency` "doubles speed for Medic/Ammo".
   This is not implemented.
 

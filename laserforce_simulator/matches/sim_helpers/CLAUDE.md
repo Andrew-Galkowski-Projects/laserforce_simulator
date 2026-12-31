@@ -18,6 +18,7 @@ Paths are relative to the repo root.
 - the Crossed shot: both players Down in the same instant (`shot.CROSSED_SHOT_CHANCE`, CAL-11) — `docs/agents/matches/sim-helpers.md#shotpy`
 - whom a player Locks, and holding its fire until the Missile leaves (`locks.py`, MECH-28) — `docs/agents/matches/sim-helpers.md#lockspy`
 - teammates look after each other: Status calls, Cover, the Ammo and the Heavy while the Commander is Down (`teammates.py`, MECH-14) — `docs/agents/matches/sim-helpers.md#teammatespy`
+- how far forward a player plays by its own lives and shots, and going for enemies nearly out (`boldness.py`, SM5-03) — `docs/agents/matches/sim-helpers.md#boldnesspy`
 - what a player knows about its teammates: seen, remembered or heard, never their true cell (`knowledge.py`, MECH-13) — `docs/agents/matches/sim-helpers.md#knowledgepy`
 - the Re-tag: watching a Downed enemy's cell (`retag_goal`), the Shot in its Reset window (`retag_attempts`), the Same-target rule (`mechanics.same_target_barred`) (MECH-09) — `docs/agents/matches/sim-helpers.md#retagpy`
 - the Board flip: the Tag streak (`note_tag`), the flip cell, the safe crossing, the 120-tick stay, the endings (`end_flip`) (MECH-25); a streak may start a Base run instead (`base_run.streak_roll`) — `docs/agents/matches/sim-helpers.md#board_flippy`

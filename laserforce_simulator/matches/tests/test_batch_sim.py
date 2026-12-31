@@ -2308,6 +2308,48 @@ class TestMech28LocksDeterminism:
 
 
 @pytest.mark.django_db
+class TestSm503BoldnessDeterminism:
+    """Boldness reads only the player's own state and memory, so a map round with it
+    plays the same serial and parallel."""
+
+    def test_serial_equals_parallel(self, monkeypatch):
+        from matches.sim_helpers import boldness
+
+        team_red, _ = make_team_with_slots("S53ParR")
+        team_blue, _ = make_team_with_slots("S53ParB")
+        arena_map = _move01_make_map("S53ParMap", zone_data=_WALLED_12X12)
+        sim = BatchSimulator()
+
+        bold: set = set()
+        real_boldness = boldness.boldness
+
+        def spy_boldness(*args):
+            found = real_boldness(*args)
+            bold.add(found > 0)
+            return found
+
+        # The spy reaches only the serial run: spawned workers import afresh.
+        monkeypatch.setattr(boldness, "boldness", spy_boldness)
+        serial = sim.run(team_red, team_blue, n=4, arena_map=arena_map, master_seed=503)
+        monkeypatch.undo()
+        assert bold == {True, False}, "nobody pushed or nobody fell back"
+        try:
+            parallel = sim.run(
+                team_red,
+                team_blue,
+                n=4,
+                arena_map=arena_map,
+                master_seed=503,
+                workers=2,
+            )
+        except Exception as exc:  # pragma: no cover - environment dependent
+            pytest.skip(f"Parallel worker pool unavailable: {exc!r}")
+
+        for key in ("red_scores", "blue_scores", "avg_seeds", "side_advantage"):
+            assert serial[key] == parallel[key], key
+
+
+@pytest.mark.django_db
 class TestMech13KnowledgeDeterminism:
     """What a player saw and heard follows from the player order, so a map round in
     which players forget empty cells plays the same serial and parallel."""

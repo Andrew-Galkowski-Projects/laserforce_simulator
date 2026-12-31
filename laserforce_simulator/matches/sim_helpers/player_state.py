@@ -121,6 +121,9 @@ class PlayerState:
     is_live: bool = False
     called_by: Optional["PlayerState"] = None
 
+    # SM5-03: when the last nuke at this player's team was due (``boldness``). Transient.
+    last_enemy_nuke: Optional[float] = None
+
     # DB identity — populated by _make_players so _flush_to_db can resolve FKs
     player_id: int = 0
 

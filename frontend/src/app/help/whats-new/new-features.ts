@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Players push or fall back with their lives and shots',
+    text:
+      'On a map, simulated Commanders, Heavies and Scouts push forward while they have plenty of lives ' +
+      'and shots, and stay on their own side when they run out. Everyone goes first for enemies they ' +
+      'know are nearly out of lives. Players with better resource awareness do this more.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Players only know what they saw or heard',
     text:
       'On a map, simulated players no longer know where every teammate is. A player who needs lives or ' +

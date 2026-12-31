@@ -776,6 +776,7 @@ def draws(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list, Callable]]:
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestAttackGoal:
     def test_no_target_draws_high_los_cells_by_rank(self) -> None:
         scout = _placed("scout")
@@ -830,6 +831,7 @@ _RANKS = {"1,1": 1, "1,2": 2, "1,3": 3, "1,4": 4, "1,5": 5}  # ranks 0 .. 1 by 0
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestControlGoal:
     def _value_of(self, draws: list, player: PlayerState, ctx: MapContext) -> Callable:
         mode_goal(player, [player], "blue", ctx, 100)
@@ -1602,6 +1604,7 @@ def _hunt_scene() -> tuple[PlayerState, list[PlayerState], MapContext]:
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestAttackHuntsEveryRole:
     """CAL-02 D5 (spec #563): one Attack table for every attacker, Commander 1.0,
     Heavy 0.8, Scout 0.6, Ammo 0.55, Medic 0.3, in the proportions real

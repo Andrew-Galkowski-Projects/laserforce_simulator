@@ -781,6 +781,22 @@ Measured on the same 12 rounds: nukes cancelled 1.29 -> 0.75 a Commander-round, 
 
 ---
 
+## boldness.py
+
+**SM5-03 playing to your own lives and shots, and to the enemy's.** Map rounds only, no RNG. `DEPTH_WEIGHT = 0` turns the first part off, `FINISH_WEIGHT = 1` the second.
+
+- **`boldness(player, all_alive, tick)`**, -1 (go back) to 1 (push), for a Commander, Heavy or Scout; 0 for a support. The lower of the lives and shots shares of the cap, scaled from `CAREFUL_SHARE` (1/3, -1) to `BOLD_SHARE` (2/3, 1), times `resource_awareness / 100`. While `nuke_is_likely` it counts `NUKE_LIVES` (3) fewer lives.
+- **`nuke_is_likely`**: the enemy Commander is alive (known to all) and `NUKE_LIKELY_TICKS` (400) have passed since its last nuke was due (`PlayerState.last_enemy_nuke`, set by `round_loop._apply_nuke_reaction_flags`: everyone hears one), or since the start.
+- **`with_depth(player, value_of, ...)`** adds `DEPTH_WEIGHT` (0.4) x boldness x (2 x depth - 1) to a goal's value. `depth_of` is 0 at the own Base and 1 at the enemy's, by the walk to each. Used by the Attack and Control draws (`modes`) and the Tag and Missile goals (`pathfinding._goal_from_action`).
+- **`stays_back`**: at `STAY_BACK` (-0.25) or less, a Tag or Missile Action with no remembered enemy does not search near the enemy Base; the Mode goal applies.
+- **`finish_weights`** (in `mechanics._teamwork`): an enemy the player knows to have `FINISH_LIVES` (3) lives or fewer weighs `FINISH_WEIGHT` (2) times as much in `choose_tag_target`. It knows what it last noticed (`round_loop._observe_lives`, by `resource_awareness`) or heard, for `LIVES_KNOWN_TICKS` (60); a sighting that notices nothing keeps the older number (`lives`, `lives_at` in `player_memory`).
+
+It moves goals, not Modes: MECH-19 owns when a player is in Control. When a player leaves for its supports is still `support_survival.visit_lives_share`.
+
+**Tests:** `matches/tests/test_boldness.py`; serial == parallel: `test_batch_sim.py::TestSm503BoldnessDeterminism`.
+
+---
+
 ## knowledge.py
 
 **MECH-13 players act on what they saw or heard.** On a map a decision about a teammate reads what the player sees now, then the newest of its `player_memory` entry and the teammate's last Status call, never where the teammate really is. `KNOWN_ONLY = False` turns it off. Pure, no RNG. Without a map, or sight lines on it, everything reads the true state as before.
