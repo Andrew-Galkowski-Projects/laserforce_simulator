@@ -340,8 +340,10 @@ class TestSimulateBatchAPIStatusError:
     a batch task that raised reads ``status='error'`` with the exception
     message over the API."""
 
-    def test_error_status_propagates_exception_message(self) -> None:
-        from django.test import override_settings
+    def test_error_status_propagates_exception_message(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from laserforce_simulator.celery_app import celery_app
 
         red, _ = make_team_with_slots("Ang08eApiErrR")
         blue, _ = make_team_with_slots("Ang08eApiErrB")
@@ -352,15 +354,16 @@ class TestSimulateBatchAPIStatusError:
             raise RuntimeError("contrived api-error")
 
         # Celery must capture the failure as a FAILURE state rather than
-        # propagate it.
-        with override_settings(CELERY_TASK_EAGER_PROPAGATES=False):
-            with patch.object(BatchSimulator, "ROUND_TICKS", 40):
-                with patch.object(BatchSimulator, "run_incremental", _raises):
-                    post_resp = client.post(
-                        "/api/simulate-batch/",
-                        {"team_red": red.id, "team_blue": blue.id, "n": 2},
-                        format="json",
-                    )
+        # propagate it. Set on the app, because conftest.py's value there wins
+        # over the Django setting since Celery 5.7.
+        monkeypatch.setitem(celery_app.conf, "task_eager_propagates", False)
+        with patch.object(BatchSimulator, "ROUND_TICKS", 40):
+            with patch.object(BatchSimulator, "run_incremental", _raises):
+                post_resp = client.post(
+                    "/api/simulate-batch/",
+                    {"team_red": red.id, "team_blue": blue.id, "n": 2},
+                    format="json",
+                )
         assert post_resp.status_code == 200, post_resp.content
         job_id = post_resp.json()["data"]["job_id"]
 

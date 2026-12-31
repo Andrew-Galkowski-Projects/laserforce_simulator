@@ -12,7 +12,9 @@ reportlab>=4.0
 matplotlib>=3.8
 certifi==2025.4.26
 boto3>=1.34
-celery[redis]>=5.3
+# An older Celery caps redis-py below what the newest kombu needs, and pip then picks a
+# pair whose worker cannot start. kombu also pins packaging, so neither may be held back.
+celery[redis]>=5.7
 dj-database-url>=2.0.0
 Django==5.2.6
 django-cors-headers>=4.4
@@ -24,7 +26,7 @@ waitress>=3.0
 websockets>=15.0
 whitenoise[brotli]>=6.0.0
 idna==3.10
-packaging==25.0
+packaging>=26.3
 python-decouple>=3.8
 sqlparse==0.5.3
 typing_extensions==4.13.2
