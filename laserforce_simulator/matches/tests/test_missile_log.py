@@ -537,7 +537,9 @@ def test_legacy_missile_event_type_string_is_absent_from_codebase():
             text = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        if "missile_hit" in text:
+        # The whole word: ``missile_hits`` is a scorecard key in ``fps_sm5``'s
+        # match files (IMPORT-13), not the old event type.
+        if re.search(r"\bmissile_hit\b", text):
             offenders_missile_hit.append(str(path))
         if legacy_pattern.search(text):
             offenders_legacy_missile.append(str(path))

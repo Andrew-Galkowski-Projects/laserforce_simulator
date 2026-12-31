@@ -87,7 +87,10 @@ export interface PlayerRoundState {
   was_eliminated_at: number;
 }
 
-/** The parts an **MVP score** is made of (`score_calculator.py` `mvp_components`). */
+/**
+ * The parts an **MVP score** is made of (`score_calculator.py` `mvp_components`). Only a round
+ * from a match file (IMPORT-13) has `own_medic_hits`.
+ */
 export type MvpComponent =
   | 'accuracy'
   | 'score_bonus'
@@ -102,6 +105,7 @@ export type MvpComponent =
   | 'elimination_bonus'
   | 'own_nukes_cancelled'
   | 'ally_nukes_cancelled'
+  | 'own_medic_hits'
   | 'times_missiled'
   | 'eliminated';
 

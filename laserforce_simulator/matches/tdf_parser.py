@@ -21,16 +21,17 @@ from typing import Literal, NamedTuple
 from .sim_helpers.time_constants import TICK_SECONDS
 
 Side = Literal["red", "blue"]
-Counter = Literal["score", "lives", "shots", "missiles"]
+#: No ``.tdf`` records special points (``sp``); a match file does (IMPORT-13).
+Counter = Literal["score", "lives", "shots", "missiles", "sp"]
 
 MS_PER_TICK = int(TICK_SECONDS * 1000)
 
 ROLE_BY_CODE = {"1": "commander", "2": "heavy", "3": "scout", "4": "ammo", "5": "medic"}
 
-_SM5_MISSION = "5"
+SM5_MISSION = "5"
 _MISSION_END = "0101"
 #: The centre ``fps_sm5`` writes; no real site uses it.
-_FPS_SM5_CENTRE = "0-0"
+FPS_SM5_CENTRE = "0-0"
 _RED_COLOURS = frozenset({"red", "fire"})
 
 #: What one log may hold (spec #634 D4), so that a crafted file cannot tie up a
@@ -43,7 +44,7 @@ MAX_MS = 60 * 60 * 1000
 #: ``fps_sm5:`` prefix (IMPORT-08).
 MAX_MEMBER_ID = 42
 #: The largest number a database integer column holds, either side of zero.
-_BIGGEST = 2**31 - 1
+BIGGEST = 2**31 - 1
 #: Read, but not turned into rows, so it does not count toward ``MAX_RECORDS``.
 _POSITION = "100"
 
@@ -165,7 +166,7 @@ class TdfGame:
     @property
     def ids_are_stable(self) -> bool:
         """Whether an entity id names the same person in every log."""
-        return self.centre != _FPS_SM5_CENTRE
+        return self.centre != FPS_SM5_CENTRE
 
     @property
     def end_ms(self) -> int:
@@ -182,7 +183,7 @@ class TdfGame:
 def _whole(text: str) -> int:
     """``text`` as a whole number, or ``ValueError`` when no game writes it."""
     value = int(text)
-    if abs(value) > _BIGGEST:
+    if abs(value) > BIGGEST:
         raise ValueError("out of range")
     return value
 
@@ -191,7 +192,7 @@ def _decimal(text: str) -> float:
     """``text`` as a number, or ``ValueError`` when no game writes it."""
     value = float(text)
     # Written this way round, NaN fails it too.
-    if not abs(value) <= _BIGGEST:
+    if not abs(value) <= BIGGEST:
         raise ValueError("out of range")
     return value
 
@@ -307,7 +308,7 @@ def _sides(game: TdfGame) -> dict[str, Side]:
 
 def _check_sm5(game: TdfGame) -> None:
     """Raise unless this is an SM5 game between two teams (spec #630 D2)."""
-    if game.mission_type != _SM5_MISSION:
+    if game.mission_type != SM5_MISSION:
         raise TdfError("This is not a Space Marines 5 game.")
     if not game.events:
         raise TdfError("This log has no events.")
@@ -350,6 +351,14 @@ def _check_members(game: TdfGame) -> None:
         raise TdfError(f"A member id is longer than {MAX_MEMBER_ID} characters.")
 
 
+def check_game(game: TdfGame) -> None:
+    """Raise ``TdfError`` unless ``game`` can be imported, then set its Sides."""
+    _check_sm5(game)
+    _check_size(game)
+    _check_members(game)
+    game.sides = _sides(game)
+
+
 def parse_tdf(data: bytes) -> TdfGame:
     """Read one game from a ``.tdf`` file's bytes.
 
@@ -379,8 +388,5 @@ def parse_tdf(data: bytes) -> TdfGame:
             read(game, columns)
         except ValueError as exc:
             raise TdfError(f"Line {number} has a value that is not valid.") from exc
-    _check_sm5(game)
-    _check_size(game)
-    _check_members(game)
-    game.sides = _sides(game)
+    check_game(game)
     return game

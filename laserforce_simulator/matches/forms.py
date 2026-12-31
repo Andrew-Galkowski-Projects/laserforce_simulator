@@ -156,6 +156,16 @@ class NewGameForm(SingleRoundSetupForm):
         self.fields["arena_map"].required = True
 
 
+def _within(uploaded: UploadedFile, max_bytes: int) -> UploadedFile:
+    """``uploaded``, or a ``too_large`` form error when it is over the limit."""
+    if (uploaded.size or 0) > max_bytes:
+        limit = max_bytes // (1024 * 1024)
+        raise forms.ValidationError(
+            f"This file is too large; the limit is {limit} MB.", code="too_large"
+        )
+    return uploaded
+
+
 class TdfUploadForm(forms.Form):
     """IMPORT-04: one ``.tdf`` game log. ``import_tdf`` checks what is in it."""
 
@@ -165,13 +175,19 @@ class TdfUploadForm(forms.Form):
     tdf_file = forms.FileField(label="Game log")
 
     def clean_tdf_file(self) -> UploadedFile:
-        uploaded: UploadedFile = self.cleaned_data["tdf_file"]
-        if (uploaded.size or 0) > self.MAX_UPLOAD_BYTES:
-            limit = self.MAX_UPLOAD_BYTES // (1024 * 1024)
-            raise forms.ValidationError(
-                f"This file is too large; the limit is {limit} MB.", code="too_large"
-            )
-        return uploaded
+        return _within(self.cleaned_data["tdf_file"], self.MAX_UPLOAD_BYTES)
+
+
+class MatchFileUploadForm(forms.Form):
+    """IMPORT-13: one ``fps_sm5`` match file; ``import_match_file`` checks it."""
+
+    #: A full two-round 6v6 match is about 5.4 MB gzipped.
+    MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
+    match_file = forms.FileField(label="Match file")
+
+    def clean_match_file(self) -> UploadedFile:
+        return _within(self.cleaned_data["match_file"], self.MAX_UPLOAD_BYTES)
 
 
 class CreateLeagueForm(forms.Form):

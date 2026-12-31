@@ -869,6 +869,11 @@ rough edges, most visible first:
   2026-12-22). The editor's multi-round heatmap sums the stored `cell_occupancy_json` only, so
   imported Rounds on that map are left out. Decide whether it reads each kept `.tdf` or stores the
   occupancy at import.
+- **IMPORT-13 · Take `fps_sm5` match files.** The Simulator's half of `fps_sm5`'s FPS-081. Built:
+  the reader, the import, `POST /api/match-files/`, Host keys, the two commands
+  (`docs/agents/matches/tdf-import.md`). Left: match files on the `/rounds/import` page; showing bots
+  and test matches; other game modes; an aggregate export for calibration; whether the Simulator reads
+  `fps_sm5`'s `sm5_rules.json` (the owner decides: it could move calibrated results).
 - **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
   shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
   "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden

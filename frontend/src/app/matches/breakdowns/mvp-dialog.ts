@@ -25,6 +25,7 @@ const COMPONENTS: readonly { key: MvpComponent; label: string }[] = [
   { key: 'elimination_bonus', label: 'Elimination bonus' },
   { key: 'own_nukes_cancelled', label: 'Own nukes cancelled' },
   { key: 'ally_nukes_cancelled', label: 'Ally nukes cancelled' },
+  { key: 'own_medic_hits', label: 'Own medic hits' },
   { key: 'times_missiled', label: 'Times missiled' },
   { key: 'eliminated', label: 'Eliminated' },
 ];

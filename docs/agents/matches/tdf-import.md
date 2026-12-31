@@ -124,6 +124,41 @@ asks Single Rounds for `imported=false`.
 Tests: `test_imported_games.py` (identity, every join condition, the migration's backfill),
 `test_api_imported_games.py`, `match-list.spec.ts`.
 
+## IMPORT-13 fps_sm5 match files
+
+`fps_sm5` saves every match as a gzipped JSON **match file** (its `docs/match_file.md`, versions 1 to
+9), which holds more than the `.tdf` it writes beside it: each player's own scorecard with MVP parts,
+special points, and who was a bot. One file is one whole match.
+
+- **`matches/match_file.py`** (pure): `read_match_file(bytes) -> MatchFile`, `round_game(file, n) ->
+  TdfGame` (what that round's `.tdf` parses to, plus `sp` changes), `round_cards(file, n) ->
+  list[RoundCard]`. It refuses a `mode` other than `sm5`, a newer version, more than 64 MB unpacked and
+  whatever `tdf_parser.check_game` refuses. A bot's member id is `bot:<callsign>`, so it never becomes
+  the person of that name.
+- **`matches/match_file_import.py`** `import_match_file(data, *, user, filename) -> list[GameRound]`
+  stores all rounds or none, through `tdf_import`'s `one_import` and `store_round`. The rounds share a
+  new `game_key` (no `join_game`) and one `sha256`, that of the unpacked file.
+- **Kept values.** `PlayerRoundState.recorded_card` is `{is_bot, bot_difficulty, counts, mvp}`;
+  `mvp_components` returns its `mvp` as it is, so every MVP shown is the game's.
+  `GameRound.recorded_winner` decides `calculate_winner`: the file's score includes the elimination
+  bonus, `red_points` does not. SP comes from the recorded changes, not from counting events.
+  `ActualGameLog` has `is_match_file`, `game_mode` and `is_test` (a debug command was used).
+- **`ActualGameLog.content`** is `MatchFile.round_only(n)`: that round's JSON without `poses` and
+  `command_log`, which only the game's replay reads and which are most of the file.
+
+`POST /api/match-files/` (`matches/match_file_api_views.py`, multipart `match_file`, 20 MB) answers
+`{rounds: [{round_id, playback_url}]}`: **201**, or **200** when the Account already has the match.
+Besides a login it takes a **Host key** (`accounts/CLAUDE.md`), so a game server can send matches.
+From the command line: `manage.py import_match_file <file> --user <email>`.
+
+Not done yet: Laserball and other modes, the `/rounds/import` page (still `.tdf` only), and showing bots or
+test matches in the SPA.
+
+Tests: `test_match_file.py` (the reader; a round reads as its `.tdf` does), `test_match_file_import.py`,
+over `match_file_fixtures.py` and `fps_sm5_files/` (that project's made-up fixtures).
+
+## Tests and fixtures
+
 Tests: `matches/tests/test_api_round_import.py` (the endpoint and hostile files),
 `matches/tests/test_tdf_parser.py`, `test_tdf_events.py`, `test_tdf_import.py`, over
 `tdf_fixtures.py` (`TdfBuilder` writes a file record by record; `fps_game()` is a full small one).

@@ -10,7 +10,7 @@ from django.contrib.auth.forms import UserChangeForm
 from django.http import HttpRequest, HttpResponse
 from django.utils.html import format_html
 
-from .models import Invite, InviteRedemption, LinkedIdentity, User
+from .models import HostKey, Invite, InviteRedemption, LinkedIdentity, User
 
 
 class AccountChangeForm(UserChangeForm):
@@ -81,6 +81,20 @@ class LinkedIdentityAdmin(admin.ModelAdmin):
     search_fields = ("user__email", "display_name", "uid")
     readonly_fields = ("linked_at",)
     list_select_related = ("user",)
+
+
+@admin.register(HostKey)
+class HostKeyAdmin(admin.ModelAdmin):
+    """IMPORT-13 - the game servers' keys. Deleting a row stops its key working;
+    ``manage.py host_key`` makes one, because the key is only shown then."""
+
+    list_display = ("name", "user", "created_at")
+    search_fields = ("user__email", "name")
+    readonly_fields = ("user", "created_at")
+    list_select_related = ("user",)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
 
 
 class InviteRedemptionInline(admin.TabularInline):

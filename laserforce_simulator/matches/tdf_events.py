@@ -186,6 +186,8 @@ class _Builder:
             if state.entity in self.entities:
                 self.states[state.entity].append(state)
         self.counts_missiles = not any(c.counter == "missiles" for c in game.changes)
+        #: Only a match file records special points; a .tdf's are worked out.
+        self.counts_sp = not any(c.counter == "sp" for c in game.changes)
         self.totals = self._opening_totals(starting_resources)
         self.running = {
             pid: _Running(
@@ -417,7 +419,8 @@ class _Builder:
         actor, now = self.totals[row.actor], self.running[row.actor]
         if row.code in _ACTIVATIONS:
             actor.counters.specials_used += 1
-            now.sp = max(0, now.sp - SPECIAL_COST.get(actor.role, 0))
+            if self.counts_sp:
+                now.sp = max(0, now.sp - SPECIAL_COST.get(actor.role, 0))
         if row.code == _DETONATION:
             for c in row.changes:
                 if c.counter == "lives" and self._are_enemies(row.actor, c.entity):
@@ -425,7 +428,7 @@ class _Builder:
                     self.totals[c.entity].counters.lives_lost_to_nukes += lost
 
     def _earn(self, pid: str, sp: int) -> None:
-        if self.totals[pid].role != "heavy":
+        if self.counts_sp and self.totals[pid].role != "heavy":
             now = self.running[pid]
             now.sp = min(_SP_MAX, now.sp + sp)
 
