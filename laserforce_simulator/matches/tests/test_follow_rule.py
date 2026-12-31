@@ -494,8 +494,8 @@ class TestSeededRoundOnAMap:
         red, _ = make_team_with_slots("FRRed")
         blue, _ = make_team_with_slots("FRBlue")
         movement_ctx, _ = load_map_context(_move01_make_map("FollowRuleArena"))
-        # A ban is rare on this open floor (33 of seeds 1-120), so these are ones with it.
-        for seed in (12, 19, 79):
+        # A ban is rare on this open floor (10 of seeds 1-48), so these are ones with it.
+        for seed in (7, 33, 36):
             random.seed(seed)
             BatchSimulator()._simulate_round(
                 list(red.active_roster),

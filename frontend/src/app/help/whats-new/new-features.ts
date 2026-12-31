@@ -24,6 +24,15 @@ export const NEW_FEATURES: readonly NewFeature[] = [
   },
   {
     date: '2026-12-31',
+    title: 'Commanders draw more fire',
+    text:
+      'On a map, a simulated Commander is now easier to hit, and an Ammo or Medic a little harder, ' +
+      'because in real games the Commander stands and fights while they keep to cover. Each role is ' +
+      'tagged closer to as often as in real tournaments. Nothing changes for a player you control.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
     title: 'Teammates look after each other',
     text:
       'On a map, simulated players now tell their team when they run low on lives or shots. A Heavy ' +

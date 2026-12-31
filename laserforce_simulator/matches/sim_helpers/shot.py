@@ -71,6 +71,12 @@ SIGHT_WHEN_IT_LANDS: bool = True
 #: enemies and an average survival is 50 at every position.
 HIT_BASE: int = 61
 
+#: CAL-14: on a map, what a simulated defender's Role adds to the hit roll
+#: (``role_hit_bonus``). In real games a Commander stands and fights where everybody can
+#: shoot at it, while an Ammo and a Medic keep to cover; tuned so each is tagged about as
+#: often as in the Internationals 2026 logs.
+ROLE_HIT_BONUS: dict[str, int] = {"commander": 20, "ammo": -12, "medic": -8}
+
 #: Maximum follow-up chain depth. A ``SHOT_KIND_FOLLOW_UP`` at
 #: ``chain_depth == _MAX_CHAIN_DEPTH`` will NOT schedule another follow-up
 #: regardless of the player_awareness roll.
@@ -237,6 +243,14 @@ def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool
 CROSSED_SHOT_CHANCE: float = 0.3
 
 
+def role_hit_bonus(defender: Any, movement_ctx: Any) -> int:
+    """CAL-14: *defender*'s ``ROLE_HIT_BONUS``. 0 without a map, and for a person
+    playing (LIVE-01), who finds their own cover. No RNG."""
+    if movement_ctx is None or defender.is_live:
+        return 0
+    return ROLE_HIT_BONUS.get(defender.role, 0)
+
+
 def _can_cross(defender: Any, attacker: Any, tick: int, ctx: RoundContext) -> bool:
     """Whether *defender*, about to be Hit, could be firing at *attacker* right now."""
     return (
@@ -332,6 +346,7 @@ def resolve_shot(
                     + attacker.accuracy
                     - defender.survival
                     + skill_edge(attacker, defender)
+                    + role_hit_bonus(defender, ctx.movement_ctx)
                 )
                 * elev_mod
                 * attacker.stamina_hit_modifier

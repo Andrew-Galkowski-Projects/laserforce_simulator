@@ -101,8 +101,8 @@ export const PLANNED: readonly PlannedGroup[] = [
       },
       {
         plan: 'CAL-11',
-        title: 'Commanders under more fire',
-        text: 'Enemies go for the Commander as often as in real games.',
+        title: 'A busier first minute',
+        text: 'Teams meet, and shoot at each other, as early as in real games.',
       },
       {
         plan: 'MECH-11, MECH-12',

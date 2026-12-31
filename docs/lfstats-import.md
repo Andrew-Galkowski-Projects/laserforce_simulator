@@ -1298,6 +1298,34 @@ Tags, times tagged and eliminations moved by less than chance for every Role.
 in the same games before the change; at half it is back to 31% (59 games). Without the free Resupplies the Heavy was short of Shots
 as often as before.
 
+### Commanders draw the fire (CAL-14, CAL-11 part 2, 2026-12-31)
+
+In minutes 3 to 7 a Commander was tagged 4.3 times a minute, a real one 5.0, while Ammos and Medics were tagged about a third too often. While Active, a real
+Commander is hit 7.3 times a minute against the simulator's 6.0, an Ammo 2.3 against 3.7 and a Medic 0.95 against 1.7. The hit roll treated every
+Role alike; now, on a map, `shot.ROLE_HIT_BONUS` adds 20 for a Commander and takes 12 off for an Ammo and 8 for a Medic. A person's own player is left alone.
+
+Before and Now: the same 128 games (seed 43). Third column: 256 games (seeds 43 and 77).
+
+| | Before | Now | Now, 256 games | Real |
+|---|---|---|---|---|
+| Commander: tagged a minute, minutes 1 / 2 / 3 to 7 | 3.3 / 5.7 / 4.33 | 3.6 / 5.8 / 4.88 | 3.7 / 5.9 / 4.81 | 5.6 / 6.2 / 4.97 |
+| Ammo: tagged a minute, minutes 3 to 7 | 2.80 | 2.55 | 2.57 | 2.09 |
+| Medic: tagged a minute, minutes 3 to 7 | 1.61 | 1.49 | 1.51 | 1.16 |
+| Commander: times tagged by the Ammo, minutes 2 to 7 | 2.9 | 3.8 | 3.8 | 4.3 |
+| Average win | 8,605 | 8,067 | 8,189 | 7,902 |
+| Games that end in a team wipe | 61% | 61% | 63% | 67% |
+| Eliminated: Commander / Heavy / Scout | 35 / 43 / 41% | 34 / 42 / 39% | 36 / 43 / 40% | 38 / 43 / 44% |
+| Eliminated: Ammo / Medic | 47 / 63% | 45 / 61% | 44 / 61% | 44 / 65% |
+
+The average win fell by 538 +/- 582 on the same games, so that may be luck.
+
+**What it does not fix.** In the first minute a Commander is still tagged 3.7 times against 5.6. Over a whole Round it is now tagged 62 times against 58.5, and
+the team score is 31,368 against about 29,900. Ammos and Medics are still tagged more often than real ones.
+
+**Tried, no clear effect** (40 games each, on that rate): an Ammo that keeps shooting at a Commander it sees, Commanders choosing cells that see several
+enemies, Commanders staying in Attack when low. **Stronger bonuses** (Commander 20, Scout -4, Ammo -25, Medic -30) matched the rates of tags better, but
+Medics lived too long and only 45% of games ended in a wipe.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

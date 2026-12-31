@@ -30,6 +30,7 @@ from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
 from matches.sim_helpers.shot import (
     HIT_BASE,
+    ROLE_HIT_BONUS,
     SHOT_KIND_FOLLOW_UP,
     SHOT_KIND_INITIAL,
     SHOT_KIND_OVERWATCH,
@@ -37,6 +38,7 @@ from matches.sim_helpers.shot import (
     ShotOutcome,
     resolve_shot,
 )
+from matches.tests.test_support_survival import _grid_map
 
 # ---------------------------------------------------------------------------
 # Factories
@@ -462,6 +464,49 @@ class TestHidingDefender(unittest.TestCase):
             return random.getstate()
 
         self.assertEqual(_state_after(True), _state_after(False))
+
+
+class TestRoleHitBonus(unittest.TestCase):
+    """CAL-14: on a map a Commander is easier to hit, an Ammo and a Medic harder."""
+
+    def _last_hit(self, role: str, *, on_a_map: bool, is_live: bool = False) -> int:
+        """The highest roll that still hits a *role* at even skill."""
+        for roll in range(99, 0, -1):
+            shooter = _player(role="scout")
+            target = _player(role=role, team_color="blue", player_id=2)
+            target.is_live = is_live
+            ctx = _ctx(all_alive=[shooter, target])
+            if on_a_map:
+                shooter.cell_row, shooter.cell_col = 0, 0
+                target.cell_row, target.cell_col = 0, 2
+                ctx.movement_ctx = _grid_map(sight={"0,0": {"0,2"}, "0,2": {"0,0"}})
+            with patch("matches.sim_helpers.shot.random.randint", return_value=roll):
+                if resolve_shot(
+                    shooter, target, tick=5, kind=SHOT_KIND_INITIAL, ctx=ctx
+                ).hit:
+                    return roll
+        return 0
+
+    def test_each_role_on_a_map(self) -> None:
+        self.assertGreater(ROLE_HIT_BONUS["commander"], 0)
+        self.assertLess(ROLE_HIT_BONUS["ammo"], 0)
+        self.assertLess(ROLE_HIT_BONUS["medic"], 0)
+        for role in ("commander", "heavy", "scout", "ammo", "medic"):
+            with self.subTest(role=role):
+                self.assertEqual(
+                    self._last_hit(role, on_a_map=True),
+                    HIT_BASE - 1 + ROLE_HIT_BONUS.get(role, 0),
+                )
+
+    def test_every_role_alike_without_a_map(self) -> None:
+        for role in ("commander", "ammo", "medic"):
+            with self.subTest(role=role):
+                self.assertEqual(self._last_hit(role, on_a_map=False), HIT_BASE - 1)
+
+    def test_a_person_playing_a_commander_is_no_easier_to_hit(self) -> None:
+        self.assertEqual(
+            self._last_hit("commander", on_a_map=True, is_live=True), HIT_BASE - 1
+        )
 
 
 class TestHitBase(unittest.TestCase):

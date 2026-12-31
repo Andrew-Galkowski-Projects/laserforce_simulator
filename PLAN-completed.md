@@ -10320,6 +10320,12 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-14 · [DONE] Commanders draw the fire (CAL-11, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Every Role was equally easy to hit, so shots spread over the Ammo and Medic. On a map the hit roll now adds 20 for a
+Commander and takes 12 off for an Ammo and 8 for a Medic (`shot.ROLE_HIT_BONUS`). Commander tagged in minutes 3 to 7: 4.33 -> 4.88 a minute (real 4.97).
+Full tables: `docs/lfstats-import.md`.
+
 ### CAL-13 · [DONE] A losing team runs out together (CAL-11, 2026-12-30)
 
 **[DONE] Shipped (2026-12-30).** Medics kept topping up a nearly full Commander or Ammo while Scouts ran out, so the last player left had Lives to
