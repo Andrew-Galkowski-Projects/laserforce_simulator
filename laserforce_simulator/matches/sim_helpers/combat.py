@@ -482,7 +482,7 @@ def plan_action(
     choice = _visit_choice(
         visit, random.choices(_CHOICES, draw_weights)[0], player, second
     )
-    if is_active and _medic_takes_cover(player, choice):
+    if is_active and _medic_takes_cover(player, choice, second):
         choice = "hide"
     # CAL-03 rule 7: at 1-3 lives with no own support in sight, hide and call out.
     # MECH-24 (decision 18): a Dodge stands; the missile one second away comes first.
@@ -735,12 +735,13 @@ def _visit_choice(
     return _VISIT_ROLLS[visit]
 
 
-def _medic_takes_cover(player: Any, choice: str) -> bool:
+def _medic_takes_cover(player: Any, choice: str, tick: float) -> bool:
     """CAL-09: whether an Active Medic's rolled *choice* becomes a hide, because an
     enemy it remembers can see its cell (``known_threats``, map rounds only). A
     Resupply request, a Special, a Dodge and a move stand. No RNG."""
     return (
         support_survival.MEDIC_TAKES_COVER
+        and tick >= support_survival.MEDIC_COVER_FROM_TICK
         and player.role == "medic"
         and choice in ("resupply_ally", "tag_player")
         and (player.known_threats or 0) > 0

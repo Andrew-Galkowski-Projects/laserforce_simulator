@@ -782,7 +782,9 @@ class TestMapLessRoundsAreUnchanged:
     # same day for MECH-09: the Same-target rule stops Follow-up and Reaction Shots,
     # counts a missile, and opens when someone else hits the target; with the old rule
     # both seeds replay the old values (684218e0901c0b39 and fb5864d0a8d39f9b).
-    PINNED = {7: "ce9852ef51414f7c", 21: "7893160128dc2a9e"}
+    # Re-pinned 2026-12-31 for CAL-16: no SP bank of 30 or more is drawn (the value
+    # before was 7893160128dc2a9e for seed 21; with the old table both replay as before).
+    PINNED = {7: "ce9852ef51414f7c", 21: "2662a05b8ba4b403"}
 
     @pytest.mark.parametrize("seed", sorted(PINNED))
     def test_a_seeded_round_replays_as_it_did(self, seed: int) -> None:

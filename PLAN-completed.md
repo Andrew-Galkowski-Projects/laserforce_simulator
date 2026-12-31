@@ -10320,6 +10320,13 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-16 · [DONE] A losing team cashes in its Bases (CAL-15, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Real losing teams take their Bases faster once a player is out; simulated ones did not, so wins stayed too big. A team with fewer
+players left now goes for its Bases (`base_run.SHORT_GAIN`), and the score counts for more (`BEHIND_GAIN`, `AHEAD_COST`). The opening is closer to real too: a shorter
+opening visit (`support_survival.OPENING_MAX_TICKS` per Role), no nuke banks of 30 SP or more, and Medics heal in the open for two minutes
+(`MEDIC_COVER_FROM_TICK`). Average win 8,711 -> 7,756 (real 7,902), team wipes 65 -> 66% (real 67). Full tables: `docs/lfstats-import.md`. What is left: CAL-17.
+
 ### CAL-15 · [DONE] The team behind goes for the Bases (owner, 2026-12-31)
 
 **[DONE] Shipped (2026-12-31).** Simulated teams took most Bases in minutes 3 to 5, and the team ahead took them faster. In real games Bases fall at

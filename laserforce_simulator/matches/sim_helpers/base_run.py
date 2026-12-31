@@ -49,11 +49,11 @@ DRAW_MUTUAL = 0.2  # the remaining 0.2 of the draw is nothing
 #: in when they come (a player a round: Commander 1.93, Heavy 1.61, Scout 1.82, Ammo
 #: 1.77, Medic 1.54; a team: 4.6 by minute 5, 6.5 by minute 7, 10.5 in all).
 OWN_START_CHANCE: dict[str, float] = {
-    "commander": 0.0026,
-    "heavy": 0.0021,
-    "scout": 0.0028,
-    "ammo": 0.007,
-    "medic": 0.0065,
+    "commander": 0.0024,
+    "heavy": 0.0019,
+    "scout": 0.0026,
+    "ammo": 0.0065,
+    "medic": 0.006,
 }
 #: CAL-11: the chance grows from nothing at the start to its full value at this tick.
 OWN_START_FULL_TICK: int = 1200
@@ -68,9 +68,13 @@ OWN_START_FIRST_SHARE: dict[str, float] = {
 #: CAL-15: in real games the team behind goes for the Bases. What the last score broadcast
 #: adds to the chance when a team is ``SCORE_FULL_MARGIN`` points behind, and what it
 #: takes off when it is that far ahead.
-BEHIND_GAIN: float = 4.0
-AHEAD_COST: float = 0.7
+BEHIND_GAIN: float = 6.0
+AHEAD_COST: float = 0.85
 SCORE_FULL_MARGIN: int = 5000
+#: CAL-16: a team with fewer players left than the enemy cashes in its Bases before it is
+#: wiped out: a real losing team takes 1.1 a minute at first and 1.7 once its first
+#: player is out. The chance is then at least this many times its full value. 0: off.
+SHORT_GAIN: float = 15.0
 
 BaseRunEndReason = Literal[
     "down",
@@ -336,7 +340,16 @@ def score_push(player: Any) -> float:
     return 1.0 + BEHIND_GAIN * size
 
 
-def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
+def players_push(player: Any, all_alive: list) -> float:
+    """CAL-16: the least *player*'s chance to go for the Bases is multiplied by:
+    ``SHORT_GAIN`` for the team with fewer players left in *all_alive*, else 0."""
+    own = sum(p.team_color == player.team_color for p in all_alive)
+    return SHORT_GAIN if own < len(all_alive) - own else 0.0
+
+
+def roll_own_start(
+    player: Any, tick: int, ctx: Any, events: Any, all_alive: list
+) -> None:
     """CAL-06: once a tick, an Active placed player with a Base left may set out for
     it unprompted (``OWN_START_CHANCE``). A Medic or Ammo starts an ``"own"`` run; a
     Commander, Heavy or Scout gets ``base_trip``, which makes the Bases its goal
@@ -350,7 +363,8 @@ def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
         return
     first = OWN_START_FIRST_SHARE.get(player.role, 0.0)
     grown = first + (1.0 - first) * min(1.0, tick / OWN_START_FULL_TICK)
-    if random.random() >= chance * grown * score_push(player):
+    push = max(grown * score_push(player), players_push(player, all_alive))
+    if random.random() >= chance * push:
         return
     if player.role in ("commander", "heavy", "scout"):
         player.base_trip = True

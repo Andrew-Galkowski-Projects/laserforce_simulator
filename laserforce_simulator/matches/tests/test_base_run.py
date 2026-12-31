@@ -27,6 +27,7 @@ from matches.sim_helpers.base_run import (
     RUN_LEG_ARRIVE_TICKS,
     RUN_STAY_CHANCE,
     SCORE_FULL_MARGIN,
+    SHORT_GAIN,
     STREAK_RUN_CHANCE,
     BaseRun,
     base_run_goal,
@@ -1216,7 +1217,7 @@ class TestOwnStart:
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, FULL, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events, [player])
         run = player.base_run
         assert run is not None
         assert (run.trigger, run.bases) == ("own", ["red", "neutral_1"])
@@ -1228,7 +1229,7 @@ class TestOwnStart:
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, FULL, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events, [player])
         assert player.base_trip and player.base_run is None and _rows(events) == []
 
     def test_a_draw_at_the_chance_does_nothing(
@@ -1236,7 +1237,7 @@ class TestOwnStart:
     ) -> None:
         player = _support("scout")
         _draws(monkeypatch, OWN_START_CHANCE["scout"])
-        roll_own_start(player, FULL, _bases(), EventLog())
+        roll_own_start(player, FULL, _bases(), EventLog(), [player])
         assert not player.base_trip
 
     @pytest.mark.parametrize(
@@ -1265,7 +1266,7 @@ class TestOwnStart:
         monkeypatch.setitem(OWN_START_FIRST_SHARE, "commander", share)
         player = _support("commander")
         _draws(monkeypatch, OWN_START_CHANCE["commander"] * draw)
-        roll_own_start(player, tick, _bases(), EventLog())
+        roll_own_start(player, tick, _bases(), EventLog(), [player])
         assert player.base_trip is goes
 
     def test_commanders_and_scouts_set_out_before_the_others(self) -> None:
@@ -1309,7 +1310,23 @@ class TestOwnStart:
             "margin": SCORE_FULL_MARGIN,
         }
         _draws(monkeypatch, OWN_START_CHANCE["scout"])
-        roll_own_start(player, FULL, _bases(), EventLog())
+        roll_own_start(player, FULL, _bases(), EventLog(), [player])
+        assert player.base_trip is goes
+
+    @pytest.mark.parametrize("enemies, goes", [(1, False), (2, False), (3, True)])
+    def test_a_team_with_fewer_players_left_cashes_in(
+        self, monkeypatch: pytest.MonkeyPatch, enemies: int, goes: bool
+    ) -> None:
+        """CAL-16: whatever the score and however early in the round."""
+        player = _support("scout")  # blue
+        player.score_broadcast_state = {
+            "winning_team": "blue",
+            "margin": SCORE_FULL_MARGIN,
+        }
+        alive = [player, _support("heavy")]
+        alive += [_support("scout", team="red") for _ in range(enemies)]
+        _draws(monkeypatch, OWN_START_CHANCE["scout"] * SHORT_GAIN * 0.99)
+        roll_own_start(player, 0, _bases(), EventLog(), alive)
         assert player.base_trip is goes
 
     def test_no_draw_for_a_player_who_cannot_go(
@@ -1321,8 +1338,9 @@ class TestOwnStart:
         down.last_downed_time = FULL - 1
         going.base_trip = True
         for player in (done, down, going):
-            roll_own_start(player, FULL, _bases(), EventLog())
-        roll_own_start(_support("scout"), FULL, _map(["." * 5]), EventLog())
+            roll_own_start(player, FULL, _bases(), EventLog(), [player])
+        scout = _support("scout")
+        roll_own_start(scout, FULL, _map(["." * 5]), EventLog(), [scout])
 
     def test_the_advance_rolls_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setitem(OWN_START_CHANCE, "scout", FULL / T)  # certain at T
@@ -1860,7 +1878,7 @@ class TestReturnDraw:
 
 #: Syracuse seeds that have, with ``often``, a pair run whose draw lands (MECH-26b) and a
 #: streak run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them.
-PAIR_SEED = 12
+PAIR_SEED = 8
 STREAK_SEED = 3
 
 

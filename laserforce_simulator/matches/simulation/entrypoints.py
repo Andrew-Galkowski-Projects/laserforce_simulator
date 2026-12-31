@@ -1800,7 +1800,7 @@ class BatchSimulator:
         # MECH-26: a Base run moves on or ends here, Downed or not; a runner
         # neither hides nor holds.
         log = events if events is not None else EventLog(persist=False)
-        roll_own_start(player, second, movement_ctx, log)  # CAL-06
+        roll_own_start(player, second, movement_ctx, log, all_alive)  # CAL-06
         if player.base_run is not None:
             tick_base_run(player, second, movement_ctx, all_alive, log)
             if player.base_run is not None:

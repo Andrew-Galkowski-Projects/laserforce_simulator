@@ -188,12 +188,16 @@ SATISFIED_DOUBLES: int = 2
 #: CAL-09, the opening: these roles start the round on a Resupply visit at their own
 #: supports and leave after this many doubles ...
 OPENING_DOUBLES: dict[str, int] = {"commander": 1, "heavy": 2, "scout": 1}
-#: ... or this many ticks into the round, whichever comes first.
-OPENING_MAX_TICKS: int = 60
+#: ... or this many ticks into the round, whichever comes first. CAL-16: 60 for
+#: everyone before; real teams land 4.5 Hits between seconds 15 and 30.
+OPENING_MAX_TICKS: dict[str, int] = {"commander": 14, "heavy": 30, "scout": 14}
 #: CAL-09: an Active Medic that a remembered enemy can see hides instead of standing
 #: there to Resupply or shoot (``combat._medic_takes_cover``). A teammate on a visit
 #: that sees it is still resupplied.
 MEDIC_TAKES_COVER: bool = True
+#: CAL-16: ... from this tick on. Before it the Medic keeps healing where it stands: a
+#: real losing team's Medic is hit 1.8 times a minute in the first two minutes.
+MEDIC_COVER_FROM_TICK: int = 240
 #: CAL-04 (#598): the Ammo leash's reach, Chebyshev squares from the Medic's
 #: remembered cell (``combat._support_link``, ``pathfinding._leash_goal``, and
 #: ``round_probe``'s measures) ...

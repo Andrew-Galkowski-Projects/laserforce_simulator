@@ -27,8 +27,8 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     title: 'The team behind goes for the bases',
     text:
       'On a map, simulated teams no longer rush every base in the first minutes. They take them ' +
-      'through the round, and a team that hears it is behind goes for them more, as in real ' +
-      'tournaments. Early leads are a quarter smaller.',
+      'through the round, and a team that is behind or has lost players goes for them more, as in ' +
+      'real tournaments. The average win is now about as big as a real one.',
     links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
   },
   {

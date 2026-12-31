@@ -1447,6 +1447,48 @@ to 10,552. With the score, a lower
 `ENOUGH_LIVES_SHARE` (0.64) looked better on 256 games (wipes 71 against 60%), but the next 256 went the other way (60 against 70%): no difference
 over 512, so it stays 0.67. Wipes on 256 games swing by 10 points on luck alone.
 
+### A losing team cashes in its Bases (CAL-16, 2026-12-31)
+
+CAL-15 left the average win about 800 points too big. Splitting the wiped-out games by how many players the losing team has left shows where the points are
+(points from Bases; "before" is CAL-15, 512 games):
+
+| | Winner before / now / real | Loser before / now / real |
+|---|---|---|
+| Until the loser's first player is out | 7,378 / 7,549 / 5,040 | 7,088 / 7,186 / 6,450 |
+| Loser has 5 players left | 1,271 / 1,259 / 1,723 | 1,352 / 1,874 / 2,707 |
+
+A real losing team takes 1.1 Bases a minute at first and 1.7 a minute once its first player is out. Now a team with fewer players left than the enemy goes for its
+Bases at 15 times the usual chance (`base_run.SHORT_GAIN`), and the last score heard counts for more (`BEHIND_GAIN` 4 -> 6, `AHEAD_COST` 0.7 -> 0.85).
+
+Three smaller changes bring the opening closer to real games:
+
+- **Opening visit:** a Commander or Scout leaves its supports after 7 seconds at most and a Heavy after 15, all 30 before. Hits a team in seconds 15 to 30: 2.4 -> 3.6 (real 4.5).
+- **Nukes:** a Commander no longer draws a bank of 30 SP or more, which it often never reached. Nukes a team: 2.07 -> 2.27 (real 2.80).
+- **Medic:** it takes cover from an enemy's view only after two minutes. A real losing team's Medic is hit 1.8 times a minute before that; the simulated one 0.95 -> 1.1.
+
+One Round a game, on the same 512 games:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Average win | 8,711 | 7,756 | 7,902 |
+| Games that end in a team wipe | 65% | 66% | 67% |
+| Commander eliminated | 37% | 36% | 38% |
+| Heavy eliminated | 44% | 44% | 43% |
+| Scout eliminated | 42% | 42% | 44% |
+| Ammo eliminated | 47% | 47% | 44% |
+| Medic eliminated | 62% | 64% | 65% |
+| Team score | 30,806 | 31,059 | 29,895 |
+| Lead at 5 minutes | 3,765 | 3,620 | 3,486 |
+| Lead at 7 minutes | 4,715 | 4,144 | 4,479 |
+| Lead at 9 minutes | 5,578 | 4,898 | 5,984 |
+| Losing team wiped out at (minutes) | 11.9 | 11.8 | 10.5 |
+
+The fall in the average win is more than luck (-955, standard error 283), and it showed in both halves of the games. The lead at 9 minutes is now too small, and the
+losing team still lasts too long (CAL-17).
+
+**Tried:** the three opening changes alone gave an average win of 9,170 on 256 games, so they are not what brought it down. A stronger version of the Base rule
+(`BEHIND_GAIN` 8, `AHEAD_COST` 1) gave 7,294 and 56% wipes on 64 games. Arming a nuke only far from known enemies or out of their sight did not lower the share cancelled.
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.

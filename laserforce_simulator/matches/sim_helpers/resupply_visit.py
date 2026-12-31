@@ -183,7 +183,9 @@ def _over(player: Any, visit: Visit, tick: float) -> Optional[VisitEnd]:
     if visit.opening:
         if visit.doubles >= support_survival.OPENING_DOUBLES[player.role]:
             return "satisfied"
-        return "max" if tick >= support_survival.OPENING_MAX_TICKS else None
+        return (
+            "max" if tick >= support_survival.OPENING_MAX_TICKS[player.role] else None
+        )
     if satisfied(player, visit):
         return "satisfied"
     if (
