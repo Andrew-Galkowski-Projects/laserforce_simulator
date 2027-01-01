@@ -93,12 +93,12 @@ calibration set that to 1.0, so a preferred role no longer adds a bonus; it was 
 | survival | Subtracted from attacker hit chance, `matches/sim_helpers/shot.py` (MECH-24: no longer the missile dodge, which moved to flexibility) | `avg_times_hit` per position + `elimination_rate` | Mean of a times-hit part and a non-elimination part (see below), moved like accuracy (CAL-07), then shifted so the position average is 50 (CAL-08) | Decided |
 | player_awareness | As the target: return-fire chance, blocks attacker follow-up chains (`shot.py`); nuke reaction `(ga + pa)/200` (`round_loop.py`) | `avg_hit_diff` + `avg_nukes_canceled` per position | Hit-diff part plus a nukes-canceled bonus of up to +10 (see below) | Decided |
 | game_awareness | Below 35, sometimes shoots enemies who are already down (`mechanics.py`); commander nuke SP banking tiers 30/50/70 (`weights.py` `_commander_nuke_gate`); half of the nuke-reaction roll | `avg_mvp` per position | `50 + 25 * log2(player_mvp / position_avg_mvp)`, weighted by games (see below) | Decided |
-| resource_awareness | None today: `_observe_lives` (`round_loop.py`) records enemy lives, but nothing reads them back | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
+| resource_awareness | How far forward a player goes by its own lives and shots, and noticing enemy lives (`boldness.py`, SM5-03) | Per-game event timeline (TDF) | `50` for now (see below) | Deferred |
 | decision_making | Sharpens action choice: top weight x`(1 + dm/100)`, the rest divided by it (`weights.py`); medic/ammo `_stress_fail` (`resupply_queue.py`; higher lowers the fail chance, SM5-01) | `win_rate`, `avg_penalties`, `avg_shots_hit` per position | Mean of a results part and an activity part (see below) | Decided (revised after the Kodama talk) |
 | stamina | Fatigue at each 10% of the round when stamina < checkpoint: -5% hit chance, -10% movement per penalty (`weights.py`, `player_state.py`) | Late- vs early-game performance (TDF) | `50` for now | Deferred |
 | speed | Cells per tick `max(1, ceil(speed/100 * max_movement))` (`pathfinding.py`) | None (no position data, even in TDF) | `50` for now (see below) | Deferred |
 | positioning | MOVE-06: sharpens the positioning-goal draw, `T = 0.05 + 0.45 x (1 - positioning/100)` (`goal_scoring.py`; high = picks near the best cell); also feeds `overall_rating` | `avg_uptime_pct` + `avg_hit_diff` per position | Mean of an uptime part and a hit-diff part (see below) | Decided |
-| adaptability | Part of the Skill rating (CAL-07); also feeds `overall_rating` | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
+| adaptability | Part of the Skill rating (CAL-07); below 50, costs hit chance and decision sharpness while the team is behind (`composure.py`, SM5-05); also feeds `overall_rating` | `avg_mvp` per position, `team_result: loss` scope | `50 + 25 * log2(player_mvp_in_losses / position_avg_mvp_in_losses)`, weighted by games | Decided |
 | communication | Each tick and after a tag, with probability `comm/100`, shares enemy memory with allies within half the map diagonal; allies pathfind to known enemies (`round_loop.py`, `pathfinding.py`). Not the nuke call-out: every enemy learns the Commander's cell the tick a nuke starts, with no reaction delay (SM5-07) | `avg_assists` per position (team uplift later) | `50 + 25 * log2(player_assists / position_avg_assists)`, weighted by games (see below) | Decided |
 | teamwork | Above 50, with probability `tw/100`, moves to a high-sight cell an ally can see (`pathfinding.py`); medic/ammo `_stress_fail` (higher lowers the fail chance, SM5-01) | `avg_resupplies_given` (ammo/medic), `avg_assists` (others), per position (team uplift later) | Log ratio vs position average, weighted by games (see below) | Decided |
 | Offensive_synergy | None (only feeds `overall_rating`) | `avg_medic_hits` + `avg_eliminations` per position | Mean of two log-ratio parts vs position average (see below) | Decided |
@@ -1211,6 +1211,29 @@ Medics too often.
 **Tried, no clear effect on the swings** (40 games each): Focus fire off, quicker or slower trades, no skill edge, no Re-sighting, the
 tagged player not learning who hit it. Turning off the fresh call-outs did reduce them, by about half as much as the Re-tag.
 
+### Missile Locks like real players' (MECH-28, 2026-12-30)
+
+Players Locked anyone in sight and then shot, which ended the Lock. On a map they now Lock mostly a player in its Reset window, and
+keep that Lock (`sim_helpers/locks.py`). The real Lock figures are from 165 TDF games. The same 128 games, one Round each:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Locks a Round | 38.8 | 16.7 | 15.9 |
+| Locks on a player in its Reset window | 39% | 67% | 69% |
+| ... that become a Missile | 34% | 66% | 65% |
+| Locks on an Active player that become a Missile | 23% | 19% | 23% |
+| Missiles a Commander | 2.62 | 2.51 | 2.47 |
+| Missiles a Heavy | 2.62 | 1.75 | 1.76 |
+| Average win | 9,592 | 8,147 | 7,902 |
+| Games that end in a team wipe | 66% | 48% | 67% |
+| Commander: times tagged | 54.4 | 57.8 | 57.4 |
+| Scout: times tagged | 33.8 | 37.9 | 32.6 |
+| Commander eliminated | 35% | 25% | 38% |
+| Team score | 30,767 | 32,059 | 29,895 |
+
+**What it does not fix.** Fewer Missiles take fewer Lives, so players last longer: there are fewer team wipes and about 8% more Tags. Paying for
+the lower pull toward a Missile with movement instead of Tags changed neither (80 games).
+
 ### A losing team runs out together (CAL-13, 2026-12-30)
 
 After CAL-12 only 55% of games ended in a team wipe (real 67%), and Commanders were eliminated too seldom. As many simulated teams as
@@ -1250,15 +1273,265 @@ seven minutes, and the last player still outlives a real one (56 seconds against
 **Tried, no clear effect on wipes** (48 games each): aiming at the Commander more and the Ammo less; Commanders staying in Attack when low (they are in
 Control almost all Round, since they start at half their Lives and Shots); the rule above for unasked heals only.
 
+### Teammates look after each other (MECH-14, 2026-12-31)
+
+Nobody knew a teammate was in trouble, except the Ammo, who knew everyone's Shots wherever they were. On a map a player now says it
+when it runs low (`sim_helpers/teammates.py`); Heavies and Scouts cover it, and the Ammo goes by what it sees and hears. The same 128
+games, one Round each, on top of CAL-13 and MECH-28. "Covered": a healthy Commander, Heavy or Scout within 40 ft and in sight, of the
+time a player has a third of its Lives or fewer. "Short of Shots": a third of the cap or fewer.
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Medic low on Lives: covered | 12% | 28% | not in the logs |
+| Heavy low on Lives: covered | 10% | 14% | not in the logs |
+| Commander low on Lives: covered | 7% | 11% | not in the logs |
+| Heavy: time short of Shots | 12% | 8% | not in the logs |
+| Commander: time short of Shots | 31% | 33% | not in the logs |
+| Games that end in a team wipe | 65% | 66% | 67% |
+| Average win | 8,357 | 8,572 | 7,902 |
+| Team score | 30,810 | 30,658 | 29,895 |
+| Medic eliminated | 66% | 63% | 65% |
+
+Tags, times tagged and eliminations moved by less than chance for every Role.
+
+**Tried** (64 games each). Calling for Shots only at a third of the cap left the Commander short of Shots 37% of the time, against 32%
+in the same games before the change; at half it is back to 31% (59 games). Without the free Resupplies the Heavy was short of Shots
+as often as before.
+
+### Commanders draw the fire (CAL-14, CAL-11 part 2, 2026-12-31)
+
+In minutes 3 to 7 a Commander was tagged 4.3 times a minute, a real one 5.0, while Ammos and Medics were tagged about a third too often. While Active, a real
+Commander is hit 7.3 times a minute against the simulator's 6.0, an Ammo 2.3 against 3.7 and a Medic 0.95 against 1.7. The hit roll treated every
+Role alike; now, on a map, `shot.ROLE_HIT_BONUS` adds 20 for a Commander and takes 12 off for an Ammo and 8 for a Medic. A person's own player is left alone.
+
+Before and Now: the same 128 games (seed 43). Third column: 256 games (seeds 43 and 77).
+
+| | Before | Now | Now, 256 games | Real |
+|---|---|---|---|---|
+| Commander: tagged a minute, minutes 1 / 2 / 3 to 7 | 3.3 / 5.7 / 4.33 | 3.6 / 5.8 / 4.88 | 3.7 / 5.9 / 4.81 | 5.6 / 6.2 / 4.97 |
+| Ammo: tagged a minute, minutes 3 to 7 | 2.80 | 2.55 | 2.57 | 2.09 |
+| Medic: tagged a minute, minutes 3 to 7 | 1.61 | 1.49 | 1.51 | 1.16 |
+| Commander: times tagged by the Ammo, minutes 2 to 7 | 2.9 | 3.8 | 3.8 | 4.3 |
+| Average win | 8,605 | 8,067 | 8,189 | 7,902 |
+| Games that end in a team wipe | 61% | 61% | 63% | 67% |
+| Eliminated: Commander / Heavy / Scout | 35 / 43 / 41% | 34 / 42 / 39% | 36 / 43 / 40% | 38 / 43 / 44% |
+| Eliminated: Ammo / Medic | 47 / 63% | 45 / 61% | 44 / 61% | 44 / 65% |
+
+The average win fell by 538 +/- 582 on the same games, so that may be luck.
+
+**What it does not fix.** In the first minute a Commander is still tagged 3.7 times against 5.6. Over a whole Round it is now tagged 62 times against 58.5, and
+the team score is 31,368 against about 29,900. Ammos and Medics are still tagged more often than real ones.
+
+**Tried, no clear effect** (40 games each, on that rate): an Ammo that keeps shooting at a Commander it sees, Commanders choosing cells that see several
+enemies, Commanders staying in Attack when low. **Stronger bonuses** (Commander 20, Scout -4, Ammo -25, Medic -30) matched the rates of tags better, but
+Medics lived too long and only 45% of games ended in a wipe.
+
+### Players act on what they saw or heard (MECH-13, 2026-12-31)
+
+A player used to know where every teammate was and how it was doing. On a map it now goes by what it sees, remembers or heard
+(`sim_helpers/knowledge.py`). The same 128 games, one Round each, on top of CAL-14, with the rule off and on:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Games that end in a team wipe | 66% | 66% | 67% |
+| Average win | 8,874 | 8,229 | 7,902 |
+| Team score | 31,324 | 31,408 | 29,895 |
+| Commander eliminated | 38% | 35% | 38% |
+| Heavy eliminated | 39% | 42% | 43% |
+| Scout eliminated | 39% | 40% | 44% |
+| Ammo eliminated | 42% | 43% | 44% |
+| Medic eliminated | 56% | 61% | 65% |
+| Resupply visits a Round, both teams | 39.6 | 40.2 | not in the logs |
+| Time from setting out to seeing a support | 13.8 s | 12.4 s | not in the logs |
+| Visits that never find one | 6% | 5% | not in the logs |
+
+None of the differences is clearly more than luck. Players still find their supports, because one who is looking calls out and the
+support answers.
+
+**Tried:** forgetting an enemy too, once the cell it was last seen on is empty. One who just left a cell is still about, and players
+who forgot it stepped out: team wipes 80% (66% before, 128 games), one more player eliminated a game. Forgetting only teammates
+(64 games) had none of that, so an enemy's last cell stays until it is stale.
+
+### Players push or fall back with their lives and shots (SM5-03, 2026-12-31)
+
+A player went as far forward with two lives left as with fifteen, and nobody used the enemy lives they had noticed. On a map a
+Commander, Heavy or Scout now draws its goals further forward with plenty of lives and shots and further back when running out, and
+everyone goes first for an enemy they know has 3 lives or fewer (`sim_helpers/boldness.py`). The same 384 games, one Round each, on
+top of CAL-14 and MECH-13:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Commander eliminated | 37% | 38% | 38% |
+| Heavy eliminated | 43% | 45% | 43% |
+| Scout eliminated | 41% | 42% | 44% |
+| Ammo eliminated | 45% | 47% | 44% |
+| Medic eliminated | 61% | 65% | 65% |
+| Games that end in a team wipe | 69% | 71% | 67% |
+| Average win | 8,717 | 8,588 | 7,902 |
+| Team score | 31,081 | 30,919 | 29,895 |
+
+Only the Medic row is more than luck (3.5 points, standard error 1.6). The first 128 games had wipes go from 66% to 72%; the next 256
+did not repeat it (1.8 points over all 384, standard error 3.2), so nothing was tuned back.
+
+How far forward players stand on average, 0 at their own Base and 1 at the enemy's ("before": 64 of the games, with the depth off):
+
+| Lower of lives and shots | Commander | Heavy | Scout |
+|---|---|---|---|
+| A third or less, before / now | 0.50 / 0.47 | 0.48 / 0.45 | 0.48 / 0.45 |
+| Two thirds or more, before / now | 0.46 / 0.53 | 0.46 / 0.50 | 0.49 / 0.51 |
+
+**Tried:** the pull on the Attack and Control goals only (64 games) moved nobody, because most goals of these Roles come from a Tag
+Action: those are pulled too now, and a player running out no longer searches near the enemy Base. Going for enemies nearly out on
+its own changed very little (0.1 more eliminated a game). Every imported player has a `resource_awareness` of 50, so all of them
+follow the rule at half strength.
+
+### Less adaptable players struggle when behind (SM5-05, 2026-12-31)
+
+`adaptability` was only a tenth of the Skill rating. On a map, a player under 50 now shoots and decides worse while the last score
+broadcast says its team is behind, in full from 5,000 points behind (`sim_helpers/composure.py`). At the worst (adaptability 0) that is
+15 points of hit chance and half of its `decision_making`; an imported player at 40 loses 3 points. Imported players average 46, and a
+quarter are at 53 or more. The same 256 games, one Round each, on top of SM5-03:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Commander eliminated | 38% | 39% | 38% |
+| Heavy eliminated | 44% | 45% | 43% |
+| Scout eliminated | 42% | 44% | 44% |
+| Ammo eliminated | 46% | 49% | 44% |
+| Medic eliminated | 65% | 63% | 65% |
+| Games that end in a team wipe | 70% | 73% | 67% |
+| Average win | 8,649 | 9,056 | 7,902 |
+| Team score | 30,819 | 30,674 | 29,895 |
+
+No row is clearly more than luck. The average win rises by 407 points (standard error 289), which is the way this rule should push it:
+the losing team gets weaker. If wins need to come down, `HIT_COST` is the first number to lower.
+
+### The team behind goes for the Bases (CAL-15, 2026-12-31)
+
+With MECH-13, SM5-03 and SM5-05 in, the average win was reported at 9,056 and wipes at 73%. A fresh 256 games gave 8,621 and 65%, so
+part of that was luck, and SM5-05 is not behind it (the same 128 games: 8,811 without it, 8,699 with it). But leads did grow
+faster than in the 164 real logs, and most of the extra lead was Bases:
+
+- **When.** Simulated teams captured 1.6 to 2.2 Bases a minute in minutes 3 to 5 and had few left after minute 8. Real teams capture about one a
+  minute until minute 10.
+- **Who.** Of the Bases it has left, a real team far behind on Tags and Specials (3,000 points) takes 22% a minute, and one far ahead 15%.
+  In the simulator it was 18% and 30%.
+
+Now each Role sets out when real players do (Commanders and Scouts from the start, the others later), and a player who heard its team is behind is
+up to 5 times as likely to go, one who heard it is ahead down to 0.3 times. One Round a game:
+
+| | Before (256 games) | Now (512 games) | Real |
+|---|---|---|---|
+| Lead at 3 minutes | 3,023 | 2,920 | 2,494 |
+| Lead at 5 minutes | 4,814 | 3,765 | 3,486 |
+| Lead at 7 minutes | 6,012 | 4,715 | 4,479 |
+| Lead at 9 minutes | 6,852 | 5,578 | 5,984 |
+| Captures by a team by minute 7 (before: 40 games) | 9.0 | 7.3 | 6.5 |
+| Captures by a team in all (before: 40 games) | 10.9 | 10.2 | 10.5 |
+| Average win | 8,621 | 8,711 | 7,902 |
+| Games that end in a team wipe | 65% | 65% | 67% |
+| Commander eliminated | 38% | 37% | 38% |
+| Heavy eliminated | 44% | 44% | 43% |
+| Scout eliminated | 42% | 42% | 44% |
+| Ammo eliminated | 47% | 47% | 44% |
+| Medic eliminated | 63% | 62% | 65% |
+| Team score | 30,857 | 30,806 | 29,895 |
+
+On the same 256 games the leads at 5, 7 and 9 minutes fall by more than luck (7 minutes: -1,461, standard error 321). **The average win does not**
+(-233, standard error 398 on those games; the next 256 gave 9,034). Measured on the 164 logs the real average win is 8,094 (standard error 352), so
+the 512 games are about 600 above it, 1.4 standard errors. Left for later: the losing team's first player goes out at 7.1 minutes against a real 6.0, and
+a wipe comes at 11.9 against 10.5, so the leader has longer to score.
+
+**Tried:** only spreading the captures out, without the score, on 128 games. The team ahead still took the most, and the average win rose
+to 10,552. With the score, a lower
+`ENOUGH_LIVES_SHARE` (0.64) looked better on 256 games (wipes 71 against 60%), but the next 256 went the other way (60 against 70%): no difference
+over 512, so it stays 0.67. Wipes on 256 games swing by 10 points on luck alone.
+
+### A losing team cashes in its Bases (CAL-16, 2026-12-31)
+
+CAL-15 left the average win about 800 points too big. Splitting the wiped-out games by how many players the losing team has left shows where the points are
+(points from Bases; "before" is CAL-15, 512 games):
+
+| | Winner before / now / real | Loser before / now / real |
+|---|---|---|
+| Until the loser's first player is out | 7,378 / 7,549 / 5,040 | 7,088 / 7,186 / 6,450 |
+| Loser has 5 players left | 1,271 / 1,259 / 1,723 | 1,352 / 1,874 / 2,707 |
+
+A real losing team takes 1.1 Bases a minute at first and 1.7 a minute once its first player is out. Now a team with fewer players left than the enemy goes for its
+Bases at 15 times the usual chance (`base_run.SHORT_GAIN`), and the last score heard counts for more (`BEHIND_GAIN` 4 -> 6, `AHEAD_COST` 0.7 -> 0.85).
+
+Three smaller changes bring the opening closer to real games:
+
+- **Opening visit:** a Commander or Scout leaves its supports after 7 seconds at most and a Heavy after 15, all 30 before. Hits a team in seconds 15 to 30: 2.4 -> 3.6 (real 4.5).
+- **Nukes:** a Commander no longer draws a bank of 30 SP or more, which it often never reached. Nukes a team: 2.07 -> 2.27 (real 2.80).
+- **Medic:** it takes cover from an enemy's view only after two minutes. A real losing team's Medic is hit 1.8 times a minute before that; the simulated one 0.95 -> 1.1.
+
+One Round a game, on the same 512 games:
+
+| | Before | Now | Real |
+|---|---|---|---|
+| Average win | 8,711 | 7,756 | 7,902 |
+| Games that end in a team wipe | 65% | 66% | 67% |
+| Commander eliminated | 37% | 36% | 38% |
+| Heavy eliminated | 44% | 44% | 43% |
+| Scout eliminated | 42% | 42% | 44% |
+| Ammo eliminated | 47% | 47% | 44% |
+| Medic eliminated | 62% | 64% | 65% |
+| Team score | 30,806 | 31,059 | 29,895 |
+| Lead at 5 minutes | 3,765 | 3,620 | 3,486 |
+| Lead at 7 minutes | 4,715 | 4,144 | 4,479 |
+| Lead at 9 minutes | 5,578 | 4,898 | 5,984 |
+| Losing team wiped out at (minutes) | 11.9 | 11.8 | 10.5 |
+
+The fall in the average win is more than luck (-955, standard error 283), and it showed in both halves of the games. The lead at 9 minutes is now too small, and the
+losing team still lasts too long (CAL-17).
+
+**Tried:** the three opening changes alone gave an average win of 9,170 on 256 games, so they are not what brought it down. A stronger version of the Base rule
+(`BEHIND_GAIN` 8, `AHEAD_COST` 1) gave 7,294 and 56% wipes on 64 games. Arming a nuke only far from known enemies or out of their sight did not lower the share cancelled.
+
+## Home arena (CAL-18, 2026-12-31)
+
+The owner: a home player has an edge in their own arena that their stats do not show. Players already had a `home_site`, used only for member nights; no
+arena had a site. `ArenaMap.site` is new, and a home player gets +2 on `player_awareness`, `game_awareness`, `decision_making` and `positioning`
+(`sim_helpers/home_arena.py`). Visitors do not change.
+
+**Measured on LFStats.** At most events home players play together, so a good home team looks like a home edge. Six events with mixed teams were used
+(St George Bonanza 2022, Syracuse Shindig 2022 and 2025, ECT 2025, Loveland Random Draw 2026, Syracuse Trios 2026), and only the 19 players seen both at
+home and away. Internationals 2026 was left out, because it is the check.
+
+| At home against away, same players | Difference |
+|---|---|
+| Tags landed per tag taken | +13% (+0.120 +/- 0.049 as a log) |
+| The same without Loveland 2026 | +9% (+0.084 +/- 0.082) |
+| MVP a game | +1.12 +/- 0.70 |
+
+So the edge is likely, but its size is loose. Accuracy at home looked no different, so it gets no bonus.
+
+**Size.** In real games 1 MVP of team difference is worth 143 points, so the measured edge is about 160 points a home player. In the simulator +2 is worth
+about 230. A gap of 12 matched the tag ratio but was worth 1,710 points a player, far too much. +2 follows the points, and moves the tag ratio by only 4%.
+
+**Internationals 2026 (Syracuse), 128 games, four Rounds each, the same games with and without the bonus:**
+
+| | Without | With | Real |
+|---|---|---|---|
+| Winners picked by the average of four | 98 | 97 | |
+| Winners picked by one Round | 73% | 71% | |
+| Average margin off by | 4,870 | 4,878 | |
+| Mostly-home teams underrated by (69 games with 4 or more extra home players) | 1,643 | 429 | |
+| DoNotPassGo's team, wins of 26 | 20 | 23 | 24 |
+| DoNotPassGo's team underrated by | 3,808 | 1,988 | |
+| Average win | 7,756 | 8,068 | 7,902 |
+| Games that end in a team wipe | 65% | 68% | 67% |
+
+It removes most of the bias against home teams but does not pick more winners: 58 of 69 of those games against 57 before, and 39 of 59 of the others against
+41. Both are within luck (90% range of the change: -9 to +7).
+
 ## Findings to follow up
 
 Found while tracing how the sim uses each stat. Not yet acted on.
 
-- Six stats are never read by the simulation, only by `overall_rating`, which drives salary,
-  seeding, rankings and development: `positioning`, `flexibility`, `adaptability`,
-  `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`.
-- `resource_awareness` has no gameplay effect: `_observe_lives` (`matches/simulation/round_loop.py`)
-  records enemy lives in memory, but nothing reads them back.
+- Three stats are never read by the simulation, only by `overall_rating`, which drives salary,
+  seeding, rankings and development: `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`.
 - The `player_state.py` comment says `resupply_efficiency` "doubles speed for Medic/Ammo".
   This is not implemented.
 

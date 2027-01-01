@@ -188,12 +188,16 @@ SATISFIED_DOUBLES: int = 2
 #: CAL-09, the opening: these roles start the round on a Resupply visit at their own
 #: supports and leave after this many doubles ...
 OPENING_DOUBLES: dict[str, int] = {"commander": 1, "heavy": 2, "scout": 1}
-#: ... or this many ticks into the round, whichever comes first.
-OPENING_MAX_TICKS: int = 60
+#: ... or this many ticks into the round, whichever comes first. CAL-16: 60 for
+#: everyone before; real teams land 4.5 Hits between seconds 15 and 30.
+OPENING_MAX_TICKS: dict[str, int] = {"commander": 14, "heavy": 30, "scout": 14}
 #: CAL-09: an Active Medic that a remembered enemy can see hides instead of standing
 #: there to Resupply or shoot (``combat._medic_takes_cover``). A teammate on a visit
 #: that sees it is still resupplied.
 MEDIC_TAKES_COVER: bool = True
+#: CAL-16: ... from this tick on. Before it the Medic keeps healing where it stands: a
+#: real losing team's Medic is hit 1.8 times a minute in the first two minutes.
+MEDIC_COVER_FROM_TICK: int = 240
 #: CAL-04 (#598): the Ammo leash's reach, Chebyshev squares from the Medic's
 #: remembered cell (``combat._support_link``, ``pathfinding._leash_goal``, and
 #: ``round_probe``'s measures) ...
@@ -329,11 +333,16 @@ def hold_allows(
     support teammate, a teammate on a visit or at ``CALLOUT_LIVES`` or fewer, one
     the other living support sees while Active, and anyone under the Ammo's
     singles case (``_ammo_singles_case``). No RNG."""
+    from . import knowledge, teammates  # noqa: PLC0415 (teammates -> here)
     from .resupply_queue import _is_in_los  # noqa: PLC0415 (resupply_queue -> here)
 
     if teammate.role in SUPPORT_ROLES or teammate.visit is not None:
         return True
     if 0 < teammate.final_lives <= CALLOUT_LIVES:
+        return True
+    if movement_ctx is not None and teammates.heavy_for_free(
+        support, teammate, all_alive, second
+    ):
         return True
     if support.role == "ammo" and _ammo_singles_case(
         support, all_alive, second, movement_ctx
@@ -343,6 +352,7 @@ def hold_allows(
     return (
         other is not None
         and other is not teammate
+        and knowledge.in_touch(support, other, movement_ctx)  # MECH-13
         and other.is_active_at(second)
         and _is_in_los(teammate, other, movement_ctx)
     )

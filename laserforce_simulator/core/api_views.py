@@ -108,7 +108,9 @@ class ArenaMapViewSet(
         validate_form_or_raise(form)
         try:
             arena_map = services.upload_map(
-                form.cleaned_data["name"], form.cleaned_data["image"]
+                form.cleaned_data["name"],
+                form.cleaned_data["image"],
+                form.cleaned_data["site"],
             )
         except services.InvalidMapImage:
             raise EnvelopeValidationError(

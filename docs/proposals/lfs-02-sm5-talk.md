@@ -47,8 +47,8 @@ after each one.
 - **MECH-09** (reset re-tag): gains the "about 3 resets before leaving" persistence rule.
 - **MECH-10** (follow rule): unchanged; SM5-03's retreat bands are a separate lever on the
   pursued player, not the pursuer.
-- **MECH-13** (per-player information table): prerequisite for the MECH-14 bullets and for
-  SM5-03(b), which reads memory rather than true lives.
+- **MECH-13** (per-player information table, shipped 2026-12-31): prerequisite for the MECH-14 bullets and for
+  SM5-03(b) (shipped 2026-12-31), which reads memory rather than true lives.
 - **MECH-14** (memory/comms-driven behaviour): gains down call-outs with location and shared
   shots/lives.
 

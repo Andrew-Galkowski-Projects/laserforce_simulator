@@ -10320,6 +10320,32 @@ minutes against a real 41 seconds, and is tagged 44 times a Round against 57. Th
 times a minute in the first six minutes against 1.1. **Open for the grill:** how a
 team hunts the last player, and why Commanders are tagged so little.
 
+### CAL-18 · [DONE] Home players have an edge (owner, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** An arena can have a site (`ArenaMap.site`), and a player whose `home_site` matches it gets +2 on awareness, decisions and
+positioning there (`sim_helpers/home_arena.py`). Sized from 19 players seen both at home and away at six mixed-team events. On Internationals 2026,
+mostly-home teams were underrated by 1,643 points and are now by 429; winners picked did not change (98 -> 97 of 128). Full tables: `docs/lfstats-import.md`.
+
+### CAL-16 · [DONE] A losing team cashes in its Bases (CAL-15, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Real losing teams take their Bases faster once a player is out; simulated ones did not, so wins stayed too big. A team with fewer
+players left now goes for its Bases (`base_run.SHORT_GAIN`), and the score counts for more (`BEHIND_GAIN`, `AHEAD_COST`). The opening is closer to real too: a shorter
+opening visit (`support_survival.OPENING_MAX_TICKS` per Role), no nuke banks of 30 SP or more, and Medics heal in the open for two minutes
+(`MEDIC_COVER_FROM_TICK`). Average win 8,711 -> 7,756 (real 7,902), team wipes 65 -> 66% (real 67). Full tables: `docs/lfstats-import.md`. What is left: CAL-17.
+
+### CAL-15 · [DONE] The team behind goes for the Bases (owner, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Simulated teams took most Bases in minutes 3 to 5, and the team ahead took them faster. In real games Bases fall at
+about one a minute until minute 10, and the team far behind takes them faster. Each Role now sets out when real players do
+(`base_run.OWN_START_CHANCE`, `OWN_START_FIRST_SHARE`), and by the last score it heard (`base_run.score_push`). Lead at 7 minutes 6,012 -> 4,550
+points (real 4,479), average win unchanged (8,621 -> 8,711, real 7,902). Full tables: `docs/lfstats-import.md`.
+
+### CAL-14 · [DONE] Commanders draw the fire (CAL-11, 2026-12-31)
+
+**[DONE] Shipped (2026-12-31).** Every Role was equally easy to hit, so shots spread over the Ammo and Medic. On a map the hit roll now adds 20 for a
+Commander and takes 12 off for an Ammo and 8 for a Medic (`shot.ROLE_HIT_BONUS`). Commander tagged in minutes 3 to 7: 4.33 -> 4.88 a minute (real 4.97).
+Full tables: `docs/lfstats-import.md`.
+
 ### CAL-13 · [DONE] A losing team runs out together (CAL-11, 2026-12-30)
 
 **[DONE] Shipped (2026-12-30).** Medics kept topping up a nearly full Commander or Ammo while Scouts ran out, so the last player left had Lives to
@@ -10352,6 +10378,25 @@ Reaction-shot rolls; whether the cone also limits memory updates and detection (
 whom); heading while Stationary (hide, hold, capture); how "never leaves untagged" sits with
 shot cadence and the stamina spend; the Playback drawing; the engine cost of an angle check per
 pair per tick.
+
+### MECH-28 · [DONE] The locker Locks like a real player (MECH-24 grill, 2026-11-13)
+
+**[DONE] Shipped (2026-12-30).** On a map a Commander or Heavy Locks a player in its Reset window
+first, an Active one with a 30% chance (sim_helpers/locks.py). A Lock on a Reset-window target is
+kept: the locker holds its fire, stands still, and steps after a target who slips out of sight.
+missile_gain is 20 for the Commander and 5 for the Heavy on a map. Figures in
+docs/lfstats-import.md.
+
+From MECH-24's baseline (its round 3 in this file): the sim starts 66.5 Locks a round against a
+real 15.9, puts 33% of them on a Reset-window target against a real 69%, and ends 47% of them in
+the locker's own Shot, so only 18% become a missile against a real 53% (65% on a Reset-window
+target, 23% on an Active one). **Open for the grill:** the `missile_player` weight and how often a
+Lock starts; a preference for Reset-window targets; when a locker keeps the Lock instead of firing
+(and which Shots cancel it: Reaction, Follow-up and Overwatch shots count today); the real figures
+to match (Locks per game, target state, conversion by state); the Heavy's missiles per round
+(3.23 against a real 1.76), moved here from MECH-24's acceptance. Depends on MECH-24.
+MECH-24's `round_probe` Lock block (seeds 1-2, before MECH-24b) read 82.5 Locks a round, 9%
+conversion and 52% of Locks ended by the locker's own Shot: start this grill from its acceptance run.
 
 ---
 
@@ -10478,6 +10523,53 @@ MECH-08 and MOVE-05, mean points went Scout 2731 to 3105, Heavy 5839 to 6419, Co
 of a memory update; a jog moves about 60% speed with full awareness. decision_making or
 game_awareness picks the pace. **Open questions:** which stat picks; whether stamina limits
 sprinting (MECH-11 also spends stamina).
+
+### SM5-03 · [DONE] Resource-aware aggression (resource_awareness)
+
+**[DONE] Shipped (2026-12-31).** On a map, Commanders, Heavies and Scouts with plenty of lives and
+shots draw their goals further forward, and further back when running out (sim_helpers/boldness.py),
+as strongly as resource_awareness says. They count on a nuke the enemy Commander has had time to
+earn. A player running out does not search near the enemy Base. Everyone rather shoots at enemies
+they know have 3 lives or fewer. Choices made here: careful at a third of the cap, bold at two
+thirds, for every Role; home stays the supports (a Resupply visit). Figures in
+docs/lfstats-import.md.
+
+resource_awareness has no effect: `_observe_lives` (`simulation/round_loop.py`) writes the
+enemy's lives into memory and nothing reads them back. Two parts:
+- **(a) Own resources.** Replace the flat 30% lives/shots retreat rule (`_apply_seek_ally`,
+  the `pathfinding.py` medic/ammo goals) with the talk's bands: about 9-13 lives is safe and
+  6-7 means head home, adjusted for the nukes the enemy Commander is likely holding.
+  resource_awareness sets how reliably a player follows the bands.
+- **(b) Enemy resources.** Read the remembered enemy lives back, so a player prefers
+  low-lives targets and finishes Eliminations.
+
+**Open questions:** the exact bands per role; what "home" is (medic, own base); how the
+likely-nukes estimate is made. Reads memory, so it composes with MECH-13. The importer writes
+resource_awareness = 50 for everyone until the TDF route exists.
+
+### SM5-06 · [DONE] Control-zone positioning (positioning)
+
+**[DONE] Shipped (2026-12-31).** Shipped as part of SM5-03: a player's own lives and shots set how
+far forward its goals are (boldness.with_depth). The offensive, defensive and midfield synergies
+stay unread; they remain candidate modifiers, with no task.
+
+`positioning` sets how sharply a player draws a goal (MOVE-06), and MECH-07 defines Control cells
+and the Control value rule. What is left is how far forward to play, set from a player's own shots
+and lives. **Open question:** how "how far forward" shares work with SM5-03(a). Once zones are defined, the three zone synergies (rejected for
+LFS-02) are candidate modifiers here.
+
+### SM5-05 · [DONE] Losing-state modifier (adaptability)
+
+**[DONE] Shipped (2026-12-31).** On a map, a simulated player with below-average adaptability (under
+50) shoots and decides worse while the last score broadcast says its team is behind
+(sim_helpers/composure.py). Choices made here: the deficit's size scales it, in full from 5,000
+points; at worst 15 points of hit chance and half of decision_making. Average and better players
+hold steady, so losing teams do not collapse. Figures in docs/lfstats-import.md.
+
+adaptability is never read. While the score broadcast says a player's team is behind, low
+adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
+the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
+whether the deficit's size scales it.
 
 ---
 
@@ -11236,6 +11328,46 @@ grill:** the curve (per-tick ramp and cap), whether it counts per enemy or for a
 it resets on a Down or loss of sight, which stats scale it, the real measure to calibrate it
 against (time from first sight to first shot in the TDF logs), and how it interacts with CAL-03's
 idle trade (P2) and MECH-18's re-engage rule.
+
+### MECH-14 · [DONE] Memory/comms-driven adaptive role behaviour
+
+**[DONE] Shipped (2026-12-31).** On a map a player low on lives or shots says so, and so does a
+Commander who is Down (sim_helpers/teammates.py). A Heavy or Scout nearby covers the low player,
+teammates shoot first at whoever threatens them, and the Ammo walks to whom it sees or heard is
+short. While its Commander is Down, the Ammo Resupplies the Heavy without waiting for the Medic.
+Down call-outs and Focus fire shipped 2026-12-30. Figures in docs/lfstats-import.md.
+
+Now that memory (MECH-06) and communication are implemented, players should **change what they do**
+based on new information they receive, rather than following static role scripts. Concrete behaviours
+to encode:
+
+- **Ammo** can resupply the Heavy for free when the Commander is down.
+- **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
+  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
+  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
+  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
+- **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
+  changes how the others play (cover a low-lives ally, send the ammo).
+
+These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
+broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
+
+### MECH-13 · [DONE] Per-player information table (imperfect information)
+
+**[DONE] Shipped (2026-12-31).** On a map, players decide about teammates by what they see, remember
+or heard, never by where the teammate really is (sim_helpers/knowledge.py): the Resupply visit, the
+walks to the own Medic, whom a support walks to, the crowding of goals, Join, the visitor hold and
+the zone checks in the Action weights. A teammate's remembered cell seen empty is forgotten. A player looking
+for its supports calls out, and a support who hears it answers. Still known to all: who is
+Eliminated, and the last two enemies' sightings in a Hunt. Figures in docs/lfstats-import.md.
+
+Players currently act on **perfect information**, which is incorrect — each player should decide using
+only what they personally know. Add (or fully wire) a **per-player information table** that informs
+decision-making, so choices are made against believed/last-known state rather than ground truth.
+
+**Status:** a per-player view already exists via the MECH-06 `player_memory` dict (transient, staleness
+thresholds per role). Unclear how much of decision-making actually consults it today — audit current
+usage in goal/target selection, then route remaining perfect-information reads through the table.
 
 ---
 

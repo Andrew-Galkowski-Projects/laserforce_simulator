@@ -80,6 +80,12 @@ h1 {
   font-size: 1.125rem;
 }
 
+.map-card__site {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--lf-text-muted);
+}
+
 .map-card__size {
   margin: 0;
   font-family: var(--lf-font-numeric);

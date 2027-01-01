@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatAnchor, MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { filter, switchMap } from 'rxjs';
@@ -14,7 +14,7 @@ import { ConfirmDialog, ConfirmDialogData } from '../../shared/confirm-dialog';
 import { REQUIRED_MESSAGE, applyApiErrors } from '../../shared/form-errors';
 import { apiMessage } from '../../shared/api-message';
 
-/** `MapUploadForm.name`'s `max_length`. */
+/** `MapUploadForm.name`'s `max_length`, and `site`'s. */
 const NAME_MAX_LENGTH = 100;
 
 /**
@@ -31,6 +31,7 @@ const NAME_MAX_LENGTH = 100;
     MatButton,
     MatError,
     MatFormField,
+    MatHint,
     MatInput,
     MatLabel,
   ],
@@ -58,6 +59,10 @@ export class MapList {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(NAME_MAX_LENGTH)],
     }),
+    site: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(NAME_MAX_LENGTH)],
+    }),
     image: new FormControl<File | null>(null, { validators: [Validators.required] }),
   });
   protected readonly uploading = signal(false);
@@ -80,7 +85,7 @@ export class MapList {
   }
 
   /** The message under a field: the server's, else the client-side check's, once touched. */
-  protected fieldError(field: 'name' | 'image'): string | null {
+  protected fieldError(field: 'name' | 'image' | 'site'): string | null {
     const control = this.uploadForm.controls[field];
     if (!control.touched || control.valid) return null;
     const server = control.getError('server') as string | null;
@@ -103,11 +108,11 @@ export class MapList {
   /** Uploads, then lands on the new map's editor; field errors render inline. */
   protected upload(): void {
     this.uploadForm.markAllAsTouched();
-    const { name, image } = this.uploadForm.getRawValue();
+    const { name, image, site } = this.uploadForm.getRawValue();
     if (this.uploadForm.invalid || image === null) return;
     this.uploading.set(true);
     this.uploadErrors.set([]);
-    this.maps.upload({ name, image }).subscribe({
+    this.maps.upload({ name, image, site: site.trim() }).subscribe({
       next: (map) => void this.router.navigate(['/maps', map.id, 'editor']),
       error: (error: unknown) => {
         this.uploading.set(false);

@@ -18,8 +18,11 @@ if TYPE_CHECKING:
 
 from . import (
     base_run,
+    composure,
     engagement,
     field_of_view,
+    knowledge,
+    locks,
     resupply_visit,
     skill,
     support_survival,
@@ -439,7 +442,7 @@ def plan_action(
         weights[_ACTION_IDX["hide"]] = 0
 
     weights = apply_decision_making_spread(
-        weights, getattr(player, "decision_making", 50)
+        weights, composure.decision_making(player, movement_ctx)
     )
 
     # CAL-03 rule 6: on a map a non-support asks for a Resupply only on a visit.
@@ -479,7 +482,7 @@ def plan_action(
     choice = _visit_choice(
         visit, random.choices(_CHOICES, draw_weights)[0], player, second
     )
-    if is_active and _medic_takes_cover(player, choice):
+    if is_active and _medic_takes_cover(player, choice, second):
         choice = "hide"
     # CAL-03 rule 7: at 1-3 lives with no own support in sight, hide and call out.
     # MECH-24 (decision 18): a Dodge stands; the missile one second away comes first.
@@ -595,14 +598,9 @@ def plan_action(
                 and may_tag(player, p, second)  # MECH-10 Follow rule
             ]
             targets = _spotted_targets(player, candidates, movement_ctx)
-            if targets:
-                plans.append(
-                    {
-                        "type": "missile",
-                        "actor": player,
-                        "target": random.choice(targets),
-                    }
-                )
+            target = locks.lock_target(targets, second, movement_ctx)  # MECH-28
+            if target is not None:
+                plans.append({"type": "missile", "actor": player, "target": target})
     elif choice == "only_move":
         if movement_ctx is not None and player.cell_row is not None:
             # MOVE-01 (Option B): on the map path the goal-directed Advance is
@@ -737,12 +735,13 @@ def _visit_choice(
     return _VISIT_ROLLS[visit]
 
 
-def _medic_takes_cover(player: Any, choice: str) -> bool:
+def _medic_takes_cover(player: Any, choice: str, tick: float) -> bool:
     """CAL-09: whether an Active Medic's rolled *choice* becomes a hide, because an
     enemy it remembers can see its cell (``known_threats``, map rounds only). A
     Resupply request, a Special, a Dodge and a move stand. No RNG."""
     return (
         support_survival.MEDIC_TAKES_COVER
+        and tick >= support_survival.MEDIC_COVER_FROM_TICK
         and player.role == "medic"
         and choice in ("resupply_ally", "tag_player")
         and (player.known_threats or 0) > 0
@@ -755,7 +754,7 @@ def _support_link(
     """CAL-03 rule 9, once per plan of a Medic or Ammo. No RNG.
 
     Within comms range (half the map diagonal, as ``_broadcast_communication``) the
-    support writes its partner's true cell into its memory. The Ammo stamps
+    support writes its partner's sighting into its memory. The Ammo stamps
     ``link_left_at`` when ``medic_with_ammo`` turns False and clears it once the
     Medic is with it again. CAL-04c: it also stamps ``leash_far_since`` the first
     plan its cell is more than ``LEASH_SQUARES`` (Chebyshev) from its memory's
@@ -767,18 +766,7 @@ def _support_link(
         return
     here, there = (player.cell_row, player.cell_col), (other.cell_row, other.cell_col)
     if math.dist(here, there) <= comms_reach(movement_ctx.get_zone_data()):
-        if not other.is_taggable_at(second):
-            status = "downed"
-        elif not other.is_active_at(second):
-            status = "reset_window"
-        else:
-            status = "active"
-        player.player_memory[other.tag_id_key] = {
-            "cell": there,
-            "timestamp": second,
-            "role": other.role,
-            "status": status,
-        }
+        player.player_memory[other.tag_id_key] = knowledge.sighting(other, second)
     if player.role == "ammo":
         if support_survival.medic_with_ammo(player, other, movement_ctx):
             player.link_left_at = None
@@ -1059,7 +1047,8 @@ def start_missile_lock(
 
     On a start, writes ``locking`` and stores the lock. The lock is advanced
     by ``tick_missile_lock`` at the top of each tick and launches at
-    ``second + LOCK_TICKS``, where the missile is spent.
+    ``second + LOCK_TICKS``, where the missile is spent. MECH-28: ``locks.keeps``
+    says whether the locker holds its aim until then.
     """
     held = ctx.missile_locks.get(attacker.player_id)
     if held is not None and held.defender is defender:
@@ -1076,7 +1065,14 @@ def start_missile_lock(
         cancel_missile_lock(ctx, attacker, int(second), "retarget")
 
     ctx.events.locking(attacker, defender, int(second))
-    lock = PendingMissileLock(attacker=attacker, defender=defender, started=int(second))
+    lock = PendingMissileLock(
+        attacker=attacker,
+        defender=defender,
+        started=int(second),
+        kept=locks.keeps(attacker, defender, second, movement_ctx),
+    )
+    if lock.kept:
+        field_of_view.face(attacker, defender, second)
     ctx.missile_locks[attacker.player_id] = lock
     return lock
 

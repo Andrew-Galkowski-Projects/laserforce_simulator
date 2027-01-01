@@ -23,6 +23,78 @@ export const NEW_FEATURES: readonly NewFeature[] = [
     links: [{ label: 'Import Game Log', path: '/rounds/import' }],
   },
   {
+    date: '2026-12-31',
+    title: 'Players do better in their home arena',
+    text:
+      'Every arena can now have a site. Simulated players whose home site it is know the place: they ' +
+      'notice more, decide better and stand in better spots there. The Syracuse, San Marcos and ' +
+      'Loveland maps already have theirs, and you can give a new map one when you upload it.',
+    links: [{ label: 'Maps', path: '/maps' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'The team behind goes for the bases',
+    text:
+      'On a map, simulated teams no longer rush every base in the first minutes. They take them ' +
+      'through the round, and a team that is behind or has lost players goes for them more, as in ' +
+      'real tournaments. The average win is now about as big as a real one.',
+    links: [{ label: 'Batch Simulate', path: '/matches/batch' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Less adaptable players struggle when behind',
+    text:
+      'On a map, simulated players hear the score every three minutes. When their team is behind, ' +
+      'players with below-average adaptability shoot and decide worse, more so the further behind ' +
+      'they are. Average and better players hold steady.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Players push or fall back with their lives and shots',
+    text:
+      'On a map, simulated Commanders, Heavies and Scouts push forward while they have plenty of lives ' +
+      'and shots, and stay on their own side when they run out. Everyone goes first for enemies they ' +
+      'know are nearly out of lives. Players with better resource awareness do this more.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Players only know what they saw or heard',
+    text:
+      'On a map, simulated players no longer know where every teammate is. A player who needs lives or ' +
+      'shots goes where they last saw the Medic or Ammo player, calls out on the way, and ' +
+      'looks at their own base when nobody answers.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Commanders draw more fire',
+    text:
+      'On a map, a simulated Commander is now easier to hit, and an Ammo or Medic a little harder, ' +
+      'because in real games the Commander stands and fights while they keep to cover. Each role is ' +
+      'tagged closer to as often as in real tournaments. Nothing changes for a player you control.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Teammates look after each other',
+    text:
+      'On a map, simulated players now tell their team when they run low on lives or shots. A Heavy ' +
+      'or Scout nearby comes to cover them, everyone shoots first at whoever threatens them, and the ' +
+      'Ammo player looks after the Heavy while the Commander is down.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2026-12-31',
+    title: 'Missiles used like real players do',
+    text:
+      'On a map, simulated Commanders and Heavies now lock on mostly to players who are just getting ' +
+      'back up. They hold their fire until the missile leaves, and step after a target who slips out ' +
+      'of sight. There are half as many locks, and half of them become a missile, up from a quarter.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-30',
     title: 'Medics save lives for whoever needs them',
     text:

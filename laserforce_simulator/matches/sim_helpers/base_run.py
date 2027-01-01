@@ -45,19 +45,36 @@ DRAW_AMMO_TO_MEDIC = 0.6
 DRAW_MUTUAL = 0.2  # the remaining 0.2 of the draw is nothing
 
 #: CAL-06: Role -> the full chance each Active tick that the player decides on its own to
-#: go for the Bases it has left, tuned so live captures a round match real games
-#: (Heavy 1.62, Scout 1.81, Ammo 1.78, Medic 1.53). CAL-11 added the
-#: Commander, whose Bases fell in the first minute, and tuned when each Role sets off:
-#: 33% of real Commander captures come in the first 2 minutes.
+#: go for the Bases it has left, tuned so live captures match real games in number and
+#: in when they come (a player a round: Commander 1.93, Heavy 1.61, Scout 1.82, Ammo
+#: 1.77, Medic 1.54; a team: 4.6 by minute 5, 6.5 by minute 7, 10.5 in all).
 OWN_START_CHANCE: dict[str, float] = {
-    "commander": 0.012,
-    "heavy": 0.003,
-    "scout": 0.006,
-    "ammo": 0.011,
-    "medic": 0.008,
+    "commander": 0.0024,
+    "heavy": 0.0019,
+    "scout": 0.0026,
+    "ammo": 0.0065,
+    "medic": 0.006,
 }
 #: CAL-11: the chance grows from nothing at the start to its full value at this tick.
-OWN_START_FULL_TICK: int = 480
+OWN_START_FULL_TICK: int = 1200
+#: CAL-15: Role -> the share of its full chance it has from the first tick.
+OWN_START_FIRST_SHARE: dict[str, float] = {
+    "commander": 1.0,
+    "heavy": 0.05,
+    "scout": 0.75,
+    "ammo": 0.05,
+    "medic": 0.05,
+}
+#: CAL-15: in real games the team behind goes for the Bases. What the last score broadcast
+#: adds to the chance when a team is ``SCORE_FULL_MARGIN`` points behind, and what it
+#: takes off when it is that far ahead.
+BEHIND_GAIN: float = 6.0
+AHEAD_COST: float = 0.85
+SCORE_FULL_MARGIN: int = 5000
+#: CAL-16: a team with fewer players left than the enemy cashes in its Bases before it is
+#: wiped out: a real losing team takes 1.1 a minute at first and 1.7 once its first
+#: player is out. The chance is then at least this many times its full value. 0: off.
+SHORT_GAIN: float = 15.0
 
 BaseRunEndReason = Literal[
     "down",
@@ -310,7 +327,29 @@ def streak_roll(player: Any, tick: int, ctx: Any, events: Any) -> bool:
     return True
 
 
-def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
+def score_push(player: Any) -> float:
+    """CAL-15: what the score *player* last heard makes of its chance to go for the
+    Bases: above 1 for the team behind, under 1 for the team ahead."""
+    heard = player.score_broadcast_state
+    winning = heard.get("winning_team")
+    if winning in (None, "tied"):
+        return 1.0
+    size = min(1.0, heard.get("margin", 0) / SCORE_FULL_MARGIN)
+    if winning == player.team_color:
+        return 1.0 - AHEAD_COST * size
+    return 1.0 + BEHIND_GAIN * size
+
+
+def players_push(player: Any, all_alive: list) -> float:
+    """CAL-16: the least *player*'s chance to go for the Bases is multiplied by:
+    ``SHORT_GAIN`` for the team with fewer players left in *all_alive*, else 0."""
+    own = sum(p.team_color == player.team_color for p in all_alive)
+    return SHORT_GAIN if own < len(all_alive) - own else 0.0
+
+
+def roll_own_start(
+    player: Any, tick: int, ctx: Any, events: Any, all_alive: list
+) -> None:
     """CAL-06: once a tick, an Active placed player with a Base left may set out for
     it unprompted (``OWN_START_CHANCE``). A Medic or Ammo starts an ``"own"`` run; a
     Commander, Heavy or Scout gets ``base_trip``, which makes the Bases its goal
@@ -322,7 +361,10 @@ def roll_own_start(player: Any, tick: int, ctx: Any, events: Any) -> None:
         return
     if not ctx.base_sight_data or not player.is_active_at(tick):
         return
-    if random.random() >= chance * min(1.0, tick / OWN_START_FULL_TICK):
+    first = OWN_START_FIRST_SHARE.get(player.role, 0.0)
+    grown = first + (1.0 - first) * min(1.0, tick / OWN_START_FULL_TICK)
+    push = max(grown * score_push(player), players_push(player, all_alive))
+    if random.random() >= chance * push:
         return
     if player.role in ("commander", "heavy", "scout"):
         player.base_trip = True

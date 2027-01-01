@@ -200,18 +200,7 @@ MECH-26 (Base run by the supports) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-28 · The locker Locks like a real player (MECH-24 grill, 2026-11-13)
-
-From MECH-24's baseline (its round 3 in this file): the sim starts 66.5 Locks a round against a
-real 15.9, puts 33% of them on a Reset-window target against a real 69%, and ends 47% of them in
-the locker's own Shot, so only 18% become a missile against a real 53% (65% on a Reset-window
-target, 23% on an Active one). **Open for the grill:** the `missile_player` weight and how often a
-Lock starts; a preference for Reset-window targets; when a locker keeps the Lock instead of firing
-(and which Shots cancel it: Reaction, Follow-up and Overwatch shots count today); the real figures
-to match (Locks per game, target state, conversion by state); the Heavy's missiles per round
-(3.23 against a real 1.76), moved here from MECH-24's acceptance. Depends on MECH-24.
-MECH-24's `round_probe` Lock block (seeds 1-2, before MECH-24b) read 82.5 Locks a round, 9%
-conversion and 52% of Locks ended by the locker's own Shot: start this grill from its acceptance run.
+MECH-28 (The locker Locks like a real player) is **[DONE]**; see `PLAN-completed.md`.
 
 ### MECH-29 · Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
 
@@ -230,12 +219,23 @@ CAL-05 (The Medic is tagged at twice the real rate in the opening) is **[DONE]**
 
 CAL-10 (A lone Commander survives too long) is **[DONE]**; see `PLAN-completed.md`.
 
-### CAL-11 · Commanders are tagged too little early on (CAL-10, 2026-12-29)
+### CAL-11 · Commanders are tagged too little in the first minute (CAL-10, 2026-12-29)
 
-**Part 1 shipped (2026-12-30)** with CAL-12: Commanders fight first and go for the Bases later. Too few games ended in a wipe; CAL-13 fixed
-that. **Left:** in the first seven minutes a Commander is tagged about 4.3 times a minute against a real 5.2 (3.5 against 5.6 in the
-first), and Heavies and Ammos are eliminated 4 to 6 points too often. **Open for the grill:** where a Commander stands early on (it is in Control
-almost all Round). Tables: `docs/lfstats-import.md`.
+**Parts 1 and 2 shipped (2026-12-31)** with CAL-12 and CAL-14: after the second minute a Commander is tagged as often as a real one. **Left:** in the
+first minute it is tagged 4.2 times against a real 5.6 (3.7 before CAL-16). **Open for the grill:** where real teams first meet. Tables: `docs/lfstats-import.md`.
+
+### CAL-17 · The losing team lasts too long (CAL-16, 2026-12-31)
+
+A simulated losing team is out at 11.8 minutes against a real 10.5, mostly because its Medic lasts longer and keeps healing. The average win now matches real games, so this is
+about length only. **Open for the grill:** why a real losing team's Medic is found so early. Tables: `docs/lfstats-import.md`.
+
+CAL-18 (Home players have an edge) is **[DONE]**; see `PLAN-completed.md`.
+
+CAL-16 (A losing team cashes in its Bases) is **[DONE]**; see `PLAN-completed.md`.
+
+CAL-15 (The team behind goes for the Bases) is **[DONE]**; see `PLAN-completed.md`.
+
+CAL-14 (Commanders draw the fire) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-13 (A losing team runs out together) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -258,36 +258,13 @@ SM5-01 (`_stress_fail` rewards weak supports) is **[DONE]**; see `PLAN-completed
 
 SM5-02 (Downed players can still fire) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-03 · Resource-aware aggression (resource_awareness)
-
-resource_awareness has no effect: `_observe_lives` (`simulation/round_loop.py`) writes the
-enemy's lives into memory and nothing reads them back. Two parts:
-- **(a) Own resources.** Replace the flat 30% lives/shots retreat rule (`_apply_seek_ally`,
-  the `pathfinding.py` medic/ammo goals) with the talk's bands: about 9-13 lives is safe and
-  6-7 means head home, adjusted for the nukes the enemy Commander is likely holding.
-  resource_awareness sets how reliably a player follows the bands.
-- **(b) Enemy resources.** Read the remembered enemy lives back, so a player prefers
-  low-lives targets and finishes Eliminations.
-
-**Open questions:** the exact bands per role; what "home" is (medic, own base); how the
-likely-nukes estimate is made. Reads memory, so it composes with MECH-13. The importer writes
-resource_awareness = 50 for everyone until the TDF route exists.
+SM5-03 (Resource-aware aggression) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-04 (Missile dodge from flexibility) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-05 · Losing-state modifier (adaptability)
+SM5-05 (Losing-state modifier) is **[DONE]**; see `PLAN-completed.md`.
 
-adaptability is never read. While the score broadcast says a player's team is behind, low
-adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
-the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
-whether the deficit's size scales it.
-
-### SM5-06 · Control-zone positioning (positioning)
-
-`positioning` sets how sharply a player draws a goal (MOVE-06), and MECH-07 defines Control cells
-and the Control value rule. What is left is how far forward to play, set from a player's own shots
-and lives. **Open question:** how "how far forward" shares work with SM5-03(a). Once zones are defined, the three zone synergies (rejected for
-LFS-02) are candidate modifiers here.
+SM5-06 (Control-zone positioning) is **[DONE]**; see `PLAN-completed.md`.
 
 ### SM5-07 · Nuke call-outs and reaction delay (communication)
 
@@ -364,7 +341,7 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-03..SM5-09  SM5 talk follow-ups (from LFS-02)
+SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map
@@ -382,7 +359,7 @@ Mechanics items can run in parallel with Phase 8, because they don't touch the f
 items that add pages (RES-05) should wait for ANG-06, so they are built once, in
 Angular.
 
-- **Phase 3 — Simulation Mechanics:** MECH-11..MECH-14, SIM-13, SIM-14,
+- **Phase 3 — Simulation Mechanics:** MECH-11, MECH-12, SIM-13, SIM-14,
   CAL-01.
 - **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
@@ -620,32 +597,9 @@ falloff should follow a **triangle-type formula** (sight removed grows with dist
 **Status:** this is a formula rework of the MAP-09 shoot-over / `SightLineConfig` computation, not a
 new subsystem. Lands in `compute_sight_lines` / `_has_los` (the `can_shoot_over_wall` path).
 
-### MECH-13 · Per-player information table (imperfect information)
+MECH-13 (Per-player information table) is **[DONE]**; see `PLAN-completed.md`.
 
-Players currently act on **perfect information**, which is incorrect — each player should decide using
-only what they personally know. Add (or fully wire) a **per-player information table** that informs
-decision-making, so choices are made against believed/last-known state rather than ground truth.
-
-**Status:** a per-player view already exists via the MECH-06 `player_memory` dict (transient, staleness
-thresholds per role). Unclear how much of decision-making actually consults it today — audit current
-usage in goal/target selection, then route remaining perfect-information reads through the table.
-
-### MECH-14 · Memory/comms-driven adaptive role behaviour
-
-Now that memory (MECH-06) and communication are implemented, players should **change what they do**
-based on new information they receive, rather than following static role scripts. Concrete behaviours
-to encode:
-
-- **Ammo** can resupply the Heavy for free when the Commander is down.
-- **Down call-outs with a location** (from LFS-02): "commander down at big box" sends teammates
-  to finish the downed enemy. **Shipped (2026-12-30):** a call-out now shares what the caller sees
-  at that moment, a Down included (`engagement.CALL_OUT_NEWS`), and MECH-09's Re-tag acts on it.
-  Focus fire (`engagement.FOCUS_WEIGHT`) came with it.
-- **Shared shots and lives** (from LFS-02): a teammate's call of their own shots and lives
-  changes how the others play (cover a low-lives ally, send the ammo).
-
-These are conditional goal/action overrides keyed off teammate-status memory; they extend the MECH-06
-broadcast/memory hooks and feed into the role goal selection (MAP-05 / MECH-07).
+MECH-14 (Memory/comms-driven adaptive role behaviour) is **[DONE]**; see `PLAN-completed.md`.
 
 MECH-15 (Persisted start-of-game (tick-0) state event) is **[DONE]**; see `PLAN-completed.md`.
 

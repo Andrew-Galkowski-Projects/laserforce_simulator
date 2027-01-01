@@ -47,6 +47,7 @@ function arenaMap(id: number, name: string): ArenaMap {
     name,
     image: null,
     is_default: false,
+    site: '',
     img_width: 800,
     img_height: 600,
     created_at: '2026-10-22T12:00:00Z',

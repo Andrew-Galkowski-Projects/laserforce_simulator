@@ -7,7 +7,7 @@ from typing import Any, TYPE_CHECKING
 if TYPE_CHECKING:
     from .map_context import MapContext
 
-from . import base_run, board_flip, support_survival
+from . import base_run, board_flip, boldness, knowledge, support_survival, teammates
 from .support_survival import SUPPORT_ROLES
 from .resupply_visit import chebyshev, freshest_callout, manhattan, nearest_cell
 from .downed_option import active_before_nuke, downed_goal, plan_is_live
@@ -18,7 +18,6 @@ from .retag import retag_goal
 from .modes import (
     DEFENSE_RESUPPLY_SHARE,
     Mode,
-    _resupply_share,
     attack_tag_goal,
     base_goal,
     mode_goal,
@@ -454,6 +453,16 @@ def _cell_from_memory(
     return (int(cell[0]), int(cell[1]))
 
 
+def _own_medic_cell(
+    player, all_alive: list, movement_ctx: "MapContext | None"
+) -> tuple[int, int] | None:
+    """Where *player* thinks its living Medic is (MECH-13), or None."""
+    medic = _find_role(all_alive, player.team_color, "medic")
+    if medic is None:
+        return None
+    return knowledge.mate_cell(player, medic, movement_ctx)
+
+
 def _known_enemies_from_memory(
     player,
     enemy_color: str,
@@ -535,13 +544,19 @@ def _goal_from_action(
     if intended_action in ("tag_player", "missile_player"):
         # MECH-10: a Chaser's Tag goals skip the players they Chased.
         chased = chased_tag_ids(player, all_alive, second)
+        # SM5-03: from further forward or further back, by its own lives and shots.
+        worth = boldness.with_depth(
+            player, lambda cell: 1.0, all_alive, movement_ctx, second
+        )
         # MECH-07: in Attack, the nearest remembered enemy Medic or Ammo comes first.
         if player.mode is Mode.ATTACK:
             target = attack_tag_goal(
                 player, all_alive, enemy_color, second, time_domain, exclude=chased
             )
             if target:
-                return _goal_seeing(player, target, all_alive, movement_ctx, second)
+                return _goal_seeing(
+                    player, target, all_alive, movement_ctx, second, worth
+                )
         # MECH-06: use memory when entries exist.
         known_cells = _known_enemies_from_memory(
             player, enemy_color, second, time_domain, exclude=chased
@@ -549,7 +564,12 @@ def _goal_from_action(
         if known_cells:
             target = _nearest_cell(cell_row, cell_col, known_cells)
             if target:
-                return _goal_seeing(player, target, all_alive, movement_ctx, second)
+                return _goal_seeing(
+                    player, target, all_alive, movement_ctx, second, worth
+                )
+        # SM5-03: a player running out does not go and look for a fight.
+        if boldness.stays_back(player, all_alive, second):
+            return None
         # MECH-17: nothing remembered, so search toward the enemy base. No true enemy
         # cell is read here.
         return draw_goal(
@@ -586,7 +606,7 @@ def _goal_from_action(
             else None
         )
         # CAL-03 rule 7: to the freshest call-out first, rule 4 permitting.
-        callout = freshest_callout(player, all_alive, second)
+        callout = freshest_callout(player, all_alive, second, movement_ctx)
         if callout is not None and not exposed(callout):
             return _goal_seeing(
                 player, callout, all_alive, movement_ctx, second, hidden
@@ -595,10 +615,10 @@ def _goal_from_action(
         # comes to it (on a Resupply visit, CAL-03 rule 6).
         if player.role == "medic" and support_survival.MEDIC_HOLDS_POSITION:
             return None
-        allies = [
-            p
-            for p in allies
-            if not exposed((p.cell_row, p.cell_col))
+        errands = [
+            (share, cell)
+            for p, share, cell in teammates.needs(player, allies, movement_ctx, second)
+            if not exposed(cell)
             and (
                 player.role != "ammo"
                 or support_survival.hold_allows(
@@ -606,24 +626,13 @@ def _goal_from_action(
                 )
             )
         ]
-        if allies:
-            shares = {id(p): _resupply_share(p, player.role) for p in allies}
-            target = min(allies, key=lambda p: shares[id(p)])
+        if errands:
+            share, target = min(errands, key=lambda errand: errand[0])
             # MECH-07: in Defense a support walks only to an ally who needs it, and
             # otherwise takes its place around the Heavy (mode_goal).
-            if (
-                player.mode is Mode.DEFENSE
-                and shares[id(target)] > DEFENSE_RESUPPLY_SHARE
-            ):
+            if player.mode is Mode.DEFENSE and share > DEFENSE_RESUPPLY_SHARE:
                 return None
-            return _goal_seeing(
-                player,
-                (target.cell_row, target.cell_col),
-                all_alive,
-                movement_ctx,
-                second,
-                hidden,
-            )
+            return _goal_seeing(player, target, all_alive, movement_ctx, second, hidden)
 
     # MECH-23: no "hide" branch. Its adjacent lowest-LOS goal was never walked
     # (a hider was Stationary); the hide goal is ``hiding.hide_cell`` now.
@@ -708,6 +717,9 @@ def _join_goal(
     )
     if partner is None or partner.cell_row is None:
         return None
+    # MECH-13: the partner has to be able to say so.
+    if not knowledge.in_touch(player, partner, movement_ctx):
+        return None
     here = (player.cell_row, player.cell_col)
     there = (partner.cell_row, partner.cell_col)
     visitors = [
@@ -765,6 +777,8 @@ def choose_goal_cell(
     1c. A player on a ``base_trip`` with 3+ Shots: ``modes.base_goal``, held until
        reached. It does not stop the Commander shooting.
     1d. ``hunt.hunt_goal`` (CAL-10): the last two enemies are hunted.
+    1e. ``teammates.cover_goal`` (MECH-14): a Heavy or Scout covers a teammate nearby
+       who said it is low on lives.
     2. Action-driven movement: based on the action chosen last tick (intended_action):
        - tag_player / missile_player: a drawn cell that sees, in Attack, the nearest
          remembered enemy Medic or Ammo, then the nearest remembered enemy. With none
@@ -817,29 +831,18 @@ def choose_goal_cell(
                 and p is not player
                 and p.cell_row is not None
             ]
-            if allies:
-                if player.role == "medic":
-                    target = min(
-                        allies,
-                        key=lambda p: p.final_lives
-                        / max(1, getattr(p, "max_lives", p.starting_lives)),
-                    )
-                else:
-                    target = min(
-                        allies,
-                        key=lambda p: p.final_shots
-                        / max(1, getattr(p, "max_shots", p.starting_shots)),
-                    )
+            known = teammates.needs(player, allies, movement_ctx, second)
+            if known:
                 # MOVE-04: reactive override fires — clear any committed goal.
                 player._committed_goal = None
-                return (target.cell_row, target.cell_col)
+                return min(known, key=lambda need: need[1])[2]
         elif player.final_lives <= max_lives * 0.3:
             # Non-support, lives critical: seek allied medic for safety
-            medic = _find_role(all_alive, player.team_color, "medic")
-            if medic and medic.cell_row is not None:
+            medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+            if medic_cell is not None:
                 # MOVE-04: reactive override fires — clear any committed goal.
                 player._committed_goal = None
-                return (medic.cell_row, medic.cell_col)
+                return medic_cell
         else:
             # MECH-06: if player knows enemy commander location (memory system),
             # set movement goal to enemy commander cell to attempt tag-cancel.
@@ -875,10 +878,10 @@ def choose_goal_cell(
     ):
         # CAL-03 rule 3: a low Ammo walks to its Medic, like the other roles.
         # MECH-26: not a Base runner (a follower walks to its Medic anyway).
-        medic = _find_role(all_alive, player.team_color, "medic")
-        if medic and medic.cell_row is not None:
+        medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+        if medic_cell is not None:
             player._committed_goal = None
-            return (medic.cell_row, medic.cell_col)
+            return medic_cell
 
     if movement_ctx is None or cell_row is None or cell_col is None:
         return default_goal
@@ -936,11 +939,11 @@ def choose_goal_cell(
         if winning_team == player.team_color and second >= score_min_remaining:
             low_lives = player.final_lives <= max_lives * 0.3
             if low_lives:
-                allied_medic = _find_role(all_alive, player.team_color, "medic")
-                if allied_medic is not None and allied_medic.cell_row is not None:
+                medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
+                if medic_cell is not None:
                     # MOVE-04: reactive override fires — clear committed goal.
                     player._committed_goal = None
-                    return (allied_medic.cell_row, allied_medic.cell_col)
+                    return medic_cell
 
     # ── 1b2. MECH-09: watch a Downed enemy's cell, to Tag it in the Reset window.
     if time_domain == "ticks":
@@ -983,6 +986,11 @@ def choose_goal_cell(
         if prey is not None:
             player._committed_goal = None
             return prey
+        # ── 1e. MECH-14: Cover a teammate who said it is low on lives.
+        cover = teammates.cover_goal(player, all_alive, movement_ctx, int(second))
+        if cover is not None:
+            player._committed_goal = None
+            return cover
         committed = player._committed_goal
         if (
             committed is not None

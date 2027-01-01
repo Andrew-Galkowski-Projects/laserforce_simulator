@@ -41,6 +41,7 @@ from matches.tests.test_modes import (
     _remember,
     _syracuse,
 )
+from matches.tests.test_teammates import say_status
 
 Cell = tuple[int, int]
 
@@ -90,6 +91,7 @@ def _assert_a_full_value_draw_over(draws: list, candidates: list[Cell]) -> None:
 
 
 @pytest.mark.usefixtures("best_draw", "no_hunt")
+@pytest.mark.usefixtures("no_depth")
 class TestTagGoalSeesItsTarget:
     @pytest.mark.parametrize("action", TAG_ACTIONS)
     def test_the_nearest_remembered_enemy_is_seen_not_stood_on(
@@ -147,6 +149,7 @@ class TestResupplyGoalSeesItsTarget:
     def test_the_neediest_ally_is_seen_not_stood_on(self, draws: list) -> None:
         ammo = _placed("ammo", mode=Mode.CONTROL)
         ally = _placed("scout", TARGET, final_shots=1)
+        say_status(ally, ammo)
         goal = _choose(ammo, [ammo, ally], _sees_target(), action="resupply_ally")
         assert goal == (5, 2)
         # No LOS counts: every cell is as hidden as the next, so each is worth 1.0.
@@ -155,6 +158,7 @@ class TestResupplyGoalSeesItsTarget:
     def test_with_no_reachable_cell_the_goal_is_the_allys_cell(self) -> None:
         ammo = _placed("ammo", mode=Mode.CONTROL)
         ally = _placed("scout", TARGET, final_shots=1)
+        say_status(ally, ammo)
         ctx = _grid_map(sight={"5,5": {"50,50"}})
         assert _choose(ammo, [ammo, ally], ctx, action="resupply_ally") == TARGET
 
@@ -355,6 +359,7 @@ class TestEmptyActionsKeepSettingGoals:
         # An Ammo: the Medic holds its position (support_survival switch 3).
         ammo = _placed("ammo", mode=Mode.CONTROL)
         ally = _placed("scout", TARGET, final_shots=1)
+        say_status(ally, ammo)
         ctx = _sees_target()
         self._roll(monkeypatch, "resupply_ally")
         assert plan_action(ammo, [ammo, ally], 100, ctx, time_domain="ticks") == []

@@ -241,7 +241,7 @@ After a **Tag streak**, the Medic slips out of sight to a hiding spot far across
 _Avoid_: "retreat" (it may move toward the enemy base's end of the arena, just not into the enemy **Base**); reading it as the whole team moving
 
 **Base run**:
-A Medic or Ammo leaving its place to **Capture** every **Base** it has not yet taken, the farther one first and the nearer one on the way back. It starts when the support's Commander fires a **Nuke** (usually both supports together, the Ammo tagging the Medic just before the blast for a head start), using the **Fuse window** and the seconds the whole enemy team is down, after a **Tag streak** in place of a **Board flip**, or now and then on its own (CAL-06). Afterwards the support either stays over there as a **Board flip** or goes back to where it last saw its Heavy and hides again.
+A Medic or Ammo leaving its place to **Capture** every **Base** it has not yet taken, the farther one first and the nearer one on the way back. It starts when the support's Commander fires a **Nuke** (usually both supports together, the Ammo tagging the Medic just before the blast for a head start), using the **Fuse window** and the seconds the whole enemy team is down, after a **Tag streak** in place of a **Board flip**, or now and then on its own (CAL-06), more often when its team is behind or has fewer players left (CAL-15, CAL-16). Afterwards the support either stays over there as a **Board flip** or goes back to where it last saw its Heavy and hides again.
 _Avoid_: "base rush" (the end-of-round push for bases by every role); reading a capture that happens to be in range as a Base run
 
 **Map scale**:
@@ -278,6 +278,10 @@ Noticing an enemy in **Line of sight**: at once inside the **Field of view** or 
 
 **Focus fire**:
 Preferring a target that a teammate has just hit and that is not **Down** yet.
+
+**Cover**:
+What a **Heavy** or **Scout** nearby does for a teammate who said they are low on **Lives**: go to where they can see the teammate and stay there. Everyone who heard it shoots first at the enemies who have that teammate in sight.
+_Avoid_: reading it as hiding behind a wall
 
 **Re-sighting**:
 An enemy a player remembers coming back into its **Line of sight**. The player attempts a **Shot** at it on that tick, without waiting to roll the Action; the better its player awareness, the likelier. Both players of a trade can have one, so the one who steps out is shot at as it shoots.
@@ -316,11 +320,14 @@ A player telling teammates about something they saw (a **Nuke** starting, a **Do
 happened, their own **Shots** and **Lives**) so teammates can react without seeing it themselves.
 _Avoid_: calling every shared enemy position a Call-out (that is the general communication share)
 
+**Status call**:
+A **Call-out** about the caller: low on **Lives** or **Shots**, looking for the supports on a **Resupply visit**, or, for a **Commander**, **Down**. Teammates in range remember it for a short while, and a **Medic** or **Ammo** who hears it answers with where they are.
+
 **Rapid Fire**:
 The Scout **Special** that removes the shot-rate cooldown while active.
 
 **Lock**:
-A Commander or Heavy holding their sights on one valid enemy without pulling the trigger. The pack sounds three tones as the Lock builds; only once the third tone has sounded does pulling the trigger launch the **Missile**, and only then is the missile spent. A Lock ends with no missile spent when the target **Dodge**s out of the sights, when someone walks into the sight line, when the locker aims at another player for more than half a second (which starts a new Lock on them), or when the locker pulls the trigger early, which fires an ordinary **Shot** (often on purpose, to land a **Tag** before the target gets behind a wall). A player holds at most one Lock at a time.
+A Commander or Heavy holding their sights on one valid enemy without pulling the trigger. The pack sounds three tones as the Lock builds; only once the third tone has sounded does pulling the trigger launch the **Missile**, and only then is the missile spent. A Lock ends with no missile spent when the target **Dodge**s out of the sights, when someone walks into the sight line, when the locker aims at another player for more than half a second (which starts a new Lock on them), or when the locker pulls the trigger early, which fires an ordinary **Shot** (often on purpose, to land a **Tag** before the target gets behind a wall). A player holds at most one Lock at a time. Most Locks are on a player in its **Reset window**, who cannot shoot back; a simulated locker then holds its fire until the Missile leaves.
 _Avoid_: reading a Lock as a launched missile (a Lock can end without one); calling anything but the target breaking the Lock a dodge.
 
 **Locking event**:
@@ -511,8 +518,16 @@ A role-weighted per-player round score emphasising that role's primary contribut
 A **Player**'s rating from **Round** results, on the career page: 1500 to start, up after a won Round, down after a lost one, by more the less expected the result was. A Side's strength is the mean Elo of its Players, and all of them move by the same amount. Worked out from the Rounds each time it is read, never stored.
 _Avoid_: "skill" (**Stats** and **Overall rating** go into the simulator; Elo only comes out of its results); reading it as individual play (that is the **MVP score**).
 
+**Boldness**:
+How far forward a **Commander**, **Heavy** or **Scout** plays, by the lower of their own **Lives** and **Shots**: near the enemy **Base** with plenty of both, on their own side when running out. A player with better resource awareness follows it more strongly, and counts on a **Nuke** the enemy Commander has had time to earn.
+_Avoid_: reading it as a **Mode** (it moves the **Goal cell** within one)
+
+**Strain**:
+How much losing bothers a player with below-average adaptability, from the score at the last **Broadcast**: the further behind their team, the worse they shoot and decide. Average and better players have none.
+_Avoid_: "pressure", "tilt"
+
 **Player memory**:
-A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS and **Broadcasts**; replaces perfect knowledge for goal selection (but not for resupply resolution).
+A player's imperfect, decaying knowledge of other players' last-known **Cells**, refreshed by LOS, **Call-outs** and **Broadcasts**. On a map every choice about a teammate goes by it, by what the player sees now and by **Status calls**; whether a **Resupply** lands still goes by the true state. A player who sees that a teammate is no longer on the remembered **Cell** forgets that cell.
 
 **Broadcast**:
 A team- or arena-wide event (nuke activation, score update, medic-under-fire) that updates listeners' **Player memory**.
@@ -770,6 +785,10 @@ _Avoid_: counting member-night games toward **Standings** (they are excluded —
 **Site**:
 A real-world Laserforce venue/region a **Player** calls home — the existing `Player.home_site` `CharField` (randomly assigned from `LASERFORCE_SITES` at generation; e.g. San Marcos, Sacramento, Syracuse). The **grouping key** for a **Member night**: a `member_night` run gathers a Site's pool from the **Season**'s enrolled-Team **Players** *plus* the **League**'s free-agent pool, filtered to `home_site == site`, and runs that Site's casual games among "whoever shows up" there. A member night runs **per Site** (one Site, or all Sites present in the pool).
 _Avoid_: equating a Site with a **Conference** (a Conference is a first-class Season partition of **Teams** with its own intra-Conference scheduling; a Site is just the home-venue attribute on a Player, though a Conference may *informally* align with one); pulling a Site's pool from all Players globally (it is **League-bounded** — enrolled Teams + the League free-agent pool only, per the one-context ownership invariant).
+
+**Home arena**:
+An Arena map whose `site` is a Player's **Site**. There the Player gets a small bonus on awareness, decisions and positioning (CAL-18); a map with a blank `site` is nobody's Home arena.
+_Avoid_: "home team" for the Red or Blue **Side** (a Side has no home; Players do).
 
 **Conference**:
 A named partition of a **Season**'s enrolled **Teams** into a self-contained competitive group — the laser-tag analogue of a ZenGM-"worlds" regional league (e.g. *California*, *Nevada*). A Season has **zero** Conferences (the default — one implicit all-Teams group, behaving exactly as a flat single-table Season) or **two or more**, each holding a **disjoint** subset of the Season's Teams. Conferences play **intra-Conference only** during the regular season — a Team meets only the other Teams of its own Conference, so a regular-season fixture is **always** within one Conference (never cross-Conference) — and each Conference produces its **own Standings**. Full lifecycle: each Conference runs its regular season, then its own **Regional playoff** (CONF-02), and the **Conference champions** feed a single cross-Conference **Worlds** Tournament that crowns the Season champion (Worlds is a later slice — CONF-03 qualification + CONF-04 the bracket). The intra-Conference rule covers **Season phases** of every kind: in a ≥2-Conference Season a `tournament` phase builds one bracket **per Conference** in all three seeding modes, so no cross-Conference fixture exists anywhere before Worlds. A Conference is a **Season-level partition orthogonal to Season phases** — a `round_robin` phase generates one round-robin *per Conference*, not one across the whole Season; the per-Conference schedules play in **parallel** on the shared **Matchday** calendar. A Conference may also carry its **own author-ordered Arena-map rotation** (CONF-06), read by the `rotate_by_conference` **Map mode** so each region plays its own arenas; the rotation is authored on the draft-Season Manage Conferences page and frozen at Start Season beside the team-id snapshot.

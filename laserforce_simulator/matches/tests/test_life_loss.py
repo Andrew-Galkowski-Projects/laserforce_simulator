@@ -105,10 +105,11 @@ def test_the_opening_visit_ends_after_its_doubles(role: str) -> None:
     assert visit_step(player, team, OPEN, 11) is None
 
 
-def test_the_opening_visit_ends_on_time_without_a_resupply() -> None:
-    team = _team("heavy")
+@pytest.mark.parametrize("role", ["commander", "heavy", "scout"])
+def test_the_opening_visit_ends_on_time_without_a_resupply(role: str) -> None:
+    team = _team(role)
     visit_step(team[0], team, OPEN, 0)
-    last = support_survival.OPENING_MAX_TICKS
+    last = support_survival.OPENING_MAX_TICKS[role]
     assert visit_step(team[0], team, OPEN, last - 1) is not None
     assert visit_step(team[0], team, OPEN, last) is None
 
@@ -121,6 +122,9 @@ def test_a_player_with_no_supports_starts_no_visit() -> None:
 # --- CAL-09: the Medic keeps out of view ----------------------------------------
 
 
+COVER = support_survival.MEDIC_COVER_FROM_TICK
+
+
 def _medic(threats: int) -> PlayerState:
     medic = _ps("red_medic_1", "red", (7, 3), "medic")
     medic.known_threats = threats
@@ -129,19 +133,25 @@ def _medic(threats: int) -> PlayerState:
 
 @pytest.mark.parametrize("choice", ["resupply_ally", "tag_player"])
 def test_a_medic_in_an_enemys_view_takes_cover(choice: str) -> None:
-    assert combat._medic_takes_cover(_medic(1), choice)
-    assert not combat._medic_takes_cover(_medic(0), choice)
+    assert combat._medic_takes_cover(_medic(1), choice, COVER)
+    assert not combat._medic_takes_cover(_medic(0), choice, COVER)
 
 
 @pytest.mark.parametrize("choice", ["use_special", "request_resupply", "dodge"])
 def test_other_choices_stand(choice: str) -> None:
-    assert not combat._medic_takes_cover(_medic(1), choice)
+    assert not combat._medic_takes_cover(_medic(1), choice, COVER)
+
+
+def test_a_medic_keeps_healing_in_the_open_at_the_start() -> None:
+    """CAL-16: real Medics are hit most in the first two minutes."""
+    assert not combat._medic_takes_cover(_medic(1), "resupply_ally", COVER - 1)
+    assert combat._medic_takes_cover(_medic(1), "resupply_ally", COVER)
 
 
 def test_only_the_medic_takes_cover() -> None:
     scout = _ps("red_scout_1", "red", (7, 3))
     scout.known_threats = 2
-    assert not combat._medic_takes_cover(scout, "tag_player")
+    assert not combat._medic_takes_cover(scout, "tag_player", COVER)
 
 
 def test_plan_action_hides_the_medic(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -149,6 +159,7 @@ def test_plan_action_hides_the_medic(monkeypatch: pytest.MonkeyPatch) -> None:
     enemy = _ps("blue_scout_1", "blue", SEEN)
     _remember(medic, enemy, NOW - 1)
     monkeypatch.setattr(support_survival, "IDLE_TRADE_RATE", 0.0)
+    monkeypatch.setattr(support_survival, "MEDIC_COVER_FROM_TICK", 0)
     random.seed(1)
     for _ in range(40):
         plans = combat.plan_action(

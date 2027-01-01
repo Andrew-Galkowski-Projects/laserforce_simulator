@@ -21,6 +21,7 @@ from matches.sim_helpers.modes import DEFENSE_RESUPPLY_SHARE
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.weights import BASELINE_ACTION_WEIGHTS
 from matches.simulation import BatchSimulator
+from matches.tests.test_knowledge import remember
 from matches.tests.test_modes import (
     _enemy,
     _grid_map,
@@ -366,7 +367,9 @@ class TestHideSlot:
 
     def test_allowed_a_low_ammo_keeps_its_slot(self, rolled: list) -> None:
         ammo = _placed("ammo", HERE, decision_making=0, final_lives=1)
-        _plan(ammo, _grid_map(), _player("medic"), _full_ally())
+        medic = _player("medic")
+        remember(ammo, medic)  # MECH-13: it knows its Medic is close by
+        _plan(ammo, _grid_map(), medic, _full_ally())
         assert rolled[0]["hide"] == 30
 
     def test_allowed_the_medic_keeps_its_slot(self, rolled: list) -> None:
@@ -386,13 +389,15 @@ class TestHideSlot:
         assert rolled[0]["hide"] > 0
 
     def test_a_non_support_keeps_its_hide_weight(self, rolled: list) -> None:
+        # A low Medic: a support would be needed, so this Scout must not be read as one.
+        medic = _ally_at_share("medic", 0.25)
+
         def scout() -> PlayerState:
             low = _placed("scout", HERE, decision_making=0)
             low.final_lives = 1
+            remember(low, medic)
             return low
 
-        # A low Medic: a support would be needed, so this Scout must not be read as one.
-        medic = _ally_at_share("medic", 0.25)
         _plan(scout(), _grid_map(), medic)
         _plan(scout(), None, medic)
         assert rolled[0]["hide"] == rolled[1]["hide"] > 0
@@ -777,7 +782,9 @@ class TestMapLessRoundsAreUnchanged:
     # same day for MECH-09: the Same-target rule stops Follow-up and Reaction Shots,
     # counts a missile, and opens when someone else hits the target; with the old rule
     # both seeds replay the old values (684218e0901c0b39 and fb5864d0a8d39f9b).
-    PINNED = {7: "ce9852ef51414f7c", 21: "7893160128dc2a9e"}
+    # Re-pinned 2026-12-31 for CAL-16: no SP bank of 30 or more is drawn (the value
+    # before was 7893160128dc2a9e for seed 21; with the old table both replay as before).
+    PINNED = {7: "ce9852ef51414f7c", 21: "2662a05b8ba4b403"}
 
     @pytest.mark.parametrize("seed", sorted(PINNED))
     def test_a_seeded_round_replays_as_it_did(self, seed: int) -> None:

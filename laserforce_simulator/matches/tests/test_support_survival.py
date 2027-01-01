@@ -21,6 +21,7 @@ from matches.sim_helpers.pathfinding import _goal_from_action
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.support_survival import Visit
 from matches.simulation.round_loop import _broadcast_communication
+from matches.tests.test_teammates import say_status
 
 
 def _player(role: str, team: str = "red", **fields: Any) -> PlayerState:
@@ -322,6 +323,8 @@ class TestMedicHoldsPosition:
     ) -> None:
         off("MEDIC_HOLDS_POSITION")
         medic, everyone, ctx = _needy_team("medic")
+        for ally in everyone:
+            say_status(ally, medic)
         ctx.sight_data = {"3,3": frozenset({"2,3"})}
         goal = _goal_from_action(
             medic, everyone, "blue", 0, 0, "resupply_ally", ctx, 100, "ticks"
@@ -371,6 +374,8 @@ class TestAmmoHidesFreely:
         off("MEDIC_HOLDS_POSITION")
         off("AMMO_HIDES_FREELY")
         support, everyone, ctx = _needy_team(role)
+        for ally in everyone:
+            say_status(ally, support)
         # Two cells see the ally at the same walk; (2, 3) is open, (3, 2) hidden.
         ctx.sight_data = {"3,3": frozenset({"2,3", "3,2"})}
         ctx.cell_los_counts = {"2,3": 9, "3,2": 1}
@@ -646,6 +651,7 @@ class TestTheAmmoWalk:
         medic = _player("medic", cell_row=0, cell_col=1)
         scout = _player("scout", cell_row=3, cell_col=3)
         scout.final_lives, scout.final_shots = lives, 1
+        say_status(scout, ammo)
         return ammo, [ammo, medic, scout], _grid_map(sight=sight)
 
     def _walk(self, ammo, everyone, ctx) -> tuple[int, int] | None:
@@ -1153,6 +1159,7 @@ class TestLeashGoal:
         scout.final_shots = 1
         ammo.reacting_to_nuke = True
         everyone = [ammo, medic, scout]
+        say_status(scout, ammo)
         # Without the leash the Ammo rushes to the Scout, the neediest by Shots.
         ammo.leash_far_since = None
         assert self._goal(ammo, everyone, ctx) == (3, 3)

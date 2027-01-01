@@ -1,6 +1,6 @@
 from typing import Any, Sequence
 
-from . import nuke_arming, skill
+from . import knowledge, nuke_arming, skill
 
 # ---------------------------------------------------------------------------
 # Per-role constants — all tuning numbers in one place per role
@@ -88,7 +88,8 @@ _HEAVY: dict[str, Any] = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=14,  # missile_player bump while missiles remain, at rating 50
+    missile_gain=5,  # missile_player bump on a map (MECH-28), at rating 50
+    map_less_missile_gain=14,  # the same bump on a map-less round
     base_capture_gain=30,  # capture_base bump when a base is capturable
     base_capture_tag_cost=20,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -118,7 +119,8 @@ _COMMANDER: dict[str, Any] = dict(
     baseline_hold_source="only_move",  # source slot for the hold weight
     critical_pct=0.3,  # lives/shots fraction that triggers seek-ally blocks
     missile_cz_cost=15,  # only_move cost while missiles remain
-    missile_gain=26,  # missile_player bump while missiles remain, at rating 50
+    missile_gain=20,  # missile_player bump on a map (MECH-28), at rating 50
+    map_less_missile_gain=26,  # the same bump on a map-less round
     base_capture_gain=50,  # capture_base bump when a base is capturable
     base_capture_tag_cost=40,  # tag_player cost paid for that bump
     base_capture_cz_cost=10,  # only_move cost paid for that bump
@@ -244,6 +246,20 @@ def apply_boost_share(weights: Sequence[float], idx: int, boost: float) -> list[
 # ---------------------------------------------------------------------------
 
 
+def _on_a_map(player: Any) -> bool:
+    """MECH-13: whether *player* goes by what it knows (``knowledge``)."""
+    return knowledge.KNOWN_ONLY and getattr(player, "known_threats", None) is not None
+
+
+def _elsewhere(player: Any, mate: Any) -> bool:
+    """Whether *mate* is in another zone than *player*: on a map as *player* remembers
+    it, and True for one it has no memory of."""
+    if not _on_a_map(player):
+        return player.current_zone != mate.current_zone
+    entry = player.player_memory.get(mate.tag_id_key)
+    return entry is None or entry.get("zone") != player.current_zone
+
+
 def _find_ally(all_alive, team_color, role):
     return next(
         (
@@ -261,6 +277,19 @@ def _apply_role_baseline(w, c, i):
     w[i["only_move"]] += c.get("baseline_cz", 0)
     w[i["hide"]] += c.get("baseline_hide", 0)
     w[i["resupply_ally"]] += c.get("baseline_resupply", 0)
+
+
+def _apply_missile_incentive(
+    w: list[int], c: dict[str, Any], i: dict[str, int], player: Any
+) -> None:
+    """The pull toward a Missile, paid by ``only_move``, while missiles remain.
+    MECH-28: smaller on a map, where a Lock is seldom wasted (``locks.py``)."""
+    if player.missiles_used >= 5:
+        return
+    on_a_map = getattr(player, "known_threats", None) is not None
+    gain = c["missile_gain" if on_a_map else "map_less_missile_gain"]
+    w[i["only_move"]] -= c["missile_cz_cost"]
+    w[i["missile_player"]] += skill.missile_weight(player, gain)
 
 
 def _apply_hold_baseline(w: list, c: dict, i: dict, player: Any) -> None:
@@ -309,7 +338,11 @@ def _apply_support_special(w, c, i, player, all_alive, second):
             for p in all_alive
             if p.team_color == player.team_color
             and p.final_lives > 0
-            and p.is_active_at(second)
+            and (
+                not knowledge.remembers_down(player, p, second)
+                if _on_a_map(player)
+                else p.is_active_at(second)
+            )
         ]
         w[i["use_special"]] += int(
             c["special_per_ally"] * len(active_allies) * (player.special_usage / 50)
@@ -334,7 +367,7 @@ def _apply_seek_ally(
     is; ``plan_action`` clamps the slot to 0 via ``finalize_action_weights`` (SIM-12).
     """
     if primary_ally is not None:
-        if player.current_zone != primary_ally.current_zone:
+        if _elsewhere(player, primary_ally):
             w[i["tag_player"]] -= c["seek_diff_tag"]
             w[i["only_move"]] += c["seek_diff_cz"]
         else:
@@ -346,7 +379,7 @@ def _apply_seek_ally(
         w[i["tag_player"]] -= c["seek_base_tag_cost"]
         w[i["only_move"]] -= c["seek_base_cz_cost"]
     elif fallback_ally is not None:
-        if player.current_zone != fallback_ally.current_zone:
+        if _elsewhere(player, fallback_ally):
             w[i["tag_player"]] -= c["seek_diff_tag"]
             w[i["only_move"]] += c["seek_diff_cz"]
         else:
@@ -392,7 +425,7 @@ def _apply_not_active(
                 for p in all_alive
                 if p.team_color == watch_team_color
                 and p.role == watch_role
-                and p.current_zone == player.current_zone
+                and not _elsewhere(player, p)
                 and p.final_lives > 0
             ),
             None,
@@ -626,7 +659,7 @@ def _get_ammo_weights(
     if player.final_lives <= c["low_lives_threshold"]:
         medic = _find_ally(all_alive, player.team_color, "medic")
         if medic is not None:
-            if player.current_zone != medic.current_zone:
+            if _elsewhere(player, medic):
                 w[i["resupply_ally"]] -= c["low_lives_diff_zone_resupply_cost"]
                 w[i["only_move"]] += c["low_lives_diff_zone_resupply_cost"]
             else:
@@ -635,7 +668,7 @@ def _get_ammo_weights(
         else:
             heavy = _find_ally(all_alive, player.team_color, "heavy")
             if heavy is not None:
-                if player.current_zone != heavy.current_zone:
+                if _elsewhere(player, heavy):
                     w[i["resupply_ally"]] -= c["low_lives_fallback_resupply_cost"]
                     w[i["only_move"]] += c["low_lives_fallback_resupply_cost"]
                 else:
@@ -791,9 +824,7 @@ def _get_heavy_weights(
     _apply_role_baseline(w, c, i)
     _apply_hold_baseline(w, c, i, player)
 
-    if player.missiles_used < 5:
-        w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
+    _apply_missile_incentive(w, c, i, player)
 
     if player.can_capture_base_in_current_zone:
         w[i["only_move"]] -= c["base_capture_cz_cost"]
@@ -891,9 +922,7 @@ def _get_commander_weights(
     _apply_role_baseline(w, c, i)
     _apply_hold_baseline(w, c, i, player)
 
-    if player.missiles_used < 5:
-        w[i["only_move"]] -= c["missile_cz_cost"]
-        w[i["missile_player"]] += skill.missile_weight(player, c["missile_gain"])
+    _apply_missile_incentive(w, c, i, player)
 
     if player.can_capture_base_in_current_zone:
         # TIME-01: base-early threshold is 300 in the seconds domain (RBS /

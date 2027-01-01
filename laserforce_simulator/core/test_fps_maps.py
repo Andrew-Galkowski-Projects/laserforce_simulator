@@ -240,6 +240,21 @@ class TestLoad(ExportMixin, TestCase):
                 )
 
 
+class TestSite(ExportMixin, TestCase):
+    def test_a_real_arena_gets_its_site_once(self) -> None:
+        """CAL-18: a later load keeps a site changed by hand."""
+        arena_map = load_fps_map("loveland", DEFAULT_FOLDER).arena_map
+        self.assertEqual(arena_map.site, "Loveland")
+        arena_map.site = "Elsewhere"
+        arena_map.save(update_fields=["site"])
+        load_fps_map("loveland", DEFAULT_FOLDER)
+        arena_map.refresh_from_db()
+        self.assertEqual(arena_map.site, "Elsewhere")
+
+    def test_a_made_up_arena_has_none(self) -> None:
+        self.assertEqual(load_fps_map("greybox", DEFAULT_FOLDER).arena_map.site, "")
+
+
 class TestLookup(ExportMixin, TestCase):
     def test_finds_the_map_by_its_exact_key(self) -> None:
         arena_map = self.load().arena_map

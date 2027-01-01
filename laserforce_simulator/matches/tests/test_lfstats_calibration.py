@@ -718,7 +718,7 @@ class TestRunTest:
         # mix-up of whose outputs are whose would scramble them).
         for ipl, acc in (("p", 0.95), ("q", 0.6), ("r", 0.25)):
             train["rows"]["all"][f"{ipl}-commander0|commander"]["avg_accuracy"] = acc
-        report = cal.run_test(train, test, movement_ctx, rounds=6, seed=7)
+        report = cal.run_test(train, test, movement_ctx, rounds=12, seed=7)
         cells = {(c.position, c.metric): c for c in report.cells}
         assert cells[("commander", "avg_accuracy")].spearman == pytest.approx(1.0)
         # Every real times-hit average is equal: the rank correlation is undefined.

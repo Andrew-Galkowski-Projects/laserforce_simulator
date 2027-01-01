@@ -288,6 +288,7 @@ class CallTests(SimpleTestCase):
 
     def test_the_ammo_walks_round_the_wall_and_resupplies(self) -> None:
         live, me = self._call((5, 13))
+        _player(live, "blue_medic").final_shots = 0  # it may not Tag them on the way
         self.assertEqual(live.step({"call": True})["called"], ["ammo"])
         for _ in range(CALL_TICKS):
             if live.step()["called"] == []:
@@ -365,9 +366,11 @@ class SharedRoundTests(SimpleTestCase):
             live.play({})
         self.assertEqual((red.cell_row, red.cell_col), cell)
         live.give_back("red_scout_1")
+        walked = set()
         for _ in range(40):
             live.play({})
-        self.assertNotEqual((red.cell_row, red.cell_col), cell)
+            walked.add((red.cell_row, red.cell_col))
+        self.assertGreater(len(walked), 1)  # it may be back where it began
         live.give_back("red_scout_1")  # twice is harmless
         self.assertIs(live.take_over("red_scout_1"), red)
 

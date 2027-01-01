@@ -131,18 +131,16 @@ def fuse_lit(player) -> None:
 #: Real Commanders do not fire the moment they reach 20 SP: of 978 real activations
 #: 31% came at exactly 20 SP, 13% at 21, 26% at 22-24, 14% at 25-29, 9% at 30-39 and
 #: 7% at 40 or more (median 22, mean 24.3). Each nuke draws its own threshold,
-#: 20 + one entry of ``SP_BANK_EXTRA`` (102 entries, that shape), when the Commander
-#: first holds 20 SP; the weight opens at that threshold and the draw is spent when
-#: the nuke fires (``bank_spent``). Before this the gate was a flat ``sp > 20`` and
-#: 74% of sim nukes fired at 21 SP.
+#: 20 + one entry of ``SP_BANK_EXTRA``, when the Commander first holds 20 SP; the
+#: weight opens at that threshold and the draw is spent when the nuke fires
+#: (``bank_spent``). Before this the gate was a flat ``sp > 20`` and 74% of sim nukes
+#: fired at 21 SP. CAL-16: the table was the real SP at activation, but that counts the
+#: SP earned between the gate opening and the shot too, and a draw of 40 or more was
+#: often never reached. Without the 16% at 30 or more, 2.8 nukes a team are armed
+#: instead of 2.5 (real 3.0).
 SP_BANK_DRAW: bool = True
 SP_BANK_EXTRA: tuple[int, ...] = (
-    (0,) * 31
-    + (1,) * 13
-    + (2, 3, 4) * 9
-    + (5, 6, 7, 8, 9) * 3
-    + (10, 12, 13, 15, 16, 17, 18, 19, 19)
-    + (20, 25, 30, 40, 45, 50, 60)
+    (0,) * 31 + (1,) * 13 + (2, 3, 4) * 9 + (5, 6, 7, 8, 9) * 3
 )
 _SP_FLOOR = 20
 

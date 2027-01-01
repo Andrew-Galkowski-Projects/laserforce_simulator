@@ -99,3 +99,12 @@ def make_team_with_slots(prefix: str) -> tuple:
         "ammo": p_ammo,
     }
     return team, players
+
+
+@pytest.fixture
+def no_depth(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Goals are worth the same however far forward they are (SM5-03 off), for tests of
+    the other parts of a goal's value."""
+    from matches.sim_helpers import boldness
+
+    monkeypatch.setattr(boldness, "DEPTH_WEIGHT", 0.0)

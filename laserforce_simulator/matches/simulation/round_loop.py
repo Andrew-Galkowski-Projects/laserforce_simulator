@@ -23,6 +23,7 @@ import math as _math
 import random
 
 from ..sim_helpers import engagement, support_survival
+from ..sim_helpers.knowledge import sighting
 from ..sim_helpers.map_context import comms_reach
 from ..sim_helpers.time_constants import (
     MEDIC_UNDER_FIRE_WINDOW_TICKS,
@@ -77,29 +78,21 @@ def _update_player_memory(observer, seen_players: list, second: float) -> bool:
     for seen in seen_players:
         if seen.cell_row is not None:
             tag_id = _str_tag_id(seen)
-            new_cell = (seen.cell_row, seen.cell_col)
-            if not seen.is_taggable_at(second):
-                status = "downed"
-            elif not seen.is_active_at(second):
-                status = "reset_window"
-            else:
-                status = "active"
+            entry = sighting(seen, second)
             existing = observer_memory.get(tag_id)
             if (
                 existing is None
-                or existing.get("cell") != new_cell
-                or existing.get("status") != status
+                or existing.get("cell") != entry["cell"]
+                or existing.get("status") != entry["status"]
             ):
                 changed = True
-            entry: dict = {
-                "cell": new_cell,
-                "timestamp": second,
-                "role": seen.role,
-                "status": status,
-            }
             observed_lives = _observe_lives(observer, seen)
             if observed_lives is not None:
-                entry["lives"] = observed_lives
+                entry["lives"], entry["lives_at"] = observed_lives, second
+            elif existing is not None and existing.get("lives") is not None:
+                # SM5-03: it still knows what it noticed before.
+                entry["lives"] = existing["lives"]
+                entry["lives_at"] = existing.get("lives_at", existing["timestamp"])
             observer_memory[tag_id] = entry
     return changed
 
@@ -201,7 +194,7 @@ def _apply_score_broadcast(
     """MECH-06: every ``period`` time-units, compute which team is winning and
     update score_broadcast_state.
 
-    Stores {"winning_team": "red"|"blue"|"tied", "timestamp": second} on each
+    Stores {"winning_team": "red"|"blue"|"tied", "margin": points, "timestamp": second} on each
     player. Players whose score_broadcast_next <= second get the update.
 
     TIME-01: ``period`` is the broadcast cadence in the caller's time domain.
@@ -225,6 +218,7 @@ def _apply_score_broadcast(
         if second >= next_broadcast:
             player.score_broadcast_state = {
                 "winning_team": winning_team,
+                "margin": abs(red_pts - blue_pts),
                 "timestamp": second,
             }
             player.score_broadcast_next = next_broadcast + period
@@ -268,6 +262,7 @@ def _check_medic_under_fire(
                 "cell": (medic.cell_row, medic.cell_col),
                 "timestamp": second,
                 "role": "medic",
+                "zone": medic.current_zone,
             }
 
 
@@ -299,6 +294,7 @@ def _apply_nuke_reaction_flags(all_alive: list, pending_nukes: list) -> None:
             soonest = getattr(p, "nuke_detonates_at", None)
             if soonest is None or pending_nuke.complete_time < soonest:
                 setattr(p, "nuke_detonates_at", pending_nuke.complete_time)
+            p.last_enemy_nuke = pending_nuke.complete_time  # SM5-03
             ga, pa = awareness[id(p)]
             if random.random() < (ga + pa) / 200.0:
                 setattr(p, "reacting_to_nuke", True)

@@ -16,6 +16,7 @@ from core.services import get_zone_config
 from .live_round import pack_map
 from .models import GameRound
 from .services import check_matchup
+from .sim_helpers.home_arena import home_stats
 from .sim_helpers.map_loader import load_map_context
 from .sim_helpers.role_constants import MAX_LIVES, MAX_SHOTS, SPECIAL_COST
 from .simulation import BatchSimulator
@@ -115,7 +116,10 @@ def new_game_payload(
     for a player on both Sides: the browser tells players apart by id.
     """
     check_matchup(team_red, team_blue)
-    sides = {"red": _roster(team_red), "blue": _roster(team_blue)}
+    sides = {
+        "red": _roster(team_red, arena_map.site),
+        "blue": _roster(team_blue, arena_map.site),
+    }
     red_ids = {entry["player_id"] for entry in sides["red"]}
     for entry in sides["blue"]:
         if entry["player_id"] in red_ids:
@@ -135,16 +139,18 @@ def new_game_payload(
     }
 
 
-def _roster(team: Team) -> list[dict[str, Any]]:
-    """A side as ``GameRound.roster_snapshot_json`` holds it."""
+def _roster(team: Team, site: str) -> list[dict[str, Any]]:
+    """A side as ``GameRound.roster_snapshot_json`` holds it, in an arena at *site*."""
     return [
         {
             "player_id": player.id,
             "name": player.name,
             "role": role,
-            "stats": {
-                s: player.stat_for_simulation(s, role) for s in _SIMULATION_STATS
-            },
+            "stats": home_stats(
+                {s: player.stat_for_simulation(s, role) for s in _SIMULATION_STATS},
+                player.home_site,
+                site,
+            ),
         }
         for role, player in _precompute_roster(team.active_roster)
     ]

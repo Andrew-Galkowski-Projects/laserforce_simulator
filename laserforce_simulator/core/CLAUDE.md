@@ -98,7 +98,7 @@ logic lives in `core/services.py`. Seam contract:
   deletes every map — the UX-01 posture below (ArenaMap is shared reference data,
   ADR-0038) carries over unchanged. No `manager` column.
 - **`ArenaMapSerializer`** fields, exactly: `id`, `name`, `image` (absolute URL when the request is in
-  serializer context, else `null`), `is_default`, `img_width`, `img_height`, `created_at`,
+  serializer context, else `null`), `is_default`, `site` (CAL-18), `img_width`, `img_height`, `created_at`,
   `has_confirmed_config`, `confirmed_zone_size` (ANG-06h; nullable int) (`image`,
   `has_confirmed_config` and `confirmed_zone_size` read-only).
 - **`ArenaMapFilterSet`**: `is_default`, `has_confirmed_config` and (ANG-06-14)
@@ -109,7 +109,7 @@ logic lives in `core/services.py`. Seam contract:
 
 | Method + path | Handler | Binds | `data` |
 |---|---|---|---|
-| `POST /api/maps/` | `create` | `MapUploadForm` (multipart) | 201, the 9 serializer fields (`has_confirmed_config` false, `confirmed_zone_size` null) |
+| `POST /api/maps/` | `create` | `MapUploadForm` (multipart) | 201, the 10 serializer fields (`has_confirmed_config` false, `confirmed_zone_size` null) |
 | `DELETE /api/maps/<id>/` | `destroy` → `perform_destroy` | — | 204, empty; in use ⇒ **409 `map_in_use`** |
 | `GET …/processed-image/` | `processed_image` | — | raw `FileResponse` `image/png`, **not enveloped** (send `Accept: */*`; `image/png` ⇒ 406) |
 | `GET …/image/` (ANG-06h) | `image` | — | raw `FileResponse` of the original upload, content type from `mimetypes.guess_type`, **not enveloped**; no image file ⇒ 404 `not_found` (the SPA can't pass the session-gated `/media/`) |

@@ -91,6 +91,7 @@ def load_map_fixture(
         {
           "name": "Syracuse Laser Tag",       # ArenaMap.name
           "image": "maps/syracuse.png",       # optional ArenaMap.image path
+          "site": "Syracuse",                 # optional ArenaMap.site
           "img_width": 1200,                  # optional ArenaMap.img_width
           "img_height": 800,                  # optional ArenaMap.img_height
           "feet_per_pixel": 0.05,             # optional ArenaMap.feet_per_pixel
@@ -129,6 +130,7 @@ def load_map_fixture(
         arena_map = ArenaMap.objects.create(
             name=data["name"],
             image=data.get("image", ""),
+            site=data.get("site", ""),
             img_width=data.get("img_width"),
             img_height=data.get("img_height"),
             feet_per_pixel=data.get("feet_per_pixel", DEFAULT_FEET_PER_PIXEL),
@@ -182,6 +184,7 @@ def player_data(
     loss_baseline: Row,
     role: str,
     constants: ImportConstants = DEFAULT_CONSTANTS,
+    home_site: str = "",
 ) -> _PlayerData:
     """The engine's picklable player stand-in, built from one position's LFstats row.
 
@@ -191,7 +194,7 @@ def player_data(
     ``stats_for([row], ...)`` with ``constants``; when ``role`` is the row's
     own position each is multiplied by ``constants.preferred_role_boost`` and
     capped at 100, as ``Player.stat_for_simulation`` does for a preferred Role.
-    No ORM is touched.
+    No ORM is touched. ``home_site`` is the player's, for CAL-18.
     """
     position = row["position"]
     stats = stats_for(
@@ -205,7 +208,7 @@ def player_data(
     if role == position:
         boost = constants.preferred_role_boost
         sim_stats = {s: min(int(v * boost), 100) for s, v in sim_stats.items()}
-    return _PlayerData(ipl_id, name, sim_stats)
+    return _PlayerData(ipl_id, name, sim_stats, home_site)
 
 
 class _RoundView:
@@ -388,6 +391,7 @@ def _train_player(
             train["baselines"]["loss"][position],
             position,
             constants,
+            train.get("homes", {}).get(ipl_id, ""),
         ),
     )
 

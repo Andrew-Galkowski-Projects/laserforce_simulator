@@ -41,7 +41,7 @@ from .mechanics import cooldown_ticks, same_target_barred
 from .pending_events import PendingFollowup, PendingReaction
 from .round_context import RoundContext
 from .skill import skill_edge
-from . import engagement, field_of_view
+from . import composure, engagement, field_of_view, locks
 
 # ---------------------------------------------------------------------------
 # Public constants
@@ -70,6 +70,12 @@ SIGHT_WHEN_IT_LANDS: bool = True
 #: hider. CAL-08 raised it to 61, because imported accuracy now counts only shots at
 #: enemies and an average survival is 50 at every position.
 HIT_BASE: int = 61
+
+#: CAL-14: on a map, what a simulated defender's Role adds to the hit roll
+#: (``role_hit_bonus``). In real games a Commander stands and fights where everybody can
+#: shoot at it, while an Ammo and a Medic keep to cover; tuned so each is tagged about as
+#: often as in the Internationals 2026 logs.
+ROLE_HIT_BONUS: dict[str, int] = {"commander": 20, "ammo": -12, "medic": -8}
 
 #: Maximum follow-up chain depth. A ``SHOT_KIND_FOLLOW_UP`` at
 #: ``chain_depth == _MAX_CHAIN_DEPTH`` will NOT schedule another follow-up
@@ -215,6 +221,8 @@ def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool
         return False
     if attacker.final_shots <= 0 and attacker.role != "ammo":
         return False
+    if locks.aims(attacker, ctx):  # MECH-28
+        return False
     cancel_missile_lock(ctx, attacker, tick, "shot")
     if attacker.role != "ammo":
         attacker.final_shots -= 1
@@ -233,6 +241,14 @@ def resolve_early_shot(attacker, defender, tick: int, ctx: RoundContext) -> bool
 #: pulled the trigger in the same instant. Tuned to the real logs, where 7% of Downs
 #: are answered by the Downed player within 0.15 s. Map rounds only.
 CROSSED_SHOT_CHANCE: float = 0.3
+
+
+def role_hit_bonus(defender: Any, movement_ctx: Any) -> int:
+    """CAL-14: *defender*'s ``ROLE_HIT_BONUS``. 0 without a map, and for a person
+    playing (LIVE-01), who finds their own cover. No RNG."""
+    if movement_ctx is None or defender.is_live:
+        return 0
+    return ROLE_HIT_BONUS.get(defender.role, 0)
 
 
 def _can_cross(defender: Any, attacker: Any, tick: int, ctx: RoundContext) -> bool:
@@ -278,6 +294,9 @@ def resolve_shot(
     if not crossed and not attacker.is_active_at(tick):
         return ShotOutcome(False, False, False)
     if attacker.final_shots <= 0 and attacker.role != "ammo":
+        return ShotOutcome(False, False, False)
+    # MECH-28: a player who keeps its Lock holds its fire, whoever shoots at it.
+    if locks.aims(attacker, ctx):
         return ShotOutcome(False, False, False)
     if defender.final_lives <= 0 or not defender.is_taggable_at(tick):
         return ShotOutcome(False, False, False)
@@ -327,6 +346,8 @@ def resolve_shot(
                     + attacker.accuracy
                     - defender.survival
                     + skill_edge(attacker, defender)
+                    + role_hit_bonus(defender, ctx.movement_ctx)
+                    - composure.hit_cost(attacker, ctx.movement_ctx)
                 )
                 * elev_mod
                 * attacker.stamina_hit_modifier

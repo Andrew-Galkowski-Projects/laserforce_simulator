@@ -15,7 +15,13 @@ from unittest import mock
 
 import pytest
 
-from matches.sim_helpers import combat, modes, pathfinding, support_survival
+from matches.sim_helpers import (
+    combat,
+    locks,
+    modes,
+    pathfinding,
+    support_survival,
+)
 from matches.sim_helpers.goal_scoring import enemy_base_cells
 from matches.sim_helpers.support_survival import Visit
 from matches.sim_helpers.map_context import MapContext
@@ -35,6 +41,7 @@ from matches.sim_helpers.time_constants import (
     _stale_table,
 )
 from matches.simulation import BatchSimulator, entrypoints
+from matches.tests.test_teammates import say_status
 
 
 def _player(role: str, team: str = "red", **fields: object) -> PlayerState:
@@ -497,6 +504,9 @@ class TestPlanActionWiring:
         # The nudge still touches only the Mode's slots: every other slot is equal.
         assert on_map[_idx("hold")] == 3
         no_map[_idx("hold")] = on_map[_idx("hold")]
+        # MECH-28: so does the pull toward a Missile.
+        assert no_map[_idx("missile_player")] > on_map[_idx("missile_player")] > 0
+        no_map[_idx("missile_player")] = on_map[_idx("missile_player")]
         assert on_map == no_map
 
     def test_a_no_map_round_never_calls_it(self) -> None:
@@ -610,16 +620,27 @@ class TestTickLoopWiring:
                 lockers=lockers,
             )
 
+        # MECH-28: a player who keeps its Lock plans nothing.
+        aiming: set[str] = set()
+        real_keeps = locks.keeps
+
+        def keeps_spy(locker: PlayerState, *args: Any) -> bool:
+            kept = real_keeps(locker, *args)
+            if kept:
+                aiming.add(locker.tag_id)
+            return kept
+
         monkeypatch.setattr(entrypoints, "update_mode", update_spy)
         monkeypatch.setattr(BatchSimulator, "_plan_action", plan_spy)
+        monkeypatch.setattr(locks, "keeps", keeps_spy)
         red, blue = _rosters("OnMap")
         random.seed(7)
         _, red_players, blue_players = BatchSimulator()._simulate_round(
             red, blue, movement_ctx=_syracuse()
         )
         assert len(updates) == len(set(updates))
-        assert set(updates) == planned
-        assert planned
+        assert planned and planned <= set(updates)
+        assert {tag for _, tag in set(updates) - planned} <= aiming
         players = red_players + blue_players
         # mode_ticks adds up: one per update, none lost across a switch.
         for player in players:
@@ -755,6 +776,7 @@ def draws(monkeypatch: pytest.MonkeyPatch) -> list[tuple[list, Callable]]:
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestAttackGoal:
     def test_no_target_draws_high_los_cells_by_rank(self) -> None:
         scout = _placed("scout")
@@ -809,6 +831,7 @@ _RANKS = {"1,1": 1, "1,2": 2, "1,3": 3, "1,4": 4, "1,5": 5}  # ranks 0 .. 1 by 0
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestControlGoal:
     def _value_of(self, draws: list, player: PlayerState, ctx: MapContext) -> Callable:
         mode_goal(player, [player], "blue", ctx, 100)
@@ -1237,7 +1260,7 @@ class TestSupportsThroughChooseGoalCell:
 
 class TestDefenseResupplyGoal:
     """Decision 24: in Defense, ``resupply_ally`` sets a goal only at or below 75% of
-    the resource the support restores. The ally read stays true state.
+    the resource the support restores. The Ammo knows what the ally said (MECH-14).
 
     Measured with the support-survival switches off: since 2026-11-06 the Medic holds
     its position and gets no resupply walk at all (``test_support_survival``)."""
@@ -1247,6 +1270,7 @@ class TestDefenseResupplyGoal:
     def _goal(
         self, support: PlayerState, ally: PlayerState, ctx: MapContext | None = None
     ) -> tuple[int, int] | None:
+        say_status(ally, support)
         return pathfinding._goal_from_action(
             support,
             [support, ally],
@@ -1290,6 +1314,8 @@ class TestDefenseResupplyGoal:
         medic = _placed("medic")
         full = _placed("scout", (3, 3), max_lives=20, final_lives=20)
         needy = _placed("heavy", (7, 7), max_lives=20, final_lives=10)
+        for ally in (full, needy):
+            say_status(ally, medic)
         goal = pathfinding._goal_from_action(
             medic,
             [medic, full, needy],
@@ -1315,6 +1341,7 @@ class TestDefenseResupplyGoal:
     def test_at_the_share_it_interrupts_a_held_goal(self) -> None:
         medic = _placed("medic", _committed_goal=((1, 1), False, HELD_GOAL_EXPIRY))
         ally = _placed("scout", (7, 7), max_lives=20, final_lives=15)
+        say_status(ally, medic)
         ctx = _grid_map(high_los=[(1, 1)])
         assert _choose(medic, [medic, ally], ctx, action="resupply_ally") == (7, 7)
         assert medic._committed_goal == ((7, 7), True, 100 + 4)
@@ -1577,6 +1604,7 @@ def _hunt_scene() -> tuple[PlayerState, list[PlayerState], MapContext]:
 
 
 @pytest.mark.usefixtures("best_draw")
+@pytest.mark.usefixtures("no_depth")
 class TestAttackHuntsEveryRole:
     """CAL-02 D5 (spec #563): one Attack table for every attacker, Commander 1.0,
     Heavy 0.8, Scout 0.6, Ammo 0.55, Medic 0.3, in the proportions real
@@ -1728,13 +1756,13 @@ class TestDefenseGoal:
         # With no teamwork the cells are worth the same, and the near one is a
         # longer walk. Teamwork is what brings the Ammo in.
         def goal_at(teamwork: int) -> tuple[int, int] | None:
-            ammo = _placed("ammo", (5, 11), teamwork=teamwork)
+            ammo = _placed("ammo", (5, 7), teamwork=teamwork)
             _remember(ammo, "red_heavy", (5, 0), 100, "heavy")
-            ctx = _grid_map(sight={"5,0": {"5,2", "5,8"}}, counts={"5,2": 1, "5,8": 1})
+            ctx = _grid_map(sight={"5,0": {"5,4", "5,8"}}, counts={"5,4": 1, "5,8": 1})
             return mode_goal(ammo, [ammo, _placed("heavy", (9, 9))], "blue", ctx, 100)
 
         assert goal_at(0) == (5, 8)
-        assert goal_at(100) == (5, 2)
+        assert goal_at(100) == (5, 4)
 
     def test_a_drawn_goal_is_held_until_reached(self) -> None:
         medic, everyone, ctx = _defense_scene()

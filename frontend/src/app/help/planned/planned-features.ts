@@ -25,21 +25,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',
       },
       {
-        plan: 'SM5-03',
-        title: 'Playing to your resources',
-        text: 'Players get bolder or more careful with their own lives and shots, and hunt enemies who are nearly out.',
-      },
-      {
-        plan: 'SM5-05',
-        title: 'Handling a losing game',
-        text: 'Less adaptable players shoot and decide worse when their team is behind.',
-      },
-      {
-        plan: 'SM5-06',
-        title: 'How far forward to play',
-        text: 'Players push up or hang back depending on their own lives and shots.',
-      },
-      {
         plan: 'SM5-07',
         title: 'Nuke call-outs',
         text: 'Players react to a nuke after a short delay, unless a teammate calls it out.',
@@ -95,24 +80,19 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
       },
       {
-        plan: 'MECH-28, MECH-29',
-        title: 'Missiles and nukes closer to real play',
-        text: 'Lock on more like real players do, and flee a nuke only while downed.',
+        plan: 'MECH-29',
+        title: 'Nukes closer to real play',
+        text: 'Players flee a nuke only while downed.',
       },
       {
         plan: 'CAL-11',
-        title: 'Commanders under more fire',
-        text: 'Enemies go for the Commander as often as in real games.',
+        title: 'A busier first minute',
+        text: 'Teams meet, and shoot at each other, as early as in real games.',
       },
       {
         plan: 'MECH-11, MECH-12',
         title: 'Crouching and high ground',
         text: 'Duck behind half walls at a cost in stamina, and fairer sight lines from raised areas.',
-      },
-      {
-        plan: 'MECH-13, MECH-14',
-        title: 'Acting on what players know',
-        text: 'Players decide only from what they saw or were told. The Ammo player looks after the Heavy when the Commander is down, and teammates cover whoever is low on lives.',
       },
     ],
   },

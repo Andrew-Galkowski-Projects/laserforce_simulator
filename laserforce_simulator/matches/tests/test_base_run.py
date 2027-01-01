@@ -12,24 +12,30 @@ import pytest
 
 from matches.sim_helpers import base_run, combat, pathfinding, support_survival
 from matches.sim_helpers.base_run import (
-    OWN_START_CHANCE,
-    OWN_START_FULL_TICK,
-    roll_own_start,
+    AHEAD_COST,
+    BEHIND_GAIN,
     BOTH_RUN_CHANCE,
     DRAW_AMMO_TO_MEDIC,
     DRAW_MUTUAL,
     NUKE_RUN_CHANCE,
+    OWN_START_CHANCE,
+    OWN_START_FIRST_SHARE,
+    OWN_START_FULL_TICK,
     PRE_DRAW_MAX_TICKS,
     PRE_DRAW_MIN_TICKS,
     RETURN_ARRIVE_TICKS,
     RUN_LEG_ARRIVE_TICKS,
     RUN_STAY_CHANCE,
+    SCORE_FULL_MARGIN,
+    SHORT_GAIN,
     STREAK_RUN_CHANCE,
     BaseRun,
     base_run_goal,
     end_base_run,
     end_on_down,
+    roll_own_start,
     run_order,
+    score_push,
     squares_per_tick,
     start_on_nuke_fire,
     streak_roll,
@@ -45,6 +51,7 @@ from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
 from matches.simulation import BatchSimulator
 from matches.tests.test_downed_option import _map, _ps, _remember
+from matches.tests.test_teammates import say_status
 
 Cell = tuple[int, int]
 T = 200
@@ -1071,6 +1078,7 @@ class TestGoalOrder:
         medic = team[1]
         medic.reacting_to_nuke = True
         team[3].final_lives = 1  # the neediest ally: the Heavy on (4, 59)
+        say_status(team[3], medic, tick=T)
         _running(medic, team[0])
         assert _goal(medic, team, _bases()) == (4, 59)
 
@@ -1209,7 +1217,7 @@ class TestOwnStart:
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, FULL, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events, [player])
         run = player.base_run
         assert run is not None
         assert (run.trigger, run.bases) == ("own", ["red", "neutral_1"])
@@ -1221,7 +1229,7 @@ class TestOwnStart:
     ) -> None:
         player, events = _support(role), EventLog()
         _draws(monkeypatch, OWN_START_CHANCE[role] - 0.0001)
-        roll_own_start(player, FULL, _bases(), events)
+        roll_own_start(player, FULL, _bases(), events, [player])
         assert player.base_trip and player.base_run is None and _rows(events) == []
 
     def test_a_draw_at_the_chance_does_nothing(
@@ -1229,17 +1237,96 @@ class TestOwnStart:
     ) -> None:
         player = _support("scout")
         _draws(monkeypatch, OWN_START_CHANCE["scout"])
-        roll_own_start(player, FULL, _bases(), EventLog())
+        roll_own_start(player, FULL, _bases(), EventLog(), [player])
         assert not player.base_trip
 
-    @pytest.mark.parametrize("draw, goes", [(0.49, True), (0.51, False)])
-    def test_the_chance_grows_from_the_start(
-        self, monkeypatch: pytest.MonkeyPatch, draw: float, goes: bool
+    @pytest.mark.parametrize(
+        "share, tick, draw, goes",
+        [
+            (0.0, FULL // 2, 0.49, True),
+            (0.0, FULL // 2, 0.51, False),
+            (0.5, 0, 0.49, True),
+            (0.5, 0, 0.51, False),
+            (0.5, FULL // 2, 0.74, True),
+            (0.5, FULL // 2, 0.76, False),
+            (1.0, 0, 0.99, True),
+            (0.5, FULL * 2, 1.01, False),
+        ],
+    )
+    def test_the_chance_grows_from_its_first_share(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        share: float,
+        tick: int,
+        draw: float,
+        goes: bool,
     ) -> None:
-        """CAL-11: real players fight first and go for the Bases later."""
+        """CAL-11: real players fight first and go for the Bases later. CAL-15: how much
+        of the chance is there at once differs by Role."""
+        monkeypatch.setitem(OWN_START_FIRST_SHARE, "commander", share)
         player = _support("commander")
         _draws(monkeypatch, OWN_START_CHANCE["commander"] * draw)
-        roll_own_start(player, FULL // 2, _bases(), EventLog())
+        roll_own_start(player, tick, _bases(), EventLog(), [player])
+        assert player.base_trip is goes
+
+    def test_commanders_and_scouts_set_out_before_the_others(self) -> None:
+        """CAL-15: in real games they take half of theirs in the first 5 minutes, the
+        others about a third."""
+        at_start = {
+            role: chance * OWN_START_FIRST_SHARE[role]
+            for role, chance in OWN_START_CHANCE.items()
+        }
+        early = min(at_start["commander"], at_start["scout"])
+        assert early > max(at_start[role] for role in ("heavy", "ammo", "medic"))
+
+    @pytest.mark.parametrize(
+        "winning, margin, push",
+        [
+            (None, 0, 1.0),
+            ("tied", 0, 1.0),
+            ("red", SCORE_FULL_MARGIN, 1.0 + BEHIND_GAIN),
+            ("red", SCORE_FULL_MARGIN * 3, 1.0 + BEHIND_GAIN),
+            ("red", SCORE_FULL_MARGIN // 2, 1.0 + BEHIND_GAIN / 2),
+            ("blue", SCORE_FULL_MARGIN, 1.0 - AHEAD_COST),
+            ("blue", SCORE_FULL_MARGIN // 2, 1.0 - AHEAD_COST / 2),
+        ],
+    )
+    def test_the_team_behind_goes_for_the_bases(
+        self, winning: str | None, margin: int, push: float
+    ) -> None:
+        """CAL-15: by the score the player last heard."""
+        player = _support("scout")  # blue
+        if winning is not None:
+            player.score_broadcast_state = {"winning_team": winning, "margin": margin}
+        assert score_push(player) == pytest.approx(push)
+
+    @pytest.mark.parametrize("winning, goes", [("red", True), ("blue", False)])
+    def test_the_score_moves_the_chance(
+        self, monkeypatch: pytest.MonkeyPatch, winning: str, goes: bool
+    ) -> None:
+        player = _support("scout")
+        player.score_broadcast_state = {
+            "winning_team": winning,
+            "margin": SCORE_FULL_MARGIN,
+        }
+        _draws(monkeypatch, OWN_START_CHANCE["scout"])
+        roll_own_start(player, FULL, _bases(), EventLog(), [player])
+        assert player.base_trip is goes
+
+    @pytest.mark.parametrize("enemies, goes", [(1, False), (2, False), (3, True)])
+    def test_a_team_with_fewer_players_left_cashes_in(
+        self, monkeypatch: pytest.MonkeyPatch, enemies: int, goes: bool
+    ) -> None:
+        """CAL-16: whatever the score and however early in the round."""
+        player = _support("scout")  # blue
+        player.score_broadcast_state = {
+            "winning_team": "blue",
+            "margin": SCORE_FULL_MARGIN,
+        }
+        alive = [player, _support("heavy")]
+        alive += [_support("scout", team="red") for _ in range(enemies)]
+        _draws(monkeypatch, OWN_START_CHANCE["scout"] * SHORT_GAIN * 0.99)
+        roll_own_start(player, 0, _bases(), EventLog(), alive)
         assert player.base_trip is goes
 
     def test_no_draw_for_a_player_who_cannot_go(
@@ -1251,8 +1338,9 @@ class TestOwnStart:
         down.last_downed_time = FULL - 1
         going.base_trip = True
         for player in (done, down, going):
-            roll_own_start(player, FULL, _bases(), EventLog())
-        roll_own_start(_support("scout"), FULL, _map(["." * 5]), EventLog())
+            roll_own_start(player, FULL, _bases(), EventLog(), [player])
+        scout = _support("scout")
+        roll_own_start(scout, FULL, _map(["." * 5]), EventLog(), [scout])
 
     def test_the_advance_rolls_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setitem(OWN_START_CHANCE, "scout", FULL / T)  # certain at T
@@ -1790,8 +1878,8 @@ class TestReturnDraw:
 
 #: Syracuse seeds that have, with ``often``, a pair run whose draw lands (MECH-26b) and a
 #: streak run (MECH-26c), both with nuke runs. Any change to the engine's draws can move them.
-PAIR_SEED = 7
-STREAK_SEED = 2
+PAIR_SEED = 8
+STREAK_SEED = 3
 
 
 def _syracuse_round(seed: int) -> list[dict]:

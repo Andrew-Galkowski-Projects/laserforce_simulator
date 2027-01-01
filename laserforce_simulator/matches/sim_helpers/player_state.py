@@ -20,6 +20,7 @@ from matches.sim_helpers.time_constants import (
 if TYPE_CHECKING:
     from matches.sim_helpers.base_run import BaseRun
     from matches.sim_helpers.board_flip import Flip
+    from matches.sim_helpers.teammates import Cover, StatusCall
 
 
 @dataclass
@@ -120,6 +121,9 @@ class PlayerState:
     is_live: bool = False
     called_by: Optional["PlayerState"] = None
 
+    # SM5-03: when the last nuke at this player's team was due (``boldness``). Transient.
+    last_enemy_nuke: Optional[float] = None
+
     # DB identity — populated by _make_players so _flush_to_db can resolve FKs
     player_id: int = 0
 
@@ -209,7 +213,8 @@ class PlayerState:
     # Transient, never persisted to DB.
     nuke_resupplyable: bool = False
 
-    # MECH-06: per-player memory — {tag_id: {"cell": (r,c), "timestamp": s, "role": role}}
+    # MECH-06: per-player memory, {tag_id_key: entry}; ``knowledge.sighting`` makes the
+    # entry. A teammate's cell of None was seen empty (MECH-13).
     # Transient; never persisted to DB.
     player_memory: dict = field(default_factory=dict)
 
@@ -257,6 +262,11 @@ class PlayerState:
     # CAL-03 rule 7 (supports): call-outs from teammates at 1-3 lives, freshest
     # first (``support_survival.Callout``).
     support_callouts: list[Callout] = field(default_factory=list)
+    # MECH-14 (transient), managed by ``teammates``: the last Status call heard from
+    # each teammate, the tick of this player's own last call, and the Cover it chose.
+    status_calls: dict[str, "StatusCall"] = field(default_factory=dict)
+    status_called: Optional[int] = None
+    cover: Optional["Cover"] = None
     downs_taken: int = 0
     downs_in_resupply_cooldown: int = 0
     # MECH-25: the Board flip, managed by ``board_flip``: the ticks of the

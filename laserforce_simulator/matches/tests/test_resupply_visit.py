@@ -20,6 +20,7 @@ from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.round_context import RoundContext
 from matches.sim_helpers.support_survival import Visit
+from matches.tests.test_knowledge import remember
 from matches.tests.test_support_survival import _grid_map, _player, _sight
 
 NOW = 500
@@ -34,11 +35,12 @@ def _scene(
 ) -> tuple[PlayerState, PlayerState, PlayerState, list, MapContext]:
     """A *role* at ``HERE`` with lives just at its visit share, above
     ``VISIT_SEEK_SHARE``, and full shots; its Medic and Ammo far off. Nobody sees
-    anybody unless *sight* says so."""
+    anybody unless *sight* says so; it remembers where both supports are."""
     player = _player(role, cell_row=HERE[0], cell_col=HERE[1])
     player.final_lives = math.floor(support_survival.visit_share(player) * 30)
     medic = _player("medic", cell_row=MEDIC_AT[0], cell_col=MEDIC_AT[1])
     ammo = _player("ammo", cell_row=AMMO_AT[0], cell_col=AMMO_AT[1])
+    remember(player, medic, ammo, tick=0)
     return player, medic, ammo, [player, medic, ammo], _grid_map(sight=sight, size=16)
 
 
@@ -441,17 +443,21 @@ def test_a_round_ends_with_no_visit_open(monkeypatch: pytest.MonkeyPatch) -> Non
     from matches.simulation import BatchSimulator
     from matches.tests.test_modes import _rosters, _syracuse
 
-    # A seeded short round that stops while visits run.
+    # Short rounds, until one stops while visits run.
     red, blue = _rosters("VisitEnd")
     monkeypatch.setattr(BatchSimulator, "ROUND_TICKS", 200)
-    random.seed(2)
-    _, red_players, blue_players = BatchSimulator()._simulate_round(
-        red, blue, movement_ctx=_syracuse()
-    )
-    players = red_players + blue_players
-    assert all(p.visit is None for p in players)
     cooldown = 200 + support_survival.VISIT_COOLDOWN_TICKS
-    assert any(p.visit_next_tick == cooldown for p in players), "none was open"
+    ctx = _syracuse()
+    for seed in range(10):
+        random.seed(seed)
+        _, red_players, blue_players = BatchSimulator()._simulate_round(
+            red, blue, movement_ctx=ctx
+        )
+        players = red_players + blue_players
+        assert all(p.visit is None for p in players)
+        if any(p.visit_next_tick == cooldown for p in players):
+            return
+    pytest.fail("none was open")
 
 
 class TestThePhases:
@@ -535,7 +541,9 @@ class TestThePhases:
         assert "red_medic" not in scout.player_memory
         assert "red_ammo" not in scout.player_memory
         assert scout.backline_cell is None
-        assert scout.visit is not None and scout.visit.goal == (6, 6)
+        # MECH-13: not to their true cells, but home, until somebody answers.
+        home = resupply_visit._home_cell(scout, ctx)
+        assert scout.visit is not None and scout.visit.goal == home
 
     def test_unstick_at_the_supports_forgets_only_the_unseen_one(self) -> None:
         # The Medic sees the Scout; the Ammo's remembered cell is seen from HERE.
@@ -559,7 +567,8 @@ class TestThePhases:
         assert "red_ammo" not in scout.player_memory
         assert "red_medic" in scout.player_memory
         assert scout.backline_cell is None  # spec rule 6: and its backline_cell
-        assert scout.visit is not None and scout.visit.goal == (10, 11)
+        # MECH-13: it has no idea where the Ammo went, so it stays with the Medic.
+        assert scout.visit is not None and scout.visit.goal == HERE
 
     def test_the_heavy_s_go_starts_at_the_cell_seeing_both(self) -> None:
         heavy, _, _, everyone, ctx = _scene(

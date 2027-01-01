@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any, Iterable, Literal, Optional
 
-from . import support_survival
+from . import knowledge, support_survival
 from .support_survival import SUPPORT_ROLES, Callout, Visit
 
 Cell = tuple[int, int]
@@ -108,19 +108,32 @@ def end_open_visits(players: Iterable[Any], tick: float) -> None:
             end_visit(player, tick, "round_end")
 
 
-def _support_cell(player: Any, support: Any) -> Optional[Cell]:
-    """Decision 28: the support's remembered cell, else its true cell."""
+def _support_cell(player: Any, support: Any, movement_ctx: Any) -> Optional[Cell]:
+    """Where *player* thinks *support* is (MECH-13, ``knowledge.mate_cell``). Without
+    the rule: its remembered cell, else its true cell (decision 28)."""
+    if knowledge.KNOWN_ONLY:
+        return knowledge.mate_cell(player, support, movement_ctx)
     entry = player.player_memory.get(support.tag_id_key)
     if entry is not None and entry.get("cell") is not None:
         return (int(entry["cell"][0]), int(entry["cell"][1]))
     return _here(support)
 
 
+def _home_cell(player: Any, movement_ctx: Any) -> Optional[Cell]:
+    """The floor at *player*'s own Base, where it looks for supports it lost."""
+    base = movement_ctx.get_spawn_cells().get(player.team_color)
+    return None if base is None else movement_ctx.on_main_floor(tuple(base))
+
+
 def visit_goal(player: Any, supports: list, movement_ctx: Any) -> Optional[Cell]:
-    """The nearest cell that sees every support's cell (remembered, else true);
-    else the nearest that sees the first support's; else that cell. No RNG."""
-    cells = [c for c in (_support_cell(player, s) for s in supports) if c is not None]
+    """The nearest cell that sees every support's cell (``_support_cell``); else the
+    nearest that sees the first support's; else that cell. Its own Base when it has no
+    idea where any support is. No RNG."""
+    thought = (_support_cell(player, s, movement_ctx) for s in supports)
+    cells = [c for c in thought if c is not None]
     here = _here(player)
+    if not cells and here is not None:
+        return _home_cell(player, movement_ctx)
     if not cells or here is None:
         return None
     seen = [set(movement_ctx.cells_visible_from(c)) for c in cells]
@@ -129,9 +142,10 @@ def visit_goal(player: Any, supports: list, movement_ctx: Any) -> Optional[Cell]
 
 
 def _forget(player: Any, supports: Iterable[Any]) -> None:
-    """Unstick (decision 54): forget these supports' remembered cells."""
+    """Unstick (decision 54): forget where these supports were."""
     for support in supports:
         player.player_memory.pop(support.tag_id_key, None)
+        player.status_calls.pop(support.tag_id_key, None)
 
 
 def _start(player: Any, tick: float) -> Optional[Visit]:
@@ -169,7 +183,9 @@ def _over(player: Any, visit: Visit, tick: float) -> Optional[VisitEnd]:
     if visit.opening:
         if visit.doubles >= support_survival.OPENING_DOUBLES[player.role]:
             return "satisfied"
-        return "max" if tick >= support_survival.OPENING_MAX_TICKS else None
+        return (
+            "max" if tick >= support_survival.OPENING_MAX_TICKS[player.role] else None
+        )
     if satisfied(player, visit):
         return "satisfied"
     if (
@@ -267,7 +283,9 @@ def visit_step(
         visit, action = _at_supports(
             player, visit, supports, in_sight, movement_ctx, tick
         )
-    elif visit.arrived is None and not all(s.is_active_at(tick) for s in supports):
+    elif visit.arrived is None and not all(
+        knowledge.seems_active(player, s, movement_ctx, tick) for s in supports
+    ):
         # ``wait``: a living support is not Active yet, so hide.
         visit, action = replace(visit, phase="wait", goal=None), "hide"
     else:
@@ -329,21 +347,29 @@ def call_out(player: Any, all_alive: list, movement_ctx: Any, tick: float) -> bo
     return True
 
 
-def freshest_callout(support: Any, all_alive: list, tick: float) -> Optional[Cell]:
+def freshest_callout(
+    support: Any, all_alive: list, tick: float, movement_ctx: Any = None
+) -> Optional[Cell]:
     """Rule 7: the cell of *support*'s freshest call-out from a teammate still at 1
     to ``CALLOUT_LIVES`` lives, made at most ``CALLOUT_TICKS`` ago; stale ones are
     dropped. None when there is none."""
     if not support.support_callouts:
         return None
-    lives = {
-        p.tag_id_key: p.final_lives
-        for p in all_alive
-        if p.team_color == support.team_color
+    mates = [p for p in all_alive if p.team_color == support.team_color]
+    lives = {p.tag_id_key: p.final_lives for p in mates}
+    # MECH-13: the support learns that the caller is better only when it sees them.
+    limits = {
+        p.tag_id_key: (
+            support_survival.CALLOUT_LIVES
+            if knowledge.sees(support, p, movement_ctx)
+            else p.max_lives
+        )
+        for p in mates
     }
     live = [
         c
         for c in support.support_callouts
-        if 0 < lives.get(c.caller, 0) <= support_survival.CALLOUT_LIVES
+        if 0 < lives.get(c.caller, 0) <= limits[c.caller]
         and tick - c.tick <= support_survival.CALLOUT_TICKS
     ]
     support.support_callouts = live
