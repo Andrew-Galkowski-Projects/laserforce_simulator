@@ -517,6 +517,11 @@ export interface RoundImportResult {
   playback_url: string;
 }
 
+/** `POST /api/match-files/`: every Round of an uploaded match file, in play order. */
+export interface MatchFileImportResult {
+  rounds: RoundImportResult[];
+}
+
 /** `GameRoundFilterSet` plus `ordering` (`date_played`, `round_number`, `id`; `-` descends). */
 export interface RoundListParams extends ListParams {
   match?: number;

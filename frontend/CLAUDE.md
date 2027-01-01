@@ -259,7 +259,8 @@ src/
                           HX-05, opened from a Round scoreboard row: breakdowns/ (the MVP and
                           Hit dialogs; hit-breakdown.ts, pure) and player-track/
                           (app-player-track, one stacked chart; track-data.ts, pure),
-                          /rounds/import (round-import/: IMPORT-04, upload a .tdf, then its
+                          /rounds/import (round-import/: IMPORT-04, upload a .tdf
+                          or, IMPORT-13, an fps_sm5 match file, then its
                           Playback), /rounds/compare
                           (compare-rounds/: ANG-06-9, the stat-delta table + points chart);
                           shared/: round-end.ts (endedPlayback: a Round ends at a team

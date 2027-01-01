@@ -177,9 +177,9 @@ export const GUIDES: readonly Guide[] = [
   {
     title: 'Import a real game',
     steps: [
-      'Get the .tdf log of a Space Marines 5 game, from an arena or from fps_sm5.',
+      'Get the .tdf log of a Space Marines 5 game, or a match file (.json.gz) from fps_sm5.',
       'Open Matches and choose Import Game Log.',
-      'Pick the file, one game at a time, and choose Import. It opens in Playback.',
+      'Pick the file, one at a time, and choose Import. It opens in Playback. A match file brings in every round of the match.',
     ],
     notes: [
       'Imported games are listed under Imported Games in Match History. They are recordings, so they are never simulated again.',

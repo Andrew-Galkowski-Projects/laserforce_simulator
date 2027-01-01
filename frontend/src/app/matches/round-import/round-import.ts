@@ -3,16 +3,20 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatAnchor, MatButton } from '@angular/material/button';
 import { MatError } from '@angular/material/form-field';
 import { Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { ApiError } from '../../api/api-client';
 import { RoundsService } from '../../api/rounds.service';
 import { GENERIC_ERROR_MESSAGE } from '../../shared/form-errors';
 
-/** The upload form's one control; an error item with this `field` belongs to it. */
-const FILE_FIELD = 'tdf_file';
+/** What the two endpoints call the uploaded file; an error item with this `field` belongs to it. */
+const FILE_FIELDS: readonly (string | null)[] = ['tdf_file', 'match_file'];
+
+/** An `fps_sm5` match file by its name; anything else is sent as a `.tdf` log. */
+const MATCH_FILE_NAME = /\.(json|gz)$/i;
 
 /**
- * `/rounds/import`: uploads one `.tdf` game log and opens the Playback of the Round it is, new or
- * already imported (IMPORT-04).
+ * `/rounds/import`: uploads one `.tdf` game log (IMPORT-04) or `fps_sm5` match file (IMPORT-13) and
+ * opens the Playback of its Round, a match's first one, new or already imported.
  */
 @Component({
   selector: 'app-round-import',
@@ -46,12 +50,14 @@ export class RoundImport {
     if (!file || this.busy()) return;
     this.clearErrors();
     this.busy.set(true);
-    this.rounds
-      .importLog(file)
+    const roundId = MATCH_FILE_NAME.test(file.name)
+      ? this.rounds.importMatchFile(file).pipe(map(({ rounds }) => rounds[0].round_id))
+      : this.rounds.importLog(file).pipe(map(({ round_id }) => round_id));
+    roundId
       // Cancel leaves the page; a late answer must not pull the person to Playback.
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ({ round_id }) => void this.router.navigate(['/rounds', round_id, 'playback']),
+        next: (id) => void this.router.navigate(['/rounds', id, 'playback']),
         error: (error: unknown) => {
           this.busy.set(false);
           this.showError(error);
@@ -65,7 +71,7 @@ export class RoundImport {
       return;
     }
     const messages = (ofFile: boolean): string[] =>
-      error.errors.filter((e) => (e.field === FILE_FIELD) === ofFile).map((e) => e.message);
+      error.errors.filter((e) => FILE_FIELDS.includes(e.field) === ofFile).map((e) => e.message);
     this.fileErrors.set(messages(true));
     this.alertErrors.set(messages(false));
   }
