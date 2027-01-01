@@ -532,7 +532,7 @@ Cell-aware movement helpers used by `BatchSimulator` (the sole simulator post-SI
 
 **`choose_goal_cell(player, all_alive, spawn_cells, movement_ctx=None, intended_action="")`** — duck-typed goal selector consumed by `BatchSimulator` (MAP-05). **MOVE-01: now consulted every tick** a player is not **Stationary** (was only reached from the old `change_zone` branch), so the nuke / Resupply visit / score-broadcast overrides below are live for all roles every tick. Priority order, first match wins (the code's `# ──` step comments carry the same order; a spec for a new goal names each rule here it must beat or yield to, MECH-26 retro):
 0. **CAL-04c (#601) Ammo leash** (first on a map round, with a player cell): when `_leash_goal(player, all_alive, movement_ctx, second)` returns a cell, a live Downed option's goal (`downed_goal`) wins, else the leash cell; either way `_committed_goal` is cleared, ahead of the nuke reaction. A Base runner skips it (MECH-26). `_leash_goal` is the Ammo only, strictly more than `LEASH_TICKS` (10) after its `leash_far_since` stamp (`combat._support_link`), with a cell, a living Medic and a memory of it with a cell no older than `LINK_STALE_TICKS`: the nearest cell (Manhattan, ties on the cell) of `cells_visible_from` the remembered cell that lies within `LEASH_SQUARES` (10, Chebyshev) of it, else that cell. It sets only the goal (decision 27): an Ammo that rolled a hold or a hide stays still (`BatchSimulator._advance_player`'s Stationary rule is unchanged). No RNG.
-1. **MECH-04 nuke-reaction override** (highest priority after the leash): when `player.reacting_to_nuke` is `True`, Medic/Ammo rush toward the neediest ally they see or heard from (`teammates.needs`), if any. Non-support players with lives ≤ 30% of max → where they think the allied Medic is (`_own_medic_cell`, MECH-13; survival mode); lives > 30% → seeks enemy Commander's last-known cell from `player_memory` (MECH-06 fills the former TODO hook) to attempt a tag-cancel; falls through to step 2 if memory is absent/stale.
+1. **MECH-04 nuke-reaction override** (highest priority after the leash), when `player.reacting_to_nuke`. Only a Downed player runs (MECH-29, the owner's rule of 2026-11-13): a Medic or Ammo toward the neediest ally it sees or heard from (`teammates.needs`), another player with lives ≤ 30% of max to where it thinks the allied Medic is (`_own_medic_cell`, MECH-13). Everyone else but the supports goes for the enemy Commander's last-known cell in `player_memory`, if fresh, to attempt a tag-cancel. An Active player fights on, whatever its lives: no Action weight changes for a Nuke (the MECH-04 shift from Tag to Resupply is gone). Falls through to step 2 otherwise.
 2. **Resupply visit goal** (non-support, CAL-03 rule 6): a Commander, Heavy or Scout on a visit walks to `player.visit.goal` (`resupply_visit.visit_step` sets it each plan). It replaced the critical-resource walk to a support's true cell at 30% lives or shots (decision 51): a visit starts there instead, even inside the visit cooldown. **CAL-03 (#588) rule 3:** an Ammo at `AMMO_SEEK_MEDIC_LIVES` (6) lives or fewer, not on a Base run, walks to where it thinks its Medic is (`_own_medic_cell`, MECH-13). Map-less rounds stop here and take the enemy base.
 3. **The Downed option** (MOVE-08, `downed_goal`): a Downed or reset **Base runner** (MECH-26, `_base_run_goal`) walks its route first; otherwise a live Downed option's goal.
 4. **CAL-04c (#601) Join** (`_join_goal(player, all_alive, movement_ctx, second)`): an Active Medic or Ammo with a cell, whose living partner support (`support_survival.own_teammate` of `partner_role`) has a cell, takes as its goal the nearest cell (Manhattan, ties on the cell) of `cells_visible_from` the nearest teammate on a visit (living, with a cell, Manhattan then `tag_id`) that the partner sees (`can_see(visitor, partner)`, true LOS; MECH-13: the partner has to be within comms range to say so) and it does not (the visitor's cell when none is visible); it clears `_committed_goal`, draws no RNG, and a Downed support (not Active) never joins.
@@ -725,6 +725,20 @@ value = min(CONTROL_VALUE_CAP (1.0),
 **Tests:** `matches/tests/test_resupply_visit.py` (each start condition, the Critical visit's cooldown (`TestTheCriticalCooldown`), `is_critical` (`TestIsCritical`), the cell distances (`TestCellDistances`), each Satisfied condition (`TestSatisfied`), the doubles count (`TestDoubleCounting`), each exit with its one cooldown, each end reason passed to `end_visit` and `_over`'s order (`TestVisitEndReasons`), the phases, the goal and its fallbacks, unstick, the `plan_action` choice and the request weight, the step-1 walk gone, partner follows, the backline, the call-out and its walk, a seeded round ending with no visit open); `visit_share` in `test_support_survival.py::TestVisitShare`.
 
 ---
+
+## nuke_calls.py
+
+**Who knows a Nuke is coming (SM5-07).** `spread(pending_nukes, all_alive, tick, movement_ctx)` runs
+once a tick just before `round_loop._apply_nuke_reaction_flags`, which gives no reaction roll to a
+player in `nuke.unaware`.
+
+- At the first tick after the activation every enemy draws how long it takes to notice:
+  `DELAY_TICKS` (2 to 6) from the activation, kept in `PendingNuke.noticed_at` by `tag_id_key`.
+- An enemy with the Commander in sight (`enemies_in_sight`) notices at once, and rolls
+  `support_survival.callout_chance` each tick to make a **Call-out**: teammates within
+  `comms_reach` notice at once too. No roll when everyone knows, nor for a person's slot.
+- It carries only the news. Where the Commander is goes by `player_memory` as before.
+- `last_enemy_nuke` (SM5-03) and `nuke_detonates_at` are set for everyone as before.
 
 ## nuke_arming.py
 

@@ -202,14 +202,7 @@ MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-com
 
 MECH-28 (The locker Locks like a real player) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-29 · Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
-
-Owner (2026-11-13): fleeing an incoming nuke should happen only while a player is deactivated; an
-Active one fights on. Today `round_loop.py` sets `reacting_to_nuke` on every target-team player who
-passes the awareness roll, Active or not, and the Medic and Ammo weight functions then move all
-their Tag weight into Resupply (`weights.py`, the MECH-04 nuke blocks). **Open for the grill:**
-whether the flag (or only its weight shift) needs not Active; what the goal override
-(`choose_goal_cell`'s nuke reaction) does for an Active player; the real figures to check against.
+MECH-29 (Only a Downed player flees a nuke) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-06 (Support base captures toward the real rate) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -266,14 +259,7 @@ SM5-05 (Losing-state modifier) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-06 (Control-zone positioning) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-07 · Nuke call-outs and reaction delay (communication)
-
-Today every enemy learns the Commander's cell the tick a nuke starts (`round_loop.py`), whatever
-anyone's communication, and the reaction roll `(ga + pa) / 200` has no delay. In the talk an
-announced nuke removes teammates' 1-3 s reaction delay. Unseen nukes start with a reaction
-delay of 2-6 ticks; a teammate who sees the Commander and passes the communication roll makes a
-**Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
-cancel is possible.
+SM5-07 (Nuke call-outs and reaction delay) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-08 (Sprint vs jog) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -341,7 +327,7 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
+SM5-09          SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map

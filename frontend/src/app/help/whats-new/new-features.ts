@@ -16,6 +16,14 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2027-01-01',
+    title: 'Nukes are noticed, called out and fought',
+    text:
+      'Simulated players who see the enemy Commander start a nuke react at once and call it out to ' +
+      'their team. The others take one to three seconds to notice. Only players who are down run ' +
+      'for cover or help; everyone else fights on and tries to stop it.',
+  },
+  {
+    date: '2027-01-01',
     title: 'A fuller result after you play a Round',
     text:
       'When you drop in to a saved Round, the result now shows your MVP score and compares your ' +

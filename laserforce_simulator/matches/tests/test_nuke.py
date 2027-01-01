@@ -7,11 +7,14 @@ import random
 import unittest
 from unittest.mock import patch
 
+import pytest
+
 from matches.sim_helpers.player_state import PlayerState
 from matches.sim_helpers.pending_events import PendingNuke
 from matches.sim_helpers.pathfinding import choose_goal_cell
 from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.support_survival import Visit
+from matches.sim_helpers.teammates import StatusCall
 from matches.sim_helpers.role_constants import SPECIAL_COST
 from matches.sim_helpers.weights import (
     _commander_nuke_gate,
@@ -174,6 +177,7 @@ class TestMech04GoalOverride(unittest.TestCase):
             "red",
             lives=9,  # 9/30 = 30% — exactly at ≤ threshold
             reacting_to_nuke=True,
+            last_downed_time=0,  # MECH-29: only a Downed player runs
             cell_row=0,
             cell_col=0,
         )
@@ -196,6 +200,7 @@ class TestMech04GoalOverride(unittest.TestCase):
             "red",
             lives=5,  # 5/20 = 25% < 30%
             reacting_to_nuke=True,
+            last_downed_time=0,  # MECH-29: only a Downed player runs
             cell_row=0,
             cell_col=0,
         )
@@ -225,6 +230,7 @@ class TestMech04GoalOverride(unittest.TestCase):
             "red",
             lives=25,  # 83% — not critical
             reacting_to_nuke=True,
+            last_downed_time=0,  # MECH-29: only a Downed player runs
             cell_row=0,
             cell_col=0,
         )
@@ -1382,3 +1388,58 @@ class TestLivesLostToNukes(unittest.TestCase):
 
         self.assertEqual(last_two.counters.lives_lost_to_nukes, 2)
         self.assertEqual(out.counters.lives_lost_to_nukes, 0)
+
+
+# --- MECH-29: only a Downed player runs from a nuke ---
+
+
+def _mech29_goal(
+    player: PlayerState, everyone: list, tick: int
+) -> tuple[int, int] | None:
+    spawn = {"red": (0, 0), "blue": (9, 9)}
+    ctx = MapContext.from_dict({"adj": {}, "spawn_cells": spawn, "sight_data": {}})
+    player.reacting_to_nuke = True
+    return choose_goal_cell(
+        player, everyone, spawn, ctx, second=tick, time_domain="ticks"
+    )
+
+
+@pytest.mark.parametrize("down", [True, False])
+def test_only_a_downed_support_rushes_to_an_ally(down: bool) -> None:
+    ammo = _ps(
+        "ammo", "blue", cell_row=0, cell_col=0, last_downed_time=399 if down else None
+    )
+    heavy = _ps("heavy", "blue", cell_row=5, cell_col=5, shots=1)
+    ammo.status_calls[heavy.tag_id_key] = StatusCall(1.0, 0.05, (5, 5), False, 400)
+    assert (_mech29_goal(ammo, [ammo, heavy], 400) == (5, 5)) is down
+
+
+@pytest.mark.parametrize("down", [True, False])
+def test_only_a_downed_player_low_on_lives_runs_to_the_medic(down: bool) -> None:
+    scout = _ps(
+        "scout",
+        "blue",
+        cell_row=0,
+        cell_col=0,
+        lives=2,
+        last_downed_time=399 if down else None,
+    )
+    medic = _ps("medic", "blue", cell_row=5, cell_col=5)
+    scout.player_memory[medic.tag_id_key] = {
+        "cell": (5, 5),
+        "timestamp": 400,
+        "role": "medic",
+        "zone": None,
+    }
+    assert (_mech29_goal(scout, [scout, medic], 400) == (5, 5)) is down
+
+
+def test_an_active_player_low_on_lives_still_goes_for_the_commander() -> None:
+    scout = _ps("scout", "blue", cell_row=0, cell_col=0, lives=2)
+    scout.player_memory["red_commander"] = {
+        "cell": (7, 2),
+        "timestamp": 400,
+        "role": "commander",
+        "zone": None,
+    }
+    assert _mech29_goal(scout, [scout], 400) == (7, 2)

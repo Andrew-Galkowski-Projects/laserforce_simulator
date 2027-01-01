@@ -1158,6 +1158,7 @@ class TestLeashGoal:
         scout = _player("scout", cell_row=3, cell_col=3)
         scout.final_shots = 1
         ammo.reacting_to_nuke = True
+        ammo.last_downed_time = _LEASH_TICK - 1  # MECH-29: only a Downed one runs
         everyone = [ammo, medic, scout]
         say_status(scout, ammo)
         # Without the leash the Ammo rushes to the Scout, the neediest by Shots.

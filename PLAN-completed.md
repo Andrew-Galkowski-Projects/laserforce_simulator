@@ -10398,6 +10398,20 @@ to match (Locks per game, target state, conversion by state); the Heavy's missil
 MECH-24's `round_probe` Lock block (seeds 1-2, before MECH-24b) read 82.5 Locks a round, 9%
 conversion and 52% of Locks ended by the locker's own Shot: start this grill from its acceptance run.
 
+### MECH-29 · [DONE] Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
+
+**[DONE] Shipped (2027-01-01).** Shipped: only a Downed player runs (a support to the neediest ally,
+a player low on lives to its Medic). An Active one goes for a Commander it knows of, whatever its
+lives, or carries on. The Tag to Resupply weight shift for Medic and Ammo is gone: an Active support
+keeps its weights, a Downed one can do neither.
+
+Owner (2026-11-13): fleeing an incoming nuke should happen only while a player is deactivated; an
+Active one fights on. Today `round_loop.py` sets `reacting_to_nuke` on every target-team player who
+passes the awareness roll, Active or not, and the Medic and Ammo weight functions then move all
+their Tag weight into Resupply (`weights.py`, the MECH-04 nuke blocks). **Open for the grill:**
+whether the flag (or only its weight shift) needs not Active; what the goal override
+(`choose_goal_cell`'s nuke reaction) does for an Active player; the real figures to check against.
+
 ---
 
 ---
@@ -10570,6 +10584,24 @@ adaptability is never read. While the score broadcast says a player's team is be
 adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
 the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
 whether the deficit's size scales it.
+
+### SM5-07 · [DONE] Nuke call-outs and reaction delay (communication)
+
+**[DONE] Shipped (2027-01-01).** Shipped: nuke_calls.py. An enemy notices a Nuke 2 to 6 ticks after
+the activation, at once when it sees the Commander or hears a teammate's Call-out (callout_chance
+each tick, within comms range). The task's premise was out of date: since CAL #558 an activation no
+longer tells anyone where the Commander is, and a Call-out does not either.
+
+Measured with MECH-29 on 256 Internationals games on Syracuse, same lineups and seeds, before / after
+(real): average win 8,008 / 7,793 (7,902), team wipes 65 / 67% (67%), nukes cancelled a game 1.19 / 1.14.
+No role's elimination rate moved by more than luck.
+
+Today every enemy learns the Commander's cell the tick a nuke starts (`round_loop.py`), whatever
+anyone's communication, and the reaction roll `(ga + pa) / 200` has no delay. In the talk an
+announced nuke removes teammates' 1-3 s reaction delay. Unseen nukes start with a reaction
+delay of 2-6 ticks; a teammate who sees the Commander and passes the communication roll makes a
+**Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
+cancel is possible.
 
 ---
 

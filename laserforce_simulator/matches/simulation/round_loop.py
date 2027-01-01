@@ -273,6 +273,7 @@ def _apply_nuke_reaction_flags(all_alive: list, pending_nukes: list) -> None:
     says nothing about where the Commander is (CAL #558, 2026-11-07: the old
     activation broadcast wrote the Commander's cell into every enemy's memory and
     fed every tag cancel; the real activation is only a sound).
+    A player who has not noticed the nuke yet (``nuke_calls``) gets no roll for it.
 
     Caches game_awareness and player_awareness once per player so repeated
     @property calls (which hit stat_for_simulation) don't multiply with the
@@ -295,6 +296,8 @@ def _apply_nuke_reaction_flags(all_alive: list, pending_nukes: list) -> None:
             if soonest is None or pending_nuke.complete_time < soonest:
                 setattr(p, "nuke_detonates_at", pending_nuke.complete_time)
             p.last_enemy_nuke = pending_nuke.complete_time  # SM5-03
+            if p.tag_id_key in pending_nuke.unaware:
+                continue  # SM5-07: it has not noticed this one yet
             ga, pa = awareness[id(p)]
             if random.random() < (ga + pa) / 200.0:
                 setattr(p, "reacting_to_nuke", True)

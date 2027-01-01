@@ -564,8 +564,8 @@ def _get_medic_weights(
     (stop tagging, dump tag weight into resupply) -> support special -> not-active
     (downed; drains ``tag_player`` + ``resupply_ally``, watches for an allied heavy) -> endgame
     rush -> ``resupply_synergy`` stat scaling on ``resupply_ally`` -> request
-    resupply (shots only) -> MECH-04 nuke reaction (tag weight -> resupply) ->
-    MECH-06 score broadcast.
+    resupply (shots only) -> MECH-06 score broadcast. An incoming nuke changes no
+    weight (MECH-29): an Active Medic fights on, a Downed one can do neither.
 
     Invariant (production): every slot ``random.choices`` sees is >= 0. Most
     slots stay >= 0 here; a few branches deliberately drive one slot negative
@@ -608,11 +608,6 @@ def _get_medic_weights(
 
     _apply_request_resupply_weight(w, i, player, shots_only=True)
 
-    # MECH-04: nuke incoming — transfer tag weight into resupply to maximise output
-    if getattr(player, "reacting_to_nuke", False):
-        w[i["resupply_ally"]] += w[i["tag_player"]] + 20
-        w[i["tag_player"]] = 0
-
     # MECH-06: score broadcast behavioral bias
     _apply_score_broadcast_weights(w, i, player, all_alive, second)
 
@@ -639,8 +634,8 @@ def _get_ammo_weights(
     (seek the medic, else a heavy; cut tag, boost resupply) -> support special
     -> not-active (downed; pools and zeroes ``tag_player`` + ``resupply_ally``,
     watches for an allied heavy) -> endgame rush -> ``resupply_synergy`` stat
-    scaling on ``resupply_ally`` -> request resupply (lives only) -> MECH-04
-    nuke reaction (tag weight -> resupply) -> MECH-06 score broadcast.
+    scaling on ``resupply_ally`` -> request resupply (lives only) -> MECH-06
+    score broadcast. An incoming nuke changes no weight (MECH-29).
 
     Invariant (production): every slot ``random.choices`` sees is >= 0. Most
     slots stay >= 0 here; a few branches deliberately drive one slot negative
@@ -699,11 +694,6 @@ def _get_ammo_weights(
     w[i["resupply_ally"]] = max(0, int(w[i["resupply_ally"]] * (resupply_synergy / 50)))
 
     _apply_request_resupply_weight(w, i, player, lives_only=True)
-
-    # MECH-04: nuke incoming — transfer tag weight into resupply to maximise output
-    if getattr(player, "reacting_to_nuke", False):
-        w[i["resupply_ally"]] += w[i["tag_player"]] + 20
-        w[i["tag_player"]] = 0
 
     # MECH-06: score broadcast behavioral bias
     _apply_score_broadcast_weights(w, i, player, all_alive, second)
