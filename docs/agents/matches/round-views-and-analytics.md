@@ -419,7 +419,7 @@ score, shots, lives and SP for one player. What is left of ANG-06g draws the pla
 [ADR-0045](../../adr/0045-chart-js-for-angular-event-charts.md) records the library choice.
 
 - **`round-player/event-charts.ts`** is pure (no Angular, no Chart.js):
-  - `buildEventCharts(timeline, playback) -> EventCharts {keys, series, overlays}`. Series are
+  - `buildEventCharts(timeline, playback, medicHits = []) -> EventCharts {keys, series, overlays}`. Series are
     keyed by `ChartKey` (`shots`, `lives`, `points` from the snapshot's `score`, `sp`); a point is
     `{sec, value}` with `sec = tick / TICKS_PER_SECOND`, and an unchanged value adds no point. A
     timeline player missing from Playback gets an empty series. `keys` leaves out Shots or Lives
@@ -427,7 +427,9 @@ score, shots, lives and SP for one player. What is left of ANG-06g draws the pla
   - `OVERLAY_KINDS` is the Chart overlay registry: `elimination` (labelled with the eliminated
     player), `special` (the actor) and `nuke` (from each `nuke_detonation` Highlight, labelled with
     the Commander). A `special` at the same tick and actor as a detonation is not also a Special.
-    **RES-05 adds one entry here**, plus the events it marks.
+    RES-05 added `medicHit`: the player's own **Medic hits**, unlabelled, from
+    `player-timeline.ts` `medicHitsBy(timeline, playerId)`, which needs the Round's whole timeline
+    to know who is a Medic. The Player track marks the same ones.
 - **`line-chart.ts`** (`app-line-chart`) wraps one Chart.js line chart. It registers only what a
   line chart draws; its own plugins (`lfOverlays`, and `lfCapLine` when `yMax` is set) go inline
   in each chart's `plugins:` array, never globally. Lines are `stepped: 'before'` and hold their

@@ -45,11 +45,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         text: 'A coloured dot on every player shows what they are trying to do.',
       },
       {
-        plan: 'RES-05',
-        title: 'Medic hits on the charts',
-        text: "Mark each hit on a Medic on a player's charts for a Round.",
-      },
-      {
         plan: 'PR-01, PR-02, PR-03',
         title: 'Forecasts and what-ifs',
         text: 'See win chances before a Match, compare two rosters, or change one thing about a Round and play it again.',

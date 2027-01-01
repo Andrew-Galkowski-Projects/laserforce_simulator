@@ -32,6 +32,19 @@ export function playerTimeline(timeline: RoundTimeline, playerId: number): Round
   };
 }
 
+/** The hits the player landed on an enemy **Medic**: the Tags their "Medic hits" stat counts. */
+export function medicHitsBy(timeline: RoundTimeline, playerId: number): TimelineEvent[] {
+  const medics = new Set(timeline.players.filter((p) => p.role === 'medic').map((p) => p.id));
+  return timeline.events.filter(
+    (e) =>
+      e.event_type === 'tag' &&
+      e.actor_id === playerId &&
+      e.target_id !== null &&
+      e.target_side !== e.actor_side &&
+      medics.has(e.target_id),
+  );
+}
+
 /** The other player in an event, from `playerId`'s point of view. */
 export interface OtherPlayer {
   id: number;

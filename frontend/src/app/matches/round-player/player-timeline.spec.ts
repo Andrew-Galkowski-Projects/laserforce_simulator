@@ -1,5 +1,5 @@
-import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
-import { otherPlayer, playerTimeline } from './player-timeline';
+import { highlight, timeline, timelineEvent, timelinePlayer } from '../testing/timeline-fixtures';
+import { medicHitsBy, otherPlayer, playerTimeline } from './player-timeline';
 
 const ACE = 101;
 const BOLT = 201;
@@ -41,6 +41,28 @@ describe('playerTimeline', () => {
     expect(playerTimeline(t, BOLT).highlights).toEqual([detonation]);
     expect(playerTimeline(t, BOLT).players.map((p) => p.name)).toEqual(['Bolt']);
     expect(playerTimeline(t, DAX).highlights).toEqual([]);
+  });
+});
+
+describe('medicHitsBy', () => {
+  it("is the player's Tags on an enemy Medic, and nothing else", () => {
+    const hit = timelineEvent({ tick: 10 });
+    const t = timeline({
+      players: [
+        timelinePlayer(),
+        timelinePlayer({ id: CLEO, name: 'Cleo', role: 'medic' }),
+        timelinePlayer({ id: BOLT, name: 'Bolt', side: 'blue', role: 'medic' }),
+        timelinePlayer({ id: DAX, name: 'Dax', side: 'blue', role: 'heavy' }),
+      ],
+      events: [
+        hit,
+        timelineEvent({ tick: 20, target_id: DAX }),
+        timelineEvent({ tick: 30, actor_id: CLEO }),
+        timelineEvent({ tick: 40, target_id: CLEO, target_side: 'red' }),
+        timelineEvent({ tick: 50, event_type: 'miss' }),
+      ],
+    });
+    expect(medicHitsBy(t, ACE)).toEqual([hit]);
   });
 });
 

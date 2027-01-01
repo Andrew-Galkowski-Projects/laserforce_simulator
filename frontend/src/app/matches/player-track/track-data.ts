@@ -5,7 +5,7 @@ import {
   RoundTimeline,
   TimelineEvent,
 } from '../../api/rounds.models';
-import { isAffected } from '../round-player/player-timeline';
+import { isAffected, medicHitsBy } from '../round-player/player-timeline';
 import { TICKS_PER_SECOND } from '../shared/clock';
 
 /** The Activity band's step: shots fired in each 10 seconds. */
@@ -32,7 +32,8 @@ export interface Downtime {
 }
 
 /** What a mark in the Events band stands for. */
-export type MarkKind = 'missileGiven' | 'missiled' | 'ownNuke' | 'nuked' | 'base' | 'out';
+export type MarkKind =
+  'missileGiven' | 'missiled' | 'ownNuke' | 'nuked' | 'base' | 'medicHit' | 'out';
 
 export interface TrackMark {
   sec: number;
@@ -124,14 +125,16 @@ function downtimesOf(
     .filter((d) => d.end > d.start);
 }
 
-/** The player's missiles, Nukes, Bases and Elimination. */
+/** The player's missiles, Nukes, Bases, hits on a Medic and Elimination. */
 function marksOf(timeline: RoundTimeline, playerId: number): TrackMark[] {
   const detonations = new Set(
     timeline.highlights
       .filter((h) => h.kind === 'nuke_detonation')
       .map((h) => `${h.tick}|${h.actor}`),
   );
+  const medicHits = new Set(medicHitsBy(timeline, playerId));
   const kindOf = (e: TimelineEvent): MarkKind | null => {
+    if (medicHits.has(e)) return 'medicHit';
     const acted = e.actor_id === playerId;
     const targeted = e.target_id === playerId;
     if (e.event_type === 'missiled') return acted ? 'missileGiven' : targeted ? 'missiled' : null;

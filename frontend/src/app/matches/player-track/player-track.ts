@@ -55,6 +55,7 @@ const MARKS: readonly { kind: MarkKind; glyph: string; label: string; token: str
   { kind: 'ownNuke', glyph: '☢', label: 'Own nuke', token: '--lf-ev-nuke' },
   { kind: 'nuked', glyph: '✹', label: 'Nuked', token: '--lf-ev-locking' },
   { kind: 'base', glyph: '◆', label: 'Base', token: '--lf-ev-special' },
+  { kind: 'medicHit', glyph: '✚', label: 'Hit on a Medic', token: '--lf-ev-tag' },
   { kind: 'out', glyph: '✕', label: 'Out', token: '--lf-ev-elimination' },
 ];
 

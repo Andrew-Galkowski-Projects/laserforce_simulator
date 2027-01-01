@@ -627,8 +627,12 @@ One of the nine named sets of event types that the **Event log** filters and col
 _Avoid_: reading a group name as a single event type (Resupply is four types).
 
 **Chart overlay**:
-A vertical marker on the over-time charts of one player's page for a **Round** (shots, lives, points and **SP**), drawn at the **Tick** of one notable event. Three kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation and a **Nuke** detonation (both labelled with the acting player). A detonation is shown as a Nuke, never also as a Special.
+A vertical marker on the over-time charts of one player's page for a **Round** (shots, lives, points and **SP**), drawn at the **Tick** of one notable event. Four kinds: an **Elimination** (labelled with the eliminated player), a **Special** activation, a **Nuke** detonation (both labelled with the acting player) and a **Medic hit** the player landed (unlabelled). A detonation is shown as a Nuke, never also as a Special.
 _Avoid_: reading a chart overlay as a **Highlight** (Highlights are a separate, stored list); "Specials" overlay meaning **SP** (it marks Special activations, not the charge resource).
+
+**Medic hit**:
+A **Tag** a player lands on an enemy **Medic**. A missile is not one.
+_Avoid_: reading it as a hit the Medic lands.
 
 **Player track**:
 One player's **Round** as a single stacked chart: events, score, **Shots**, **Lives**, **SP** and activity on one shared clock, with the time they were **Down** shaded. Opened from their **Round scoreboard** row.
