@@ -18,6 +18,7 @@ import {
   playbackSnapshot,
   roundPlayback,
 } from '../testing/playback-fixtures';
+import { scoreboardRow, scoreboardSide } from '../testing/scoreboard-fixtures';
 import { DropInStage } from './drop-in-stage';
 import { LiveFrame } from './live-protocol';
 import { LIVE_WORKER } from './live-simulator';
@@ -88,9 +89,23 @@ describe('Drop in (/rounds/:id/play)', () => {
   /** Opens the page; `players` are the Playback's, and `failure` the reason `live/` refuses. */
   async function open(query = '?t=60', players = PLAYBACK_PLAYERS, failure = ''): Promise<void> {
     await visit(`/rounds/9/play${query}`);
-    http
-      .expectOne(`${BASE}/rounds/9/`)
-      .flush({ data: roundDetail({ id: 9, team_red_name: 'Comets', team_blue_name: 'Vipers' }) });
+    http.expectOne(`${BASE}/rounds/9/`).flush({
+      data: roundDetail({
+        id: 9,
+        team_red_name: 'Comets',
+        team_blue_name: 'Vipers',
+        winner_name: 'Vipers',
+        scoreboard: {
+          red: scoreboardSide([
+            scoreboardRow({ points_scored: 4100, mvp: 9.5, tags_made: 30 }),
+            scoreboardRow({ player_id: 102, points_scored: 900 }),
+          ]),
+          blue: scoreboardSide([
+            scoreboardRow({ player_id: 201, team_color: 'blue', points_scored: 6000 }),
+          ]),
+        },
+      }),
+    });
     const map = playbackMap({ players: LIVE_MAP_PLAYERS });
     http
       .expectOne(`${BASE}/rounds/9/playback/`)
@@ -167,13 +182,31 @@ describe('Drop in (/rounds/:id/play)', () => {
     const stage = harness.routeDebugElement!.query(By.directive(DropInStage));
     const game = (stage.componentInstance as DropInStage).game();
     game.receive(
-      liveFrame({ tick: 121, players: [liveRow(101, { lives: 0, score: 300, tags: 3 })] }),
+      liveFrame({
+        tick: 121,
+        players: [liveRow(101, { lives: 0, score: 300, tags: 3 })],
+        mvp: 2.5,
+      }),
     );
     (stage.componentInstance as DropInStage).finished.emit();
     await harness.fixture.whenStable();
     const card = text(page().querySelector('.dr-card'));
     expect(card).toContain('You are out');
     expect(card).toContain('Your score300');
+    expect(text(page().querySelector('.dr-card dl'))).not.toContain('MVP');
+    const rows = [...page().querySelectorAll('.dr-card tr')].map((tr) =>
+      [...tr.children].map((cell) => text(cell)),
+    );
+    expect(rows).toEqual([
+      ['', 'Yours, at 1:00', 'Saved'],
+      ['Score', '300', '4,100'],
+      ['MVP', '2.50', '9.50'],
+      ['Tags', '3', '30'],
+      ['Out at', '1:00', 'Survived'],
+      ['Comets', '300', '5,000'],
+      ['Vipers', '0', '6,000'],
+    ]);
+    expect(card).toContain('Vipers won the saved Round.');
     await click('Play again');
     expect(worker.sent.at(-1)).toMatchObject({ type: 'join', playerId: 101 });
   });
@@ -232,14 +265,21 @@ describe('Drop in (/rounds/:id/play)', () => {
     const stage = harness.routeDebugElement!.query(By.directive(DropInStage));
     const game = (stage.componentInstance as DropInStage).game();
     game.receive(
-      liveFrame({ tick: 1, players: [liveRow(101, { score: 300 }), ...SAME.slice(1)], over: true }),
+      liveFrame({
+        tick: 1,
+        players: [liveRow(101, { score: 300 }), ...SAME.slice(1)],
+        over: true,
+        mvp: 3,
+      }),
     );
     (stage.componentInstance as DropInStage).finished.emit();
     await harness.fixture.whenStable();
     const card = text(page().querySelector('.dr-card'));
+    expect(card).toContain('MVP3.00');
     expect(card).toContain('Comets (red)300');
     expect(card).toContain('Vipers (blue)0');
     expect(card).not.toContain('dropped in');
+    expect(card).not.toContain('Saved');
     await click('Play again');
     expect(worker.sent.at(-1)).toMatchObject({ type: 'join', playerId: 101 });
   });

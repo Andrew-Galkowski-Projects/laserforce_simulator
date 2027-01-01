@@ -8,7 +8,7 @@ the same attributes) and returns the SM5 MVP float score.
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from matches.sim_helpers.time_constants import TICK_SECONDS, TICKS_PER_ROUND
 
@@ -112,6 +112,10 @@ def _role_components(player_state: "PlayerRoundState") -> dict[str, float]:
 
 def _three_hit_tags(player_state: "PlayerRoundState") -> int:
     """A Scout's Tags on the opposing Commander and Heavy."""
+    by_target = getattr(player_state, "tags_by_target", None)
+    if by_target is not None:  # LIVE-05: still in play, where there is no ORM
+        enemy = "blue" if player_state.team_color == "red" else "red"
+        return sum(by_target.get(f"{enemy}_{r}", 0) for r in ("commander", "heavy"))
     from matches.models import PlayerRoundState as PRS
 
     if player_state.team_color == "red":
@@ -146,3 +150,41 @@ def calculate_mvp(player_state: "PlayerRoundState") -> float:
     for points in mvp_components(player_state).values():
         score += points
     return round(score, 2)
+
+
+class _RoundView:
+    """The three ``GameRound`` fields ``calculate_mvp`` reads, from a round result."""
+
+    def __init__(self, result: dict[str, Any]) -> None:
+        self.red_team_eliminated = result["red_eliminated"]
+        self.blue_team_eliminated = result["blue_eliminated"]
+        self.eliminated_at = result["eliminated_at"]
+
+
+class _MvpView:
+    """A ``PlayerState`` seen through the ``PlayerRoundState`` names ``calculate_mvp`` reads."""
+
+    def __init__(self, player_state: Any, result: dict[str, Any]) -> None:
+        counters = player_state.counters
+        self.role = player_state.role
+        self.team_color = player_state.team_color
+        self.final_lives = player_state.final_lives
+        self.final_medic_hits = player_state.medic_hits
+        self.tags_made = counters.tags_made
+        self.shots_missed = counters.shots_missed
+        self.resupplies_given = counters.resupplies_given
+        self.enemy_nuke_cancels = counters.enemy_nuke_cancels
+        self.ally_nuke_cancels = counters.ally_nuke_cancels
+        self.times_missiled = counters.times_missiled
+        self.missiles_landed = counters.missiles_landed
+        self.specials_used = counters.specials_used
+        self.own_specials_cancelled = counters.own_specials_cancelled
+        self.points_scored = counters.points_scored
+        self.tags_by_target = player_state.tags_by_target
+        self.game_round = _RoundView(result)
+
+
+def simulated_mvp(player_state: Any, result: dict[str, Any]) -> float:
+    """The MVP score of a ``PlayerState``, without the ORM. Of *result*, a round's result
+    from ``BatchSimulator._simulate_round``, only who was wiped out and when is read."""
+    return calculate_mvp(cast(Any, _MvpView(player_state, result)))

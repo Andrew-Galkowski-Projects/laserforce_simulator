@@ -9,7 +9,7 @@ import random
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from core.models import (
     DEFAULT_FEET_PER_PIXEL,
@@ -25,7 +25,7 @@ from matches.sim_helpers.parallel_worker import (
     calibration_round_worker,
     worker_django_init,
 )
-from matches.sim_helpers.score_calculator import calculate_mvp, stored_tags
+from matches.sim_helpers.score_calculator import simulated_mvp
 from matches.sim_helpers.time_constants import SURVIVED_SENTINEL
 from matches.simulation.entrypoints import _SIMULATION_STATS, _PlayerData
 from teams.lfstats_formulas import DEFAULT_CONSTANTS, ImportConstants, Row, stats_for
@@ -211,38 +211,6 @@ def player_data(
     return _PlayerData(ipl_id, name, sim_stats, home_site)
 
 
-class _RoundView:
-    """The three ``GameRound`` fields ``calculate_mvp`` reads, from a round result."""
-
-    def __init__(self, result: dict) -> None:
-        self.red_team_eliminated = result["red_eliminated"]
-        self.blue_team_eliminated = result["blue_eliminated"]
-        self.eliminated_at = result["eliminated_at"]
-
-
-class _MvpView:
-    """A ``PlayerState`` seen through the ``PlayerRoundState`` names ``calculate_mvp`` reads."""
-
-    def __init__(self, player_state: Any, result: dict) -> None:
-        counters = player_state.counters
-        self.role = player_state.role
-        self.team_color = player_state.team_color
-        self.final_lives = player_state.final_lives
-        self.final_medic_hits = player_state.medic_hits
-        self.tags_made = counters.tags_made
-        self.shots_missed = counters.shots_missed
-        self.resupplies_given = counters.resupplies_given
-        self.enemy_nuke_cancels = counters.enemy_nuke_cancels
-        self.ally_nuke_cancels = counters.ally_nuke_cancels
-        self.times_missiled = counters.times_missiled
-        self.missiles_landed = counters.missiles_landed
-        self.specials_used = counters.specials_used
-        self.own_specials_cancelled = counters.own_specials_cancelled
-        self.points_scored = counters.points_scored
-        self.specific_tags = stored_tags(player_state.tags_by_target)
-        self.game_round = _RoundView(result)
-
-
 def sim_metrics(player_state: Any, result: dict) -> dict[str, float]:
     """One simulated player-round's value for each metric that applies to its Role.
 
@@ -264,8 +232,7 @@ def sim_metrics(player_state: Any, result: dict) -> dict[str, float]:
         "avg_accuracy": hits / shots if shots else 0.0,
         "avg_hit_diff": c.tags_made / max(c.times_tagged, 1),
         "avg_times_hit": float(c.times_tagged),
-        # calculate_mvp is duck-typed; _MvpView supplies the fields it reads.
-        "avg_mvp": float(calculate_mvp(cast(Any, _MvpView(player_state, result)))),
+        "avg_mvp": float(simulated_mvp(player_state, result)),
         # LFstats uptime: dead time (after elimination) is not in the denominator.
         "avg_uptime_pct": player_state.ticks_active / live_ticks if live_ticks else 0.0,
         "elimination_rate": (

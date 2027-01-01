@@ -356,12 +356,10 @@ IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
 Mechanics items can run in parallel with Phase 8, because they don't touch the frontend. Analytics
-items that add pages (RES-05) should wait for ANG-06, so they are built once, in
-Angular.
+items that add pages are built in Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11, MECH-12, SIM-13, SIM-14,
   CAL-01.
-- **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -500,20 +498,7 @@ vertical-overlay pattern).
 
 RV-04 (Highlights on the playback timeline) is **[DONE]**; see `PLAN-completed.md`.
 
-### RES-05 · Medic hits on a player's charts
-
-Mark **medic hits** on the charts of one player: the Player track a scoreboard row opens, and the
-player page (`OVERLAY_KINDS`). The Charts tab this was first planned for is gone (2026-12-30). The exact definition of "medic hit" is to be pinned during the grill
-(candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
-— a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is
-already in the event log (`tag` rows carry actor/target roles in `metadata`), so this is a
-client-side scan + overlay with no backend change. Whether it needs a
-toggle is for the grill.
-
-**Scope:** frontend-only; no model change, no migration, no simulator change. Depends on RES-02
-(chart + overlay-plugin infrastructure). **Acceptance:** each qualifying event is marked on the charts
-at the correct tick; the
-definition chosen in the grill is documented in GLOSSARY.md if it introduces new domain language.
+RES-05 (Medic hits on a player's charts) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 
@@ -746,10 +731,7 @@ LIVE-03 (Drop in from Playback) is **[DONE]**; see `PLAN-completed.md`.
 
 LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
 
-### LIVE-05 · The result screen
-
-The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
-never counts in career stats.
+LIVE-05 (The result screen) is **[DONE]**; see `PLAN-completed.md`.
 
 LIVE-07 (Start a new game on a map) is **[DONE]**; see `PLAN-completed.md`.
 

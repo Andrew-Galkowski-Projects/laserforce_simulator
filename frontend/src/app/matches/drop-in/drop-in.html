@@ -26,7 +26,7 @@
       } @else {
         <a
           mat-stroked-button
-          [routerLink]="['/rounds', rec.roundId, 'playback']"
+          [routerLink]="['/rounds', rec.round?.id, 'playback']"
           [queryParams]="{ t: seconds() }"
         >
           Back to Playback
@@ -71,6 +71,30 @@
                 <dd>{{ line.value }}</dd>
               }
             </dl>
+            @if (comparison(); as c) {
+              <table>
+                <caption>
+                  The whole Round
+                </caption>
+                <thead>
+                  <tr>
+                    <td></td>
+                    <th scope="col">{{ c.at ? 'Yours, at ' + c.at : 'Yours' }}</th>
+                    <th scope="col">Saved</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of c.rows; track $index) {
+                    <tr>
+                      <th scope="row">{{ row.label }}</th>
+                      <td>{{ row.yours }}</td>
+                      <td>{{ row.saved }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <p>{{ c.ending }}</p>
+            }
             <div class="dr-actions">
               <button mat-flat-button type="button" (click)="dropIn()">Play again</button>
               <button mat-stroked-button type="button" (click)="leave()">Pick a player</button>

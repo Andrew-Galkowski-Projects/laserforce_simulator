@@ -15,6 +15,23 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2027-01-01',
+    title: 'A fuller result after you play a Round',
+    text:
+      'When you drop in to a saved Round, the result now shows your MVP score and compares your ' +
+      'Round with the saved one: score, MVP, tags, when you went out and who won. Games you start ' +
+      'yourself and games with friends show your MVP score too.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2027-01-01',
+    title: 'Hits on a Medic on the charts',
+    text:
+      "A player's charts for a Round now mark each time they hit the enemy Medic, on the scoreboard " +
+      "row's chart and on the player's own page.",
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-31',
     title: 'Import whole matches from the first-person game',
     text:

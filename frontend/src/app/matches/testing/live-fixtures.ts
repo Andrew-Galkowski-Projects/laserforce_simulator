@@ -85,6 +85,7 @@ export function liveFrame(overrides: Partial<LiveFrame> = {}): LiveFrame {
       liveRow(202, { cell: [10, 35] }),
     ],
     base: null,
+    mvp: null,
     called: [],
     events: [],
     ...overrides,

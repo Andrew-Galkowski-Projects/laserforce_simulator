@@ -29,12 +29,16 @@ from .sim_helpers.map_context import MapContext, zone_from_cell
 from .sim_helpers.mechanics import same_target_barred
 from .sim_helpers.pathfinding import build_movement_adjacency
 from .sim_helpers.player_state import PlayerState
+from .sim_helpers.score_calculator import simulated_mvp
 from .sim_helpers.time_constants import RESPAWN_TICKS, TICKS_PER_ROUND
 from .simulation import BatchSimulator
 from .simulation.entrypoints import _roster_from_snapshot
 
 #: How long a called Medic or Ammo keeps coming (30 s).
 CALL_TICKS = 60
+
+#: How a round stands before a side is wiped out, for an MVP score (LIVE-05).
+_NO_WIPE = {"red_eliminated": False, "blue_eliminated": False, "eliminated_at": None}
 
 #: Rows the person's screen does not use.
 _QUIET_EVENTS = frozenset({"game_start", "board_flip", "base_run"})
@@ -104,6 +108,7 @@ class LiveRound:
         self.tick = 0
         self.over = False
         self.shared = shared
+        self._result: dict[str, Any] = _NO_WIPE
         self._people: dict[str, _Person] = {}  # by tag_id
         self._stood: dict[str, Any] = {}  # where each player was a tick ago
         self._walks: list[dict[str, list[Cell]]] = []  # the last ticks' ways walked
@@ -214,6 +219,7 @@ class LiveRound:
             "over": self.over,
             "players": [self._player_row(p, me, fuses, locks) for p in self.players],
             "base": None if me is None else self._base_in_reach(me),
+            "mvp": self._mvp(me),
             "called": sorted(
                 p.role for p in self.players if me is not None and p.called_by is me
             ),
@@ -236,7 +242,7 @@ class LiveRound:
         if self.tick >= TICKS_PER_ROUND:
             self.over = True
         if self.over:
-            self._sim._finish_round(self._run)
+            self._result = self._sim._finish_round(self._run)[0]
 
     def _act(self, person: _Person, action: Mapping[str, Any]) -> None:
         """Turn *action* into the plans the tick loop resolves."""
@@ -474,6 +480,12 @@ class LiveRound:
                 support.called_by = None
         if any(s.called_by is me for s in supports):
             self._run.live_plans.append({"type": "request_resupply", "actor": me})
+
+    def _mvp(self, me: PlayerState | None) -> float | None:
+        """LIVE-05: *me*'s MVP score for the whole round, once they are out or it is over."""
+        if me is None or not (self.over or me.final_lives <= 0):
+            return None
+        return simulated_mvp(me, self._result)
 
     def _base_in_reach(self, me: PlayerState) -> int | None:
         if me.final_lives <= 0 or not me.is_active_at(self.tick):

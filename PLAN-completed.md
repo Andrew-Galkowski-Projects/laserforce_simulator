@@ -11725,6 +11725,25 @@ Highlights tab:
 and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
 prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
 
+### RES-05 · [DONE] Medic hits on a player's charts
+
+**[DONE] Shipped (2027-01-01).** Shipped: a Medic hit is a Tag the player lands on an enemy Medic,
+the Tags their Medic hits stat counts. Marked on the Player track and, as a fourth Chart overlay
+kind, on the player page. No toggle. The definition is our choice, not the owner's.
+
+Mark **medic hits** on the charts of one player: the Player track a scoreboard row opens, and the
+player page (`OVERLAY_KINDS`). The Charts tab this was first planned for is gone (2026-12-30). The exact definition of "medic hit" is to be pinned during the grill
+(candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
+— a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is
+already in the event log (`tag` rows carry actor/target roles in `metadata`), so this is a
+client-side scan + overlay with no backend change. Whether it needs a
+toggle is for the grill.
+
+**Scope:** frontend-only; no model change, no migration, no simulator change. Depends on RES-02
+(chart + overlay-plugin infrastructure). **Acceptance:** each qualifying event is marked on the charts
+at the correct tick; the
+definition chosen in the grill is documented in GLOSSARY.md if it introduces new domain language.
+
 ---
 
 ## Phase 3.7 — Drop-in play (owner, 2026-12-29)
@@ -11821,5 +11840,16 @@ its lobby first; with none, an Account goes to the hosting form. No waiting queu
 
 A Find a game button that picks a lobby. Only worth it once enough people are online at the same
 time. Needs LIVE-09.
+
+### LIVE-05 · [DONE] The result screen
+
+**[DONE] Shipped (2027-01-01).** Shipped: the card adds the player's MVP score (sent by the
+simulator once they are out or the Round is over) and, after a Drop in, a table of their whole Round
+next to the saved one: score, MVP, tags, when they went out, both teams' scores, and who won the
+saved Round. A person who goes out early sees the teams' scores at that moment. Shared games show
+the MVP too.
+
+The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
+never counts in career stats.
 
 ---

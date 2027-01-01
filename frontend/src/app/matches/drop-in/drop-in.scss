@@ -113,6 +113,31 @@ dl {
   margin: 0.5rem 0 1rem;
 }
 
+.dr-card table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+
+  caption {
+    padding-bottom: 0.25rem;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  th,
+  td {
+    padding: 0.2rem 0 0.2rem 0.75rem;
+    border-top: 1px solid var(--lf-border);
+    text-align: right;
+  }
+
+  th[scope='row'] {
+    padding-left: 0;
+    text-align: left;
+  }
+}
+
 dt {
   font-weight: 700;
 }

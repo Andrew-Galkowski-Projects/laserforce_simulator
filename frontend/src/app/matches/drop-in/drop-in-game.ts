@@ -422,6 +422,11 @@ export class DropInGame {
     return total;
   }
 
+  /** The person's MVP score for the whole Round, once it ended for them. */
+  get mvp(): number | null {
+    return this.frame.mvp;
+  }
+
   /** The line that matters most: a lock on the person, an enemy nuke. */
   get warning(): string | null {
     const enemies = this.others.filter((f) => f.card.side !== this.me.card.side);

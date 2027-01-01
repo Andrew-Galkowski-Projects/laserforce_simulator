@@ -13,6 +13,7 @@ import { MatProgressBar } from '@angular/material/progress-bar';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, forkJoin, map, of } from 'rxjs';
 import {
+  GameRound,
   LiveSetup,
   NewGamePlayer,
   PlaybackPlayer,
@@ -25,7 +26,7 @@ import { TICKS_PER_SECOND, tickClock } from '../shared/clock';
 import { RecordNotFound } from '../shared/record-not-found';
 import { loadRecord, loadRouteRecord } from '../shared/route-record';
 import { DropInGame } from './drop-in-game';
-import { Result, cardsOf, keyHelp, resultOf } from './drop-in-play';
+import { Comparison, Result, cardsOf, comparisonOf, keyHelp, resultOf } from './drop-in-play';
 import { DropInSettings, loadSettings, saveSettings } from './drop-in-settings';
 import { DropInSettingsPanel } from './drop-in-settings-panel';
 import { DropInSounds } from './drop-in-sounds';
@@ -39,8 +40,8 @@ const LAST_SECONDS = 15;
 
 /** What there is to play: a saved Round to drop in to, or a new game. */
 interface Playable {
-  /** `null` for a new game. */
-  roundId: number | null;
+  /** The saved Round; `null` for a new game. */
+  round: GameRound | null;
   names: Record<Side, string>;
   /** The new game's map. */
   mapName: string;
@@ -105,6 +106,8 @@ export class DropIn {
   protected readonly waiting = signal(false);
   protected readonly game = signal<DropInGame | null>(null);
   protected readonly result = signal<Result | null>(null);
+  /** LIVE-05: that Round next to the saved one. */
+  protected readonly comparison = signal<Comparison | null>(null);
   /** The replay no longer matches what the Playback recorded. */
   protected readonly drifted = signal(false);
 
@@ -192,6 +195,8 @@ export class DropIn {
   protected ended(): void {
     const game = this.game();
     if (!game) return;
+    const round = this.load.record()?.round;
+    this.comparison.set(round ? comparisonOf(game, round) : null);
     this.result.set(resultOf(game, this.seconds(), this.setup ? this.sides() : []));
   }
 
@@ -203,7 +208,7 @@ export class DropIn {
       engine: this.rounds.liveEngine(),
     }).pipe(
       map(({ round, playback, live, engine }) => ({
-        roundId: round.id,
+        round,
         names: { red: round.team_red_name, blue: round.team_blue_name },
         mapName: '',
         live,
@@ -222,7 +227,7 @@ export class DropIn {
       engine: this.rounds.liveEngine(),
     }).pipe(
       map(({ game, engine }) => ({
-        roundId: null,
+        round: null,
         names: { red: game.team_red_name, blue: game.team_blue_name },
         mapName: game.arena_map_name,
         live: game,
