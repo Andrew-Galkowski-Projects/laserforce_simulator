@@ -1,6 +1,6 @@
 import { PlaybackSnapshot, TimelineEvent } from '../../api/rounds.models';
 import { playbackPlayer, playbackSnapshot, roundPlayback } from '../testing/playback-fixtures';
-import { highlight, timeline, timelineEvent } from '../testing/timeline-fixtures';
+import { highlight, timeline, timelineEvent, timelinePlayer } from '../testing/timeline-fixtures';
 import { PlayerTrackData, playerTrack } from './track-data';
 
 const ACE = 101;
@@ -134,6 +134,22 @@ describe('playerTrack', () => {
       { sec: 5, kind: 'ownNuke' },
       { sec: 6, kind: 'nuked' },
     ]);
+  });
+
+  it('marks each hit the player lands on an enemy Medic', () => {
+    const data = playerTrack(
+      timeline({
+        players: [timelinePlayer(), timelinePlayer({ id: 201, side: 'blue', role: 'medic' })],
+        events: [
+          timelineEvent({ tick: 10 }),
+          timelineEvent({ tick: 20, target_id: 202 }),
+          timelineEvent({ tick: 30, actor_id: 201, target_id: ACE }),
+        ],
+      }),
+      roundPlayback({ players: [playbackPlayer(ACE, [playbackSnapshot()])] }),
+      ACE,
+    );
+    expect(data?.marks).toEqual([{ sec: 5, kind: 'medicHit' }]);
   });
 
   it('says so when the log recorded no lives or shots', () => {

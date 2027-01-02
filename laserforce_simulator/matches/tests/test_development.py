@@ -55,12 +55,13 @@ from matches.development import (  # noqa: E402
     _project_peak_overall,
     compute_potential,
 )
+from matches.sim_helpers.skill import overall_rating
 from laserforce_simulator.testing import run_project_python
 
 
 def _current_overall(stats: dict[str, int]) -> float:
-    """The current overall = mean of the 19 stats (the contract's floor)."""
-    return sum(stats[name] for name in STAT_FIELDS) / len(STAT_FIELDS)
+    """The current overall (the contract's floor)."""
+    return overall_rating(stats)
 
 
 # ---------------------------------------------------------------------------

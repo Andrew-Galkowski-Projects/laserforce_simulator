@@ -12,6 +12,7 @@ Pure, Django-free.
 from __future__ import annotations
 
 import random
+from collections.abc import Mapping
 from typing import Any
 
 #: Each area's share of the rating, and the stats that are averaged for it.
@@ -25,6 +26,26 @@ SKILL_AREAS: dict[str, tuple[float, tuple[str, ...]]] = {
     "adaptability": (0.10, ("adaptability",)),
     "communication": (0.10, ("communication", "teamwork")),
     "mechanical": (0.05, ("accuracy", "survival", "special_usage")),
+}
+
+#: SM5-09: each area's share of the Overall rating. More awareness and less positioning
+#: than the talk, which puts imported players closer to LFStats' order (ADR-0057).
+OVERALL_SHARES: dict[str, float] = {
+    "awareness": 0.50,
+    "positioning": 0.10,
+    "physical": 0.15,
+    "adaptability": 0.10,
+    "communication": 0.10,
+    "mechanical": 0.05,
+}
+
+#: Those shares a stat at a time, out of ``WEIGHT_TOTAL``: whole numbers, so equal
+#: stats give exactly that number and the database and the browser can repeat the sum.
+WEIGHT_TOTAL: int = 1200
+STAT_WEIGHTS: dict[str, int] = {
+    stat: round(OVERALL_SHARES[area] * WEIGHT_TOTAL / len(stats))
+    for area, (_, stats) in SKILL_AREAS.items()
+    for stat in stats
 }
 
 #: Points of hit chance per point of rating gap. Chosen so simulated wins are about as
@@ -62,6 +83,13 @@ def skill_rating(player: Any) -> float:
         share * sum(getattr(player, stat, 50) for stat in stats) / len(stats)
         for share, stats in SKILL_AREAS.values()
     )
+
+
+def overall_rating(stats: Mapping[str, float]) -> float:
+    """SM5-09: the Overall rating of a mapping of *stats*. A stat outside the six
+    areas does not count."""
+    total = sum(weight * stats[stat] for stat, weight in STAT_WEIGHTS.items())
+    return total / WEIGHT_TOTAL
 
 
 def skill_edge(attacker: Any, defender: Any) -> float:

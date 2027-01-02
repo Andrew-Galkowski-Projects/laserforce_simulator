@@ -21,7 +21,7 @@ import { RoleIcon } from '../shared/role-icon-img';
 import { roleLabel } from '../shared/role-label';
 import { loadRouteRecord } from '../shared/route-record';
 import { sideTag } from '../shared/side-tag';
-import { OtherPlayer, otherPlayer, playerTimeline } from './player-timeline';
+import { OtherPlayer, medicHitsBy, otherPlayer, playerTimeline } from './player-timeline';
 
 const DASH = '—';
 
@@ -162,7 +162,8 @@ export class RoundPlayer {
   private readonly charts = computed(() => {
     const rec = this.load.record();
     const timeline = this.timeline();
-    return rec && timeline ? buildEventCharts(timeline, rec.playback) : null;
+    if (!rec || !timeline) return null;
+    return buildEventCharts(timeline, rec.playback, medicHitsBy(rec.timeline, this.playerId()));
   });
 
   protected readonly stats = computed(() => {

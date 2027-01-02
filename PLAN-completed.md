@@ -10398,6 +10398,20 @@ to match (Locks per game, target state, conversion by state); the Heavy's missil
 MECH-24's `round_probe` Lock block (seeds 1-2, before MECH-24b) read 82.5 Locks a round, 9%
 conversion and 52% of Locks ended by the locker's own Shot: start this grill from its acceptance run.
 
+### MECH-29 · [DONE] Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
+
+**[DONE] Shipped (2027-01-01).** Shipped: only a Downed player runs (a support to the neediest ally,
+a player low on lives to its Medic). An Active one goes for a Commander it knows of, whatever its
+lives, or carries on. The Tag to Resupply weight shift for Medic and Ammo is gone: an Active support
+keeps its weights, a Downed one can do neither.
+
+Owner (2026-11-13): fleeing an incoming nuke should happen only while a player is deactivated; an
+Active one fights on. Today `round_loop.py` sets `reacting_to_nuke` on every target-team player who
+passes the awareness roll, Active or not, and the Medic and Ammo weight functions then move all
+their Tag weight into Resupply (`weights.py`, the MECH-04 nuke blocks). **Open for the grill:**
+whether the flag (or only its weight shift) needs not Active; what the goal override
+(`choose_goal_cell`'s nuke reaction) does for an Active player; the real figures to check against.
+
 ---
 
 ---
@@ -10570,6 +10584,36 @@ adaptability is never read. While the score broadcast says a player's team is be
 adaptability costs hit chance and decision sharpness; high adaptability holds steady. Matches
 the importer's formula (MVP in losses). **Open questions:** the size of the penalty, and
 whether the deficit's size scales it.
+
+### SM5-07 · [DONE] Nuke call-outs and reaction delay (communication)
+
+**[DONE] Shipped (2027-01-01).** Shipped: nuke_calls.py. An enemy notices a Nuke 2 to 6 ticks after
+the activation, at once when it sees the Commander or hears a teammate's Call-out (callout_chance
+each tick, within comms range). The task's premise was out of date: since CAL #558 an activation no
+longer tells anyone where the Commander is, and a Call-out does not either.
+
+Measured with MECH-29 on 256 Internationals games on Syracuse, same lineups and seeds, before / after
+(real): average win 8,008 / 7,793 (7,902), team wipes 65 / 67% (67%), nukes cancelled a game 1.19 / 1.14.
+No role's elimination rate moved by more than luck.
+
+Today every enemy learns the Commander's cell the tick a nuke starts (`round_loop.py`), whatever
+anyone's communication, and the reaction roll `(ga + pa) / 200` has no delay. In the talk an
+announced nuke removes teammates' 1-3 s reaction delay. Unseen nukes start with a reaction
+delay of 2-6 ticks; a teammate who sees the Commander and passes the communication roll makes a
+**Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
+cancel is possible.
+
+### SM5-09 · [DONE] Weight `overall_rating` by skill area
+
+**[DONE] Shipped (2027-01-01).** The Overall rating weighs the skill areas, with awareness at 50%
+and positioning at 10% so real players come out close to LFStats' order (rank correlation 0.89, 0.88
+before; ADR-0057). Migration matches/0077 brings stored ratings, potential and salaries onto it.
+
+`overall_rating` is a plain mean of all 19 stats (`teams/models.py`, plus the DB versions in
+`teams/services.py` and `matches/league_screen_services.py`). Weight it by the talk's six
+areas: game sense largest, mechanical skill about 5%. It changes salary, seeding, draws and
+development, not the sim. The shares are in `docs/lfstats-import.md`, and `matches/sim_helpers/skill.py`
+(`SKILL_AREAS`, CAL-07) already holds them for the hit roll.
 
 ---
 
@@ -11725,6 +11769,25 @@ Highlights tab:
 and (when toggled) a chart overlay line at the correct tick; toggling Highlights off restores the
 prior chart appearance; clicking a timeline pip scrubs playback to that Highlight.
 
+### RES-05 · [DONE] Medic hits on a player's charts
+
+**[DONE] Shipped (2027-01-01).** Shipped: a Medic hit is a Tag the player lands on an enemy Medic,
+the Tags their Medic hits stat counts. Marked on the Player track and, as a fourth Chart overlay
+kind, on the player page. No toggle. The definition is our choice, not the owner's.
+
+Mark **medic hits** on the charts of one player: the Player track a scoreboard row opens, and the
+player page (`OVERLAY_KINDS`). The Charts tab this was first planned for is gone (2026-12-30). The exact definition of "medic hit" is to be pinned during the grill
+(candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
+— a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is
+already in the event log (`tag` rows carry actor/target roles in `metadata`), so this is a
+client-side scan + overlay with no backend change. Whether it needs a
+toggle is for the grill.
+
+**Scope:** frontend-only; no model change, no migration, no simulator change. Depends on RES-02
+(chart + overlay-plugin infrastructure). **Acceptance:** each qualifying event is marked on the charts
+at the correct tick; the
+definition chosen in the grill is documented in GLOSSARY.md if it introduces new domain language.
+
 ---
 
 ## Phase 3.7 — Drop-in play (owner, 2026-12-29)
@@ -11821,5 +11884,16 @@ its lobby first; with none, an Account goes to the hosting form. No waiting queu
 
 A Find a game button that picks a lobby. Only worth it once enough people are online at the same
 time. Needs LIVE-09.
+
+### LIVE-05 · [DONE] The result screen
+
+**[DONE] Shipped (2027-01-01).** Shipped: the card adds the player's MVP score (sent by the
+simulator once they are out or the Round is over) and, after a Drop in, a table of their whole Round
+next to the saved one: score, MVP, tags, when they went out, both teams' scores, and who won the
+saved Round. A person who goes out early sees the teams' scores at that moment. Shared games show
+the MVP too.
+
+The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
+never counts in career stats.
 
 ---

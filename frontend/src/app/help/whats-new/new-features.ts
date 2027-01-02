@@ -15,6 +15,40 @@ export interface NewFeature {
  */
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
+    date: '2027-01-01',
+    title: 'An overall rating that fits how games are won',
+    text:
+      'A player’s overall rating now counts awareness and decision making for half, and accuracy for little, ' +
+      'instead of averaging all 19 stats. It puts real players in about the order LFStats ranks them. Ratings, potential and salaries you ' +
+      'already had are brought up to date.',
+    links: [{ label: 'Players', path: '/players' }],
+  },
+  {
+    date: '2027-01-01',
+    title: 'Nukes are noticed, called out and fought',
+    text:
+      'Simulated players who see the enemy Commander start a nuke react at once and call it out to ' +
+      'their team. The others take one to three seconds to notice. Only players who are down run ' +
+      'for cover or help; everyone else fights on and tries to stop it.',
+  },
+  {
+    date: '2027-01-01',
+    title: 'A fuller result after you play a Round',
+    text:
+      'When you drop in to a saved Round, the result now shows your MVP score and compares your ' +
+      'Round with the saved one: score, MVP, tags, when you went out and who won. Games you start ' +
+      'yourself and games with friends show your MVP score too.',
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
+    date: '2027-01-01',
+    title: 'Hits on a Medic on the charts',
+    text:
+      "A player's charts for a Round now mark each time they hit the enemy Medic, on the scoreboard " +
+      "row's chart and on the player's own page.",
+    links: [{ label: 'Match History', path: '/matches' }],
+  },
+  {
     date: '2026-12-31',
     title: 'Import whole matches from the first-person game',
     text:

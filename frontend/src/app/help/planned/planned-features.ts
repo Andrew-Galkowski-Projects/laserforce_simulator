@@ -24,16 +24,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         title: 'Holding areas with a purpose',
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',
       },
-      {
-        plan: 'SM5-07',
-        title: 'Nuke call-outs',
-        text: 'Players react to a nuke after a short delay, unless a teammate calls it out.',
-      },
-      {
-        plan: 'SM5-09',
-        title: 'A better overall rating',
-        text: 'The overall rating counts the skills that matter most for more, instead of a plain average.',
-      },
     ],
   },
   {
@@ -43,11 +33,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         plan: 'RV-09',
         title: "See each player's goal in Playback",
         text: 'A coloured dot on every player shows what they are trying to do.',
-      },
-      {
-        plan: 'RES-05',
-        title: 'Medic hits on the charts',
-        text: "Mark each hit on a Medic on a player's charts for a Round.",
       },
       {
         plan: 'PR-01, PR-02, PR-03',
@@ -78,11 +63,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         plan: 'MECH-20',
         title: 'Bases take three tags',
         text: 'A base falls on its third tag, as in the arena, instead of all at once.',
-      },
-      {
-        plan: 'MECH-29',
-        title: 'Nukes closer to real play',
-        text: 'Players flee a nuke only while downed.',
       },
       {
         plan: 'CAL-11',

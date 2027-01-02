@@ -202,14 +202,7 @@ MECH-27 (Field of view: a heading and a sight cone) is **[DONE]**; see `PLAN-com
 
 MECH-28 (The locker Locks like a real player) is **[DONE]**; see `PLAN-completed.md`.
 
-### MECH-29 · Only a Downed player flees a nuke (MECH-24 review, 2026-11-13)
-
-Owner (2026-11-13): fleeing an incoming nuke should happen only while a player is deactivated; an
-Active one fights on. Today `round_loop.py` sets `reacting_to_nuke` on every target-team player who
-passes the awareness roll, Active or not, and the Medic and Ammo weight functions then move all
-their Tag weight into Resupply (`weights.py`, the MECH-04 nuke blocks). **Open for the grill:**
-whether the flag (or only its weight shift) needs not Active; what the goal override
-(`choose_goal_cell`'s nuke reaction) does for an Active player; the real figures to check against.
+MECH-29 (Only a Downed player flees a nuke) is **[DONE]**; see `PLAN-completed.md`.
 
 CAL-06 (Support base captures toward the real rate) is **[DONE]**; see `PLAN-completed.md`.
 
@@ -266,24 +259,11 @@ SM5-05 (Losing-state modifier) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-06 (Control-zone positioning) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-07 · Nuke call-outs and reaction delay (communication)
-
-Today every enemy learns the Commander's cell the tick a nuke starts (`round_loop.py`), whatever
-anyone's communication, and the reaction roll `(ga + pa) / 200` has no delay. In the talk an
-announced nuke removes teammates' 1-3 s reaction delay. Unseen nukes start with a reaction
-delay of 2-6 ticks; a teammate who sees the Commander and passes the communication roll makes a
-**Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
-cancel is possible.
+SM5-07 (Nuke call-outs and reaction delay) is **[DONE]**; see `PLAN-completed.md`.
 
 SM5-08 (Sprint vs jog) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-09 · Weight `overall_rating` by skill area
-
-`overall_rating` is a plain mean of all 19 stats (`teams/models.py`, plus the DB versions in
-`teams/services.py` and `matches/league_screen_services.py`). Weight it by the talk's six
-areas: game sense largest, mechanical skill about 5%. It changes salary, seeding, draws and
-development, not the sim. The shares are in `docs/lfstats-import.md`, and `matches/sim_helpers/skill.py`
-(`SKILL_AREAS`, CAL-07) already holds them for the hit roll.
+SM5-09 (Weight `overall_rating` by skill area) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 
@@ -341,7 +321,6 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-07..SM5-09  SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map
@@ -356,12 +335,10 @@ IMPORT-05 to IMPORT-11 are listed after IMPORT-04.
 
 **Backlog — unscheduled, no fixed order.** Each item needs its own grill before it is picked up.
 Mechanics items can run in parallel with Phase 8, because they don't touch the frontend. Analytics
-items that add pages (RES-05) should wait for ANG-06, so they are built once, in
-Angular.
+items that add pages are built in Angular.
 
 - **Phase 3 — Simulation Mechanics:** MECH-11, MECH-12, SIM-13, SIM-14,
   CAL-01.
-- **Phase 4 — Analytics:** RES-05.
 - **Other:** LG-06, LG-07b, SIM-04, STAT-PROXY-01.
 - **Phase 5.6 — Probability features:** PR-01, PR-02, PR-03.
 
@@ -500,20 +477,7 @@ vertical-overlay pattern).
 
 RV-04 (Highlights on the playback timeline) is **[DONE]**; see `PLAN-completed.md`.
 
-### RES-05 · Medic hits on a player's charts
-
-Mark **medic hits** on the charts of one player: the Player track a scoreboard row opens, and the
-player page (`OVERLAY_KINDS`). The Charts tab this was first planned for is gone (2026-12-30). The exact definition of "medic hit" is to be pinned during the grill
-(candidates: every `tag` row whose **target** is a **Medic**; the **medic-under-fire alert** moments
-— a Medic tagged 2× within `MEDIC_ALERT_WINDOW_TICKS`; or hits *landed by* a Medic) — the data is
-already in the event log (`tag` rows carry actor/target roles in `metadata`), so this is a
-client-side scan + overlay with no backend change. Whether it needs a
-toggle is for the grill.
-
-**Scope:** frontend-only; no model change, no migration, no simulator change. Depends on RES-02
-(chart + overlay-plugin infrastructure). **Acceptance:** each qualifying event is marked on the charts
-at the correct tick; the
-definition chosen in the grill is documented in GLOSSARY.md if it introduces new domain language.
+RES-05 (Medic hits on a player's charts) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 
@@ -746,10 +710,7 @@ LIVE-03 (Drop in from Playback) is **[DONE]**; see `PLAN-completed.md`.
 
 LIVE-04 (Full rules on screen) is **[DONE]**; see `PLAN-completed.md`.
 
-### LIVE-05 · The result screen
-
-The Play screen ends with a small card (score, tags, shots fired, players downed). Left: MVP and how the saved Round ended without the person. Nothing is saved, and a Live round
-never counts in career stats.
+LIVE-05 (The result screen) is **[DONE]**; see `PLAN-completed.md`.
 
 LIVE-07 (Start a new game on a map) is **[DONE]**; see `PLAN-completed.md`.
 

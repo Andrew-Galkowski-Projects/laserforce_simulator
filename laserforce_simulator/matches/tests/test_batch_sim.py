@@ -232,10 +232,11 @@ class TestLfs01aCancelledNukesCounted:
     MECH-21 (the Lock spends its missile at launch, one Lock per player) redrew
     the round again and seed 1 cancels none; re-pinned to 4 (seeds 0, 4, 7, 8
     and 11 of 0-11 cancel one), the invariant unchanged. CAL-08 (a new hit base
-    and a hesitation draw) redrew it again; re-pinned to 1.
+    and a hesitation draw) redrew it again; re-pinned to 1. MECH-29 and SM5-07
+    (who reacts to a nuke, and when) redrew it again; re-pinned to 6.
     """
 
-    SEED = 1
+    SEED = 6
 
     def setup_method(self):
         red_team, _ = make_team_with_slots("NukeCntR")

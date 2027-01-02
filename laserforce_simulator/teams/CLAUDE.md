@@ -21,7 +21,9 @@ names before touching that feature, and add new feature notes there, not here.
 | Team | `communication`, `teamwork` |
 | Role | `Offensive_synergy`, `defensive_synergy`, `midfield_synergy`, `resupply_synergy`, `resupply_efficiency`, `accuracy`, `survival`, `special_usage` |
 
-`overall_rating` is a `@property` returning the unweighted mean of all 19 stats.
+`overall_rating` is a `@property`: the stats weighted by skill area (SM5-09, ADR-0057,
+`matches/sim_helpers/skill.py`); the simulator's Skill rating weighs the same areas differently. The four synergies and
+`resupply_efficiency` do not count.
 
 Player field history (LG-04 development, LG-05 `potential`, FIN-01 `salary`, FIN-04 `games_unavailable`),
 `stat_for_simulation`, `PlayerForm`, `_random_player_profile()`, `Team.is_draw_team` (LG-02x-1), the Team
@@ -103,7 +105,7 @@ any error writes nothing.
 | `resolve_import_teams(names, *, manager) -> dict[str, Team]` | name → Team over `owned_queryset(...)` (own + Unmanaged), highest id wins on a duplicated name; Teams made from an Actual game log (`is_imported`) are left out |
 | `fill_preferred_slot(team, player) -> str \| None` | UXP-19: after API `add_player` saves a Player, put it in the first **empty** slot of its `preferred_roles` (in list order; Scout = first empty of `slot_scout_1` / `slot_scout_2`); never displaces; returns the slot field or `None` (bench) |
 | `player_form_initial() -> dict` | the 19 stat defaults (50) + one `_random_player_profile()` draw — the API add-player defaults |
-| `annotate_overall_rating(qs)` | `overall_rating_db = (sum of 19 stats) / 19.0` |
+| `annotate_overall_rating(qs)` | `overall_rating_db`: the same weighted sum, from `skill.STAT_WEIGHTS` |
 | `build_roster_template_csv() -> str` | the LG-00b template body (`ALL_COLUMNS` + `_ROSTER_TEMPLATE_ROWS`) |
 
 The LG-00 / LG-00b private helpers live here too (`_pop_unique_name`, `_team_name_exists`,

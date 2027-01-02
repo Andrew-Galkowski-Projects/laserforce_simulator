@@ -2730,8 +2730,7 @@ class PlayerSeasonRating(models.Model):
     survival = models.IntegerField()
     special_usage = models.IntegerField()
 
-    # Snapshot of the unweighted-mean overall at write time (float — mirrors
-    # Player.overall_rating's float return).
+    # Snapshot of Player.overall_rating at write time.
     overall_rating = models.FloatField()
 
     # Reserved for LG-05; always NULL in LG-04.

@@ -692,7 +692,7 @@ def _develop_league_for_new_season(
         # FIN-04 — availability resets every Season rollover (no carry-over).
         player.games_unavailable = 0
 
-        overall = sum(new_stats.values()) / len(STAT_FIELDS)
+        overall = player.overall_rating
         rating_rows.append(
             PlayerSeasonRating(
                 player=player,

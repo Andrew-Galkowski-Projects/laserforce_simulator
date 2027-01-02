@@ -50,6 +50,8 @@ export interface LiveFrame {
   players: LivePlayerRow[];
   /** The Base in reach of the person's player, if any. */
   base: number | null;
+  /** The person's MVP score for the whole Round; `null` until they are out or it is over. */
+  mvp: number | null;
   /** The roles on their way with a Resupply. */
   called: string[];
   events: LiveEvent[];

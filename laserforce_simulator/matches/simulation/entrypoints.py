@@ -47,7 +47,15 @@ from ..sim_helpers.map_loader import (
     load_map_context,
     zone_from_cell,
 )
-from ..sim_helpers import field_of_view, knowledge, locks, nuke_arming, pace, teammates
+from ..sim_helpers import (
+    field_of_view,
+    knowledge,
+    locks,
+    nuke_arming,
+    nuke_calls,
+    pace,
+    teammates,
+)
 from ..sim_helpers.mechanics import cooldown_ticks, same_target_barred
 from ..sim_helpers.retag import retag_attempts
 from ..sim_helpers.modes import update_mode
@@ -1422,6 +1430,7 @@ class BatchSimulator:
         # MECH-04: mark players reacting to incoming nukes.
         # Runs after drain_nukes so flags apply to still-pending (future) nukes only;
         # a nuke that detonated this tick has already done its damage.
+        nuke_calls.spread(pending_nukes, all_alive, second, movement_ctx)  # SM5-07
         _apply_nuke_reaction_flags(all_alive, pending_nukes)
 
         # MECH-06: per-tick LOS-based memory update + communication broadcast
@@ -1559,9 +1568,9 @@ class BatchSimulator:
                         int(scheduled[1]),
                         ctx,
                     )
-                    # The enemy team hears the activation through the MECH-04
-                    # reaction flags next tick; it is not told where the
-                    # Commander is (CAL #558, 2026-11-07).
+                    # The enemy team notices from the next tick on (SM5-07,
+                    # ``nuke_calls``); it is not told where the Commander is
+                    # (CAL #558, 2026-11-07).
             elif ptype == "early_shot":
                 # MECH-08: no Hit roll, so it needs no place in the tag pass.
                 resolve_early_shot(actor, plan["target"], second, ctx)

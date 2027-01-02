@@ -1077,6 +1077,7 @@ class TestGoalOrder:
         team = _team()
         medic = team[1]
         medic.reacting_to_nuke = True
+        medic.last_downed_time = T - 1  # MECH-29: only a Downed player runs
         team[3].final_lives = 1  # the neediest ally: the Heavy on (4, 59)
         say_status(team[3], medic, tick=T)
         _running(medic, team[0])

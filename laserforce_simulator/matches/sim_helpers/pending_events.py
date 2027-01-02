@@ -11,8 +11,8 @@ a nuke-ID for cancellation tracking) can be added in one place.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Literal, get_args
+from dataclasses import dataclass, field
+from typing import Any, Literal, Optional, get_args
 
 from .time_constants import LOCK_TICKS
 
@@ -34,6 +34,10 @@ class PendingNuke:
     # drift). Default False keeps PendingNuke(complete_time=..., player=...)
     # construction unaffected.
     cancel_logged: bool = False
+    # SM5-07 (``nuke_calls.spread``): per enemy ``tag_id_key`` the tick it notices this
+    # nuke, and the enemies who have not yet.
+    noticed_at: Optional[dict[str, int]] = None
+    unaware: set[str] = field(default_factory=set)
 
 
 @dataclass

@@ -85,11 +85,12 @@ describe('buildEventCharts', () => {
   });
 
   describe('overlays', () => {
-    it('lists the three kinds in the registry, labelled and coloured by event token', () => {
+    it('lists the four kinds in the registry, labelled and coloured by event token', () => {
       expect(OVERLAY_KINDS).toEqual([
         { kind: 'elimination', label: 'Eliminations', token: '--lf-ev-elimination' },
         { kind: 'special', label: 'Specials', token: '--lf-ev-special' },
         { kind: 'nuke', label: 'Nukes', token: '--lf-ev-nuke' },
+        { kind: 'medicHit', label: 'Hits on a Medic', token: '--lf-ev-tag' },
       ]);
     });
 
@@ -143,6 +144,13 @@ describe('buildEventCharts', () => {
       expect(buildEventCharts(t, roundPlayback()).overlays).toEqual([
         { sec: 150, kind: 'special', label: 'Ace' },
       ]);
+    });
+
+    it('marks the medic hits it is given, unlabelled', () => {
+      const charts = buildEventCharts(timeline({ events: [] }), roundPlayback(), [
+        timelineEvent({ tick: 10 }),
+      ]);
+      expect(charts.overlays).toEqual([{ sec: 5, kind: 'medicHit', label: '' }]);
     });
 
     it('orders the overlays by time', () => {

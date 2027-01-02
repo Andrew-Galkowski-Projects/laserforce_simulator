@@ -152,7 +152,7 @@ intentional **capital-O `Offensive_synergy`** (every other stat lowercase; sourc
 `teams.player_generator._STAT_FIELDS`), **no validators** on the snapshot ints (the writer
 always supplies clamped `[0,100]` values); `age` = `IntegerField(null=True, blank=True)`
 (mirrors `Player.age`, which is nullable); `overall_rating` = `FloatField` (matches
-`Player.overall_rating`'s `sum/len` float); `potential` = `FloatField(null=True, blank=True)`,
+`Player.overall_rating`); `potential` = `FloatField(null=True, blank=True)`,
 **reserved for LG-05 — always written as `None` in LG-04**. FKs `player` / `season` are both
 `on_delete=CASCADE` (deleted Player or Season drops its snapshots — disposable derived data,
 the ADR-0004 posture), related_names `Player.season_ratings` / `Season.player_ratings`.
@@ -254,7 +254,7 @@ rolls back the whole rollover (new Season + carry-forward + development) atomica
    mutate the 19 live fields in place → **`total_games` tick** (active player `+=` their exact
    regular-season appearance count; free-agent `+= free_agent_games_tick(median_active, rng)`) →
    stage a `PlayerSeasonRating(player, season=new_season, age=player.age, **new_stats,
-   overall_rating=sum(new_stats.values())/19, potential=None)` row;
+   overall_rating=player.overall_rating, potential=None)` row;
 6. persists in **two bulk queries**: `Player.objects.bulk_update(players, fields=[*STAT_FIELDS,
    "age", "total_games"])` and `PlayerSeasonRating.objects.bulk_create(rows)`.
 
@@ -329,13 +329,13 @@ same precedent as LG-04's age-curve magic numbers), **`_POTENTIAL_HORIZON_AGE: i
 - **`_project_peak_overall(stats, age) -> float`** — rolls the LG-04 age curve forward noise-free
   from the current `age` (caller coalesces a `None` age to `25`, the LG-04 convention) to
   `_POTENTIAL_HORIZON_AGE = 40`, developing at the **incremented** age each step (LG-04
-  convention), and tracks the **running-max** overall (mean of the 19 stats, `/ 19`) across the
+  convention), and tracks the **running-max** overall (`skill.overall_rating`, SM5-09) across the
   path. Seeds the running max with the **current overall** before any projection, so the result is
   `>= mean(stats)` by construction (the floor). When `age >= 40` the loop body never runs and it
   returns the current overall exactly. **Deterministic, consumes NO RNG** (no rng argument).
 - **`compute_potential(stats, age, rng, *, scouting_budget=DEFAULT_SCOUTING_BUDGET) -> float`** —
   `ceiling = _project_peak_overall(stats, age)`; `sd = POTENTIAL_MAX_SD * (1 - scouting_budget /
-  100)` (budget 0 → max sd, 100 → 0); `floor = mean(stats)` (current overall); `value = ceiling +
+  100)` (budget 0 → max sd, 100 → 0); `floor = overall_rating(stats)` (current overall); `value = ceiling +
   rng.gauss(0, sd)`; returns `_bound(value, floor, 100.0)`. **Exactly ONE `rng.gauss` draw**, and
   ONLY in `compute_potential` (`_project_peak_overall` draws nothing). The draw still fires when
   `sd == 0` (`budget == 100`) but contributes `0`. Floor is the current overall so `potential` can

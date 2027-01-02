@@ -7,9 +7,11 @@ describe('overallRating', () => {
     expect(overallRating(Object.fromEntries(Object.keys(STATS).map((k) => [k, 90])))).toBe(90);
   });
 
-  it('is the unweighted mean of a non-uniform set (as Player.overall_rating)', () => {
-    // 17 at 50, accuracy 70, survival 88: 1008 / 19 = 53.0526...
-    expect(overallRating({ ...STATS, accuracy: 70, survival: 88 })).toBeCloseTo(53.0526, 4);
+  it('weights the Stats by skill area (as Player.overall_rating)', () => {
+    // Positioning counts for 10%, accuracy and survival for a third of 5% each.
+    expect(overallRating({ ...STATS, positioning: 90 })).toBe(54);
+    expect(overallRating({ ...STATS, accuracy: 70, survival: 88 })).toBeCloseTo(50.9667, 4);
+    expect(overallRating({ ...STATS, Offensive_synergy: 100 })).toBe(50);
   });
 
   it('is null when a Stat is missing or not a number', () => {

@@ -14,6 +14,7 @@ from matches.sim_helpers.follow_rule import Chase
 from matches.sim_helpers.map_context import MapContext
 from matches.sim_helpers.pathfinding import build_movement_adjacency
 from matches.sim_helpers.role_constants import MAX_SHOTS
+from matches.sim_helpers.score_calculator import simulated_mvp
 from matches.simulation import BatchSimulator
 from matches.simulation.entrypoints import _SIMULATION_STATS, _roster_from_snapshot
 
@@ -165,6 +166,36 @@ class TakeOverTests(SimpleTestCase):
                 self.assertEqual(
                     me.counters.shots_missed + me.counters.tags_made, shots
                 )
+
+
+class MvpTests(SimpleTestCase):
+    """LIVE-05: the person's MVP score, once they have nothing left to play."""
+
+    def test_it_comes_when_the_round_is_over(self) -> None:
+        whole = _round()
+        whole.run_to(1800)
+        live = _round()
+        live.run_to(whole.tick - 2)
+        survivor = next(p for p in whole.players if p.final_lives > 0)
+        player = live.take_over(survivor.tag_id)
+        self.assertIsNone(live.frame()["mvp"])
+        frame = live.step()
+        while not live.over and player.final_lives > 0:
+            frame = live.step()
+        self.assertTrue(frame["over"])
+        self.assertEqual(frame["mvp"], simulated_mvp(player, live._result))
+
+    def test_it_comes_when_they_are_out_with_no_wipe_bonus(self) -> None:
+        live = _round()
+        live.run_to(30)
+        scout = live.take_over("red_scout_1")
+        scout.tags_by_target = {"blue_heavy": 4, "blue_commander": 1, "blue_medic": 9}
+        scout.final_lives = 0
+        self.assertFalse(live.over)
+        self.assertEqual(live.frame()["mvp"], simulated_mvp(scout, live._result))
+        without = simulated_mvp(scout, live._result)
+        scout.tags_by_target = {}
+        self.assertAlmostEqual(without - simulated_mvp(scout, live._result), 1.0)
 
 
 class ActionTests(SimpleTestCase):

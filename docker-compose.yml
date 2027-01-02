@@ -1,3 +1,8 @@
+# Local development. Its own project name, so `docker compose up` here never replaces the
+# containers of the self-host stack (docker-compose.selfhost.yml) on the same PC. Both use
+# ports 8000 and 8001, so with that stack running start only the database: `up -d db`.
+name: laserforce_simulator_dev
+
 services:
   db:
     image: postgres:16
@@ -46,3 +51,5 @@ services:
 
 volumes:
   postgres_data:
+    # The name this volume had before the project was renamed, so existing data stays.
+    name: laserforce_simulator_postgres_data

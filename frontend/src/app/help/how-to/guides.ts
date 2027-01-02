@@ -124,7 +124,7 @@ export const GUIDES: readonly Guide[] = [
     title: 'Player stats',
     notes: [
       'Each player has 19 stats from 0 to 100. They change how likely a player is to hit, notice, dodge, resupply and make good choices.',
-      'The overall rating is the average of all 19. It is there to compare players at a glance; the simulator uses the stats themselves.',
+      'The overall rating counts the skills that win games for more: awareness and decision making 50%, physical stats 15%, positioning 10%, adaptability 10%, communication and teamwork 10%, accuracy, survival and special usage 5%. Synergies and resupply efficiency do not count.',
       'The same two teams will not get the same result each time. Use Batch Simulate to see what usually happens.',
     ],
     links: [

@@ -1,4 +1,4 @@
-# matches: Live round (LIVE-01 to LIVE-04, LIVE-06, LIVE-07)
+# matches: Live round (LIVE-01 to LIVE-07)
 
 A **Live round** is a simulated Round in which a person plays one slot. The other eleven are the
 engine's own players. Plan: `PLAN.md` Phase 3.7.
@@ -100,6 +100,17 @@ result card. `/rounds/new-game` picks the setup: the shared setup form, kind `'p
   When they differ, the page says that the simulator has changed since the Round was played.
 - Getting to 1:00 took about 5 s and to 14:45 about 32 s in a cloud container; it starts while the
   person picks.
+
+### The result card (LIVE-05)
+
+- Each frame carries `mvp`: the person's MVP score once they are out or the Round is over, `null`
+  before. `score_calculator.simulated_mvp(player_state, result)` works it out with no ORM, so it runs
+  in the browser too; the LFStats calibration uses the same function. Shared games show it as well.
+- After a Drop in, `comparisonOf(game, round)` (`drop-in-play.ts`) sets the person's **whole** Round,
+  including what the slot had done before they joined, next to the saved one: score, MVP, tags, when
+  they went out, both teams' scores. A person who goes out early sees the scores of that moment
+  against the saved final ones. The lines above the table count from
+  the join, so the MVP is only in the table; a new game (LIVE-07) has no table and lists it there.
 
 ### What the person is told, and when
 

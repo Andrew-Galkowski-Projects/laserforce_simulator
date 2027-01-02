@@ -1110,6 +1110,7 @@ class TestLg02Part2c3eNextSeasonCarriesSubConfig(TestCase):
 
 
 from matches.development import STAT_FIELDS as _Lg04StatFields  # noqa: E402
+from matches.sim_helpers.skill import overall_rating  # noqa: E402
 from matches.models import (  # noqa: E402
     GameRound as _Lg04GameRound,
     Match as _Lg04Match,
@@ -1529,11 +1530,9 @@ class TestLg04NextSeasonRatingRows(TestCase):
             .first()
         )
         self.assertIsNotNone(row)
-        # overall_rating == unweighted mean of the row's developed 19 stats.
-        mean_of_row = sum(getattr(row, n) for n in _Lg04StatFields) / len(
-            _Lg04StatFields
-        )
-        self.assertAlmostEqual(row.overall_rating, mean_of_row, places=4)
+        # overall_rating is the rating of the row's developed stats.
+        rated = overall_rating({n: getattr(row, n) for n in _Lg04StatFields})
+        self.assertAlmostEqual(row.overall_rating, rated, places=4)
         # And the row stats equal the developed live Player stats.
         for name in _Lg04StatFields:
             self.assertEqual(getattr(row, name), getattr(row.player, name), name)

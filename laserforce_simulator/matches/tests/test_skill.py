@@ -8,6 +8,8 @@ from unittest.mock import patch
 
 from matches.sim_helpers.mechanics import choose_tag_target
 from matches.sim_helpers.skill import (
+    STAT_WEIGHTS,
+    overall_rating,
     HESITATION,
     HESITATION_MAX,
     SKILL_AREAS,
@@ -48,6 +50,23 @@ class TestSkillRating(TestCase):
 
     def test_a_missing_stat_counts_as_50(self) -> None:
         self.assertAlmostEqual(skill_rating(SimpleNamespace(positioning=70)), 55.0)
+
+
+class TestOverallRating(TestCase):
+    def test_equal_stats_give_exactly_that_number(self) -> None:
+        for value in (0, 37, 50, 100):
+            stats = dict.fromkeys(STAT_WEIGHTS, value)
+            self.assertEqual(overall_rating(stats), value)
+
+    def test_awareness_counts_for_half_and_positioning_for_a_tenth(self) -> None:
+        for area, share in (("awareness", 0.5), ("positioning", 0.1)):
+            stats = dict.fromkeys(STAT_WEIGHTS, 50)
+            stats |= dict.fromkeys(SKILL_AREAS[area][1], 100)
+            self.assertAlmostEqual(overall_rating(stats), 50 + 50 * share)
+
+    def test_a_stat_outside_the_areas_does_not_count(self) -> None:
+        stats = dict.fromkeys(STAT_WEIGHTS, 50) | {"Offensive_synergy": 100}
+        self.assertEqual(overall_rating(stats), 50)
 
 
 class TestSkillEdge(TestCase):

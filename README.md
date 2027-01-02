@@ -137,6 +137,9 @@ docker compose up
 # (first run) migrations are applied automatically by entrypoint.sh
 ```
 
+Its project is named `laserforce_simulator_dev`, so it never replaces a self-hosted site on the same PC.
+Both use ports 8000 and 8001: with that site running, start only the database (`docker compose up -d db`).
+
 Then open http://localhost:8000/ in your browser: Django serves the Angular SPA, `/api/` and
 `/admin/` on the same origin (ADR-0049). An old `/app/<path>` link redirects to `/<path>`.
 

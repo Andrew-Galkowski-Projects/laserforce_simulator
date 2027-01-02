@@ -322,8 +322,7 @@ class TestPlayerOrdering(_FilterTestCase):
         self.assertEqual(response.status_code, 200)
 
     def test_overall_rating_desc(self) -> None:
-        # Overall = mean of 19 stats; only Offensive_synergy / accuracy differ.
-        # Low: 10+10, Mid: 50+90=140, High: 90+50=140 → Mid/High tie, then name.
+        # Stamina decides: a synergy does not count and accuracy counts for little.
         self.low.stamina = 0
         self.low.save()
         self.high.stamina = 100

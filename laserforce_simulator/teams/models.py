@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
+from matches.sim_helpers import skill
 from teams import lfstats_formulas
 from teams.constants import LASERFORCE_SITES, PLAYER_NAMES  # noqa: F401
 
@@ -335,29 +336,9 @@ class Player(models.Model):
         return value
 
     @property
-    def overall_rating(self):
-        stats = [
-            self.player_awareness,
-            self.game_awareness,
-            self.resource_awareness,
-            self.decision_making,
-            self.positioning,
-            self.stamina,
-            self.speed,
-            self.flexibility,
-            self.adaptability,
-            self.communication,
-            self.teamwork,
-            self.Offensive_synergy,
-            self.defensive_synergy,
-            self.midfield_synergy,
-            self.resupply_synergy,
-            self.resupply_efficiency,
-            self.accuracy,
-            self.survival,
-            self.special_usage,
-        ]
-        return sum(stats) / len(stats)
+    def overall_rating(self) -> float:
+        """SM5-09: the stats weighted by skill area (``matches.sim_helpers.skill``)."""
+        return skill.overall_rating({s: getattr(self, s) for s in skill.STAT_WEIGHTS})
 
     class Meta:
         unique_together = ["team", "name"]

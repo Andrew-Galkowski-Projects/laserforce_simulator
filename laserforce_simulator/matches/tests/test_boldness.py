@@ -12,6 +12,7 @@ from matches.sim_helpers.boldness import CAREFUL_SHARE, NUKE_LIKELY_TICKS
 from matches.sim_helpers.knowledge import sighting
 from matches.sim_helpers.modes import Mode, mode_goal
 from matches.sim_helpers.pathfinding import _goal_from_action
+from matches.sim_helpers.pending_events import PendingNuke
 from matches.sim_helpers.player_state import PlayerState
 from matches.simulation.round_loop import (
     _apply_nuke_reaction_flags,
@@ -77,10 +78,8 @@ def test_a_likely_nuke_makes_a_player_careful() -> None:
 
 
 def test_the_team_under_a_nuke_remembers_it() -> None:
-    from types import SimpleNamespace
-
     player, commander = _player(), _enemy()
-    pending = SimpleNamespace(player=commander, complete_time=NOW + 10)
+    pending = PendingNuke(player=commander, complete_time=NOW + 10)
     _apply_nuke_reaction_flags([player, commander], [pending])
     _apply_nuke_reaction_flags([player, commander], [])
     assert (player.last_enemy_nuke, commander.last_enemy_nuke) == (NOW + 10, None)

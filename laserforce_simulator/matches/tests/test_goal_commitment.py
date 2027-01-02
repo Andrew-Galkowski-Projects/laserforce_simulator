@@ -329,6 +329,7 @@ class TestMove04GoalCommitment:
         # Now arm the nuke-reaction override (non-support, lives ≤ 30%).
         scout.final_lives = 5
         scout.reacting_to_nuke = True
+        scout.last_downed_time = 0  # MECH-29: only a Downed player runs
 
         goal = choose_goal_cell(
             scout, [scout, medic], spawn_cells, ctx, second=1, time_domain="ticks"

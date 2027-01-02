@@ -13,6 +13,8 @@ import dataclasses
 import io
 import random
 from collections.abc import Callable, Iterable
+from functools import reduce
+from operator import add
 from typing import TYPE_CHECKING
 
 from django.db import transaction
@@ -20,6 +22,7 @@ from django.db.models import F, QuerySet
 
 from accounts.permissions import owned_queryset
 from matches.models import PlayerRoundState
+from matches.sim_helpers import skill
 from matches.sim_helpers.score_calculator import calculate_mvp
 
 from .career_stats import (
@@ -83,30 +86,10 @@ def player_form_initial() -> dict[str, object]:
 
 
 def annotate_overall_rating(qs: QuerySet[Player]) -> QuerySet[Player]:
-    """Annotate ``overall_rating_db`` — the unweighted mean of the 19 stats."""
+    """Annotate ``overall_rating_db``: ``Player.overall_rating`` in the database."""
+    weighted = [F(stat) * weight for stat, weight in skill.STAT_WEIGHTS.items()]
     return qs.annotate(
-        overall_rating_db=(
-            F("player_awareness")
-            + F("game_awareness")
-            + F("resource_awareness")
-            + F("decision_making")
-            + F("positioning")
-            + F("stamina")
-            + F("speed")
-            + F("flexibility")
-            + F("adaptability")
-            + F("communication")
-            + F("teamwork")
-            + F("Offensive_synergy")
-            + F("defensive_synergy")
-            + F("midfield_synergy")
-            + F("resupply_synergy")
-            + F("resupply_efficiency")
-            + F("accuracy")
-            + F("survival")
-            + F("special_usage")
-        )
-        / 19.0
+        overall_rating_db=reduce(add, weighted) / float(skill.WEIGHT_TOTAL)
     )
 
 

@@ -819,8 +819,12 @@ def choose_goal_cell(
     # ── 0b. MECH-04: nuke-reaction override (after the leash, when active) ───
     # MOVE-08: a Downed player's option holds unless they are Active at least
     # one tick before the Nuke detonates (still time to cancel / resupply).
+    # MECH-29: only a Downed player runs (a support to an ally, anyone low on lives
+    # to the Medic). An Active one fights on; the one thing it does about the Nuke is
+    # to go for a Commander it knows of.
     nuke_active = getattr(player, "reacting_to_nuke", False)
     if nuke_active and (not plan_is_live(player, second) or active_before_nuke(player)):
+        runs = not player.is_active_at(second)
         if player.role in SUPPORT_ROLES:
             # Support roles: rush toward the neediest ally to maximise resupply
             # output in the ticks before the nuke lands.
@@ -831,12 +835,12 @@ def choose_goal_cell(
                 and p is not player
                 and p.cell_row is not None
             ]
-            known = teammates.needs(player, allies, movement_ctx, second)
+            known = runs and teammates.needs(player, allies, movement_ctx, second)
             if known:
                 # MOVE-04: reactive override fires — clear any committed goal.
                 player._committed_goal = None
                 return min(known, key=lambda need: need[1])[2]
-        elif player.final_lives <= max_lives * 0.3:
+        elif runs and player.final_lives <= max_lives * 0.3:
             # Non-support, lives critical: seek allied medic for safety
             medic_cell = _own_medic_cell(player, all_alive, movement_ctx)
             if medic_cell is not None:
