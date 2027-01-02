@@ -74,6 +74,12 @@ bound to loopback only.
 The `live` container holds the games people play together (`/play`, ADR-0055). Updating or
 restarting it ends those games. Run only one.
 
+The `lobbies` container holds the list of `fps_sm5` games players host on their own PCs (ADR-0056).
+Restarting it empties the list for about ten seconds, until the hosts report again. Run only one,
+and never publish its port: it believes the sender's address Tailscale gives it. Staff see the
+list, and can take a lobby down or block its host, at `https://<name>.<tailnet>.ts.net/lobbies`
+(not at `localhost:8000`). Delete a block in the Admin, under *Lobby blocks*.
+
 Then, once the node appears under *Machines* in the admin console:
 
 - open its menu and choose **Disable key expiry**, or the URL stops working after 180 days;
@@ -133,7 +139,8 @@ must match the registered one exactly, trailing slash included.
 | Let a game server send matches | `dc exec app python laserforce_simulator/manage.py host_key --user <email> --name "<server>"` prints a key once; the server sends it as `Authorization: HostKey <key>` to `/api/match-files/`. Add `--revoke` to stop it working |
 | First update after ANG-10 (nginx removed) | `git pull`, `dc up -d --build --remove-orphans` (drops the old nginx container), then `dc restart tailscale` (re-reads `serve.json`, now proxying to `app:8000`) |
 | First update after LIVE-08 (games with other people) | `git pull`, `dc up -d --build`, then `dc restart tailscale` (re-reads `serve.json`, which now sends `/live/` to the `live` container) |
-| Logs | `dc logs -f app worker live` |
+| First update after ADR-0056 (lobbies on players' own PCs) | The same: `git pull`, `dc up -d --build`, then `dc restart tailscale` (sends `/api/lobbies/` to the `lobbies` container) |
+| Logs | `dc logs -f app worker live lobbies` |
 | Funnel status / URL | `dc exec tailscale tailscale funnel status` |
 | Back up the DB | `dc exec -T db pg_dump -U laserforce laserforce > backup.sql` |
 | Restore a backup | `dc exec -T db psql -U laserforce laserforce < backup.sql` |

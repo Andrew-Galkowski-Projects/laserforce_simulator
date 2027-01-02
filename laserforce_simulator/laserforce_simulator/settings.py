@@ -36,6 +36,13 @@ ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="localhost,127.0.0.1", cast=Csv(
 # False and the CSRF origin check rejects every https:// form POST.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# ADR-0056: one process holds the lobby list in its memory. The self-host stack
+# turns this off everywhere but the `lobbies` container.
+LOBBIES_HERE = config("LOBBIES_HERE", default=True, cast=bool)
+# Only for a process that nothing but Tailscale can reach: it believes the
+# sender's address in X-Forwarded-For (lobbies/source.py).
+LOBBIES_BEHIND_TAILSCALE = config("LOBBIES_BEHIND_TAILSCALE", default=False, cast=bool)
+
 
 # Application definition
 
@@ -50,6 +57,7 @@ INSTALLED_APPS = [
     "teams.apps.TeamsConfig",
     "matches.apps.MatchesConfig",
     "core.apps.CoreConfig",
+    "lobbies.apps.LobbiesConfig",
     "rest_framework",
     "django_filters",
     "corsheaders",

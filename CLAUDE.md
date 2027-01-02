@@ -254,7 +254,7 @@ Django 5.2 app that simulates competitive laser tag (Laserforce) matches. Django
 is the UI at `/`: Django serves its built bundle from `SPA_ROOT` in every deploy, with no nginx
 ([ADR-0049](docs/adr/0049-django-serves-the-spa-in-every-deploy.md); the URL split is
 [ADR-0047](docs/adr/0047-spa-at-root-django-api-and-admin-only.md)).
-Four Django apps: `accounts`, `teams`, `matches`, and `core`.
+Five Django apps: `accounts`, `teams`, `matches`, `core` and `lobbies`.
 
 ### Data Model Hierarchy
 
@@ -273,6 +273,7 @@ The test harness is `laserforce_simulator/laserforce_simulator/testing.py`.
 - [`laserforce_simulator/teams/CLAUDE.md`](laserforce_simulator/teams/CLAUDE.md) — Team/Player models, roster rules, `/api/teams/` and `/api/players/`
 - [`laserforce_simulator/matches/CLAUDE.md`](laserforce_simulator/matches/CLAUDE.md) — index for Match/GameRound, the simulation engine, Leagues, tournaments and the API; feature detail in `docs/agents/matches/`
 - [`laserforce_simulator/core/CLAUDE.md`](laserforce_simulator/core/CLAUDE.md) — Maps, zone/LOS processing, `/api/maps/` (list, multipart upload, delete, editor actions), `serve_media`
+- [`docs/agents/lobbies.md`](docs/agents/lobbies.md) — the `lobbies` app (ADR-0056): `/api/lobbies/`, the list of `fps_sm5` games hosted on players' own PCs, introducing a joiner to a host, limits, blocks, `/lobbies` for staff, the `lobbies` container
 - [`laserforce_simulator/desktop_app/CLAUDE.md`](laserforce_simulator/desktop_app/CLAUDE.md) — the Desktop App (DESK-01, ADR-0048): desktop settings and URLconf, the Launch code sign-in, the launcher (`desktop/main.py`), the reset notice, the Desktop build (DESK-02: `desktop/build.ps1`, `laserforce.spec`, `smoke.py`, the runtime requirements file)
 - [`frontend/CLAUDE.md`](frontend/CLAUDE.md) — the Angular 22 SPA (ANG-04, ADR-0042): npm commands, stack, the `apiBaseUrl` rule, the Windows BOM note
 

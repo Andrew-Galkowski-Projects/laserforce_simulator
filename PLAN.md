@@ -829,6 +829,10 @@ rough edges, most visible first:
   takes match files too. Left: showing bots and test matches; other game modes; an aggregate export
   for calibration. The Simulator does not read `fps_sm5`'s `sm5_rules.json` for now: it could move
   calibrated results.
+- **LOBBY-01 · List `fps_sm5` games hosted on players' own PCs.** The site's half of `fps_sm5`'s
+  FPS-163. Built: the calls, the limits, blocks, `/lobbies` for staff, the `lobbies` container
+  (`docs/agents/lobbies.md`, ADR-0056). Left: the first update of the live site, a real join
+  between two homes, and a relay if the owner wants one.
 - **IMPORT-06 · Keep imported players off the Teams page.** Every import adds its players to one
   shared "Red Team" and "Blue Team" (17 bench players each after three imports), and both carry the
   "Incomplete" badge of a broken sandbox Team. Decide whether imports get their own Teams, hidden

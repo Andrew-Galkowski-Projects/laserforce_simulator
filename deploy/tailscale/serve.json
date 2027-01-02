@@ -12,6 +12,9 @@
         },
         "/live/": {
           "Proxy": "http://live:8001"
+        },
+        "/api/lobbies/": {
+          "Proxy": "http://lobbies:8002/api/lobbies/"
         }
       }
     }

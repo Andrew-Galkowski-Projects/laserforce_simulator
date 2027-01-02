@@ -26,6 +26,7 @@ for package in (
     "teams",
     "matches",
     "core",
+    "lobbies",
     "rest_framework",
     "rest_framework_simplejwt",
     "django_filters",

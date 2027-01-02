@@ -29,6 +29,10 @@ _Avoid_: "live game" for an **Imported round** or a Round shown on Playback
 A **Live round** several people play at once, each in their own slot, from a lobby one of them hosts. Joining needs no **Account**; hosting does. The Round is not saved; each person's result is, apart from all career stats.
 _Avoid_: "multiplayer match", "Match" (a Shared game is one Round)
 
+**Hosted lobby**:
+A game of `fps_sm5` on a player's own PC that the site lists, so that others can find and join it. It is not simulated, and the site keeps nothing of it once it closes. Its screen is called "Game lobbies".
+_Avoid_: using it for a **Shared game**'s lobby, which is on this site
+
 **Actual game log**:
 The recording of a game that was really played, kept unchanged as the `.tdf` file it came in, from a Laserforce arena or from the owner's game `fps_sm5`, or as one round of an `fps_sm5` **Match file** (IMPORT-13). It is paired with exactly one **Imported round**. Sample logs live in `Screenshots_and_video_examples/sample_games/`.
 _Avoid_: treating an Actual game log as a **Replay** (a Replay re-runs the **Simulator** from an **RNG seed**; an Actual game log is recorded real-world play, never re-simulated).

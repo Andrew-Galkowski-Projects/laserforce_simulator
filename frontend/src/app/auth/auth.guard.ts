@@ -23,6 +23,12 @@ export const HOME_URL = '/';
 export const hostedOnlyGuard: CanActivateFn = () =>
   inject(AuthService).currentUser()?.desktop ? inject(Router).parseUrl(HOME_URL) : true;
 
+/** `/lobbies`: staff only, and not in the Desktop App, which has no lobby list. */
+export const hostedStaffGuard: CanActivateFn = () => {
+  const user = inject(AuthService).currentUser();
+  return user?.is_staff && !user.desktop ? true : inject(Router).parseUrl(HOME_URL);
+};
+
 /** `/login` and `/register`: a signed-in visit goes straight to `HOME_URL`. */
 export const signedOutGuard: CanActivateFn = () =>
   inject(AuthService).isSignedIn() ? inject(Router).parseUrl(HOME_URL) : true;

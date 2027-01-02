@@ -168,6 +168,12 @@ describe('App shell (layout B)', () => {
     expect(menuItems().map((item) => item.textContent?.trim())).toEqual(['Account', 'Sign out']);
   });
 
+  it('offers Game lobbies to staff', async () => {
+    await open('/teams', 1280, { ...USER, is_staff: true });
+    await openAccountMenu();
+    expect(menuItem('Game lobbies')?.getAttribute('href')).toBe('/lobbies');
+  });
+
   it('offers My player and Unlink Self-insert first when a Self-insert is linked', async () => {
     await open('/teams', 1280, LINKED);
     await openAccountMenu();

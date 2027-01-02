@@ -1,0 +1,41 @@
+<header class="lobbies__top">
+  <h1>Game lobbies</h1>
+  <button mat-button type="button" (click)="load()">Refresh</button>
+</header>
+
+@if (done(); as message) {
+  <p class="lobbies__status" role="status">{{ message }}</p>
+}
+@if (error(); as message) {
+  <p class="lobbies__error" role="alert">{{ message }}</p>
+}
+
+@if (data(); as data) {
+  <ul class="lobbies__list">
+    @for (lobby of data.lobbies; track lobby.id) {
+      <li class="lobby">
+        <div class="lobby__text">
+          <h2>{{ lobby.name }}</h2>
+          <p>{{ host(lobby) }}</p>
+          <p>
+            {{ lobby.players }} of {{ lobby.max_players }} players, map {{ lobby.map }}, game
+            version
+            {{ lobby.build }}
+          </p>
+        </div>
+        <div class="lobby__actions">
+          <button mat-button type="button" (click)="takeDown(lobby, false)">Remove</button>
+          <button mat-button type="button" (click)="takeDown(lobby, true)">Remove and block</button>
+        </div>
+      </li>
+    } @empty {
+      <li class="lobbies__empty">Nobody is hosting a game right now.</li>
+    }
+  </ul>
+  <p class="lobbies__note">
+    Requests refused because they named an address that was not their own, since the list last
+    restarted: {{ data.address_mismatches }}.
+  </p>
+} @else if (!error()) {
+  <p role="status">Loading the lobbies.</p>
+}

@@ -55,6 +55,7 @@ APP_TEST_TARGETS: dict[str, str] = {
     "matches": "matches/tests",
     "teams": "teams/tests",
     "core": "core/tests.py",
+    "lobbies": "lobbies/tests",
 }
 
 # Mirrors pytest.ini `python_files = test_*.py *_test.py *tests.py`.

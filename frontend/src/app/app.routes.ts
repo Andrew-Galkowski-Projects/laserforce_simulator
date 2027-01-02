@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { APP_TITLE } from './app-title';
-import { authGuard, hostedOnlyGuard, signedOutGuard } from './auth/auth.guard';
+import { authGuard, hostedOnlyGuard, hostedStaffGuard, signedOutGuard } from './auth/auth.guard';
 
 /**
  * `/login`, `/register`, `/signup/complete` and `/play` are the only open routes; everything else is a child of the layout-B `Shell`
@@ -87,6 +87,12 @@ export const routes: Routes = [
           import('./account/password-change/password-change').then((m) => m.PasswordChange),
         canActivate: [hostedOnlyGuard],
         title: `Change password - ${APP_TITLE}`,
+      },
+      {
+        path: 'lobbies',
+        loadComponent: () => import('./lobbies/lobby-list').then((m) => m.LobbyList),
+        canActivate: [hostedStaffGuard],
+        title: `Game lobbies - ${APP_TITLE}`,
       },
       {
         path: 'maps',
