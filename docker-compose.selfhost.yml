@@ -8,6 +8,10 @@
 # --env-file feeds the ${...} interpolation below. Each container gets only the
 # variables listed for it, so the Tailscale auth key never reaches Django.
 
+# Fixed, so a checkout in a folder of any name updates this stack. Compose would
+# otherwise use the folder's name and start a second, empty one.
+name: laserforce_simulator
+
 services:
   db:
     image: postgres:16
