@@ -16,6 +16,15 @@ export interface NewFeature {
 export const NEW_FEATURES: readonly NewFeature[] = [
   {
     date: '2027-01-01',
+    title: 'An overall rating that fits how games are won',
+    text:
+      'A player’s overall rating now counts awareness and decision making for half, and accuracy for little, ' +
+      'instead of averaging all 19 stats. It puts real players in about the order LFStats ranks them. Ratings, potential and salaries you ' +
+      'already had are brought up to date.',
+    links: [{ label: 'Players', path: '/players' }],
+  },
+  {
+    date: '2027-01-01',
     title: 'Nukes are noticed, called out and fought',
     text:
       'Simulated players who see the enemy Commander start a nuke react at once and call it out to ' +

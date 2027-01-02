@@ -128,8 +128,8 @@ describe('Add Player page', () => {
     await open();
     await type('accuracy', '70');
     await type('survival', '88');
-    // (17 * 50 + 70 + 88) / 19 = 53.05...
-    expect(overall()).toBe('Overall: 53.1');
+    // 50 + (20 + 38) * 5% / 3 = 50.97
+    expect(overall()).toBe('Overall: 51.0');
   });
 
   it('sets every Stat from a preset and updates the Overall', async () => {

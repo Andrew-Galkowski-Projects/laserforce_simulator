@@ -263,13 +263,7 @@ SM5-07 (Nuke call-outs and reaction delay) is **[DONE]**; see `PLAN-completed.md
 
 SM5-08 (Sprint vs jog) is **[DONE]**; see `PLAN-completed.md`.
 
-### SM5-09 · Weight `overall_rating` by skill area
-
-`overall_rating` is a plain mean of all 19 stats (`teams/models.py`, plus the DB versions in
-`teams/services.py` and `matches/league_screen_services.py`). Weight it by the talk's six
-areas: game sense largest, mechanical skill about 5%. It changes salary, seeding, draws and
-development, not the sim. The shares are in `docs/lfstats-import.md`, and `matches/sim_helpers/skill.py`
-(`SKILL_AREAS`, CAL-07) already holds them for the hit roll.
+SM5-09 (Weight `overall_rating` by skill area) is **[DONE]**; see `PLAN-completed.md`.
 
 ---
 
@@ -327,7 +321,6 @@ shipped 2026-11-08; CAL-03 shipped 2026-11-11):
 
 ```
 MECH-19         Control Mode by goal and map context, not by resources
-SM5-09          SM5 talk follow-ups (from LFS-02)
 ```
 
 The five after CAL-02 came out of the owner's review of a CAL-02 round on the Playback map

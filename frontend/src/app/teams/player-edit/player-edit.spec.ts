@@ -15,12 +15,12 @@ import { authInterceptor } from '../../auth/auth.interceptor';
 const BASE = environment.apiBaseUrl;
 const STAT_KEYS = Object.keys(STATS) as (keyof PlayerStats)[];
 
-/** Non-uniform Stats: (16 * 50 + 90 + 70 + 31) / 19 = 52.157..., so the Overall is 52.2. */
+/** Accuracy and survival add 1 to an Overall of 50, speed takes off 1.5: 49.5. */
 const PLAYER: Player = {
   ...STATS,
   accuracy: 90,
   survival: 70,
-  speed: 31,
+  speed: 20,
   id: 40,
   team: 3,
   team_name: 'Red Dragons',
@@ -31,7 +31,7 @@ const PLAYER: Player = {
   total_games: 340,
   home_site: 'Laserforce Bristol',
   height: '180cm',
-  overall_rating: 52.16,
+  overall_rating: 49.5,
 };
 
 const NOT_FOUND = {
@@ -110,10 +110,10 @@ describe('Edit Player page', () => {
 
   it("starts the Overall at the server's overall_rating, then follows live edits", async () => {
     await open();
-    expect(overall()).toBe('Overall: 52.2');
+    expect(overall()).toBe('Overall: 49.5');
     await type('speed', '50');
-    // (17 * 50 + 90 + 70) / 19 = 53.157...
-    expect(overall()).toBe('Overall: 53.2');
+    // 50 + (40 + 20) * 5% / 3
+    expect(overall()).toBe('Overall: 51.0');
     await type('speed', '101');
     expect(overall()).toBe('Overall: —');
   });
@@ -134,7 +134,7 @@ describe('Edit Player page', () => {
       ...STATS,
       accuracy: 95,
       survival: 70,
-      speed: 31,
+      speed: 20,
       name: 'Ace Two',
       preferred_roles: ['commander', 'scout'],
       age: null,

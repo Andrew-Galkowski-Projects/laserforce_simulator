@@ -10603,6 +10603,18 @@ delay of 2-6 ticks; a teammate who sees the Commander and passes the communicati
 **Call-out**, which removes it. The fuse is 8-14 ticks, so the delay decides whether a
 cancel is possible.
 
+### SM5-09 · [DONE] Weight `overall_rating` by skill area
+
+**[DONE] Shipped (2027-01-01).** The Overall rating weighs the skill areas, with awareness at 50%
+and positioning at 10% so real players come out close to LFStats' order (rank correlation 0.89, 0.88
+before; ADR-0057). Migration matches/0077 brings stored ratings, potential and salaries onto it.
+
+`overall_rating` is a plain mean of all 19 stats (`teams/models.py`, plus the DB versions in
+`teams/services.py` and `matches/league_screen_services.py`). Weight it by the talk's six
+areas: game sense largest, mechanical skill about 5%. It changes salary, seeding, draws and
+development, not the sim. The shares are in `docs/lfstats-import.md`, and `matches/sim_helpers/skill.py`
+(`SKILL_AREAS`, CAL-07) already holds them for the hit roll.
+
 ---
 
 ---

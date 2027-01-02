@@ -56,10 +56,29 @@ export const STAT_KEYS: readonly (keyof PlayerStats)[] = STAT_GROUPS.flatMap((g)
   g.stats.map((s) => s.key),
 );
 
+/** What each Stat counts for in the Overall rating, as Django's `skill.STAT_WEIGHTS`. */
+const STAT_WEIGHTS: Partial<Record<keyof PlayerStats, number>> = {
+  player_awareness: 150,
+  game_awareness: 150,
+  resource_awareness: 150,
+  decision_making: 150,
+  positioning: 120,
+  stamina: 60,
+  speed: 60,
+  flexibility: 60,
+  adaptability: 120,
+  communication: 60,
+  teamwork: 60,
+  accuracy: 20,
+  survival: 20,
+  special_usage: 20,
+};
+const WEIGHT_TOTAL = 1200;
+
 /**
- * The Overall rating: the unweighted mean of the 19 Stats, as `Player.overall_rating`
- * (no Preferred-role boost; that is simulation-only). `null` when any Stat is missing,
- * not a number, or outside 0-100.
+ * The Overall rating: the Stats weighted by skill area, as `Player.overall_rating` (no
+ * Preferred-role boost; that is simulation-only). The synergies and Resupply Efficiency do not
+ * count. `null` when any of the 19 Stats is missing, not a number, or outside 0-100.
  */
 export function overallRating(
   stats: Partial<Record<keyof PlayerStats, number | null>>,
@@ -70,7 +89,7 @@ export function overallRating(
     if (typeof value !== 'number' || Number.isNaN(value) || value < 0 || value > 100) {
       return null;
     }
-    sum += value;
+    sum += value * (STAT_WEIGHTS[key] ?? 0);
   }
-  return sum / STAT_KEYS.length;
+  return sum / WEIGHT_TOTAL;
 }

@@ -7,7 +7,8 @@ developer. Faithful to ZenGM's basketball ``calcBaseChange`` / per-rating
 pure age curve). Games-played is NOT a development input.
 
 Frozen import allowlist (the ONLY modules this file may import):
-``dataclasses``, ``typing``, ``random``, ``collections``. NO ``django.*``, NO
+``dataclasses``, ``typing``, ``random``, ``collections`` and
+``matches.sim_helpers.skill`` (Django-free, for the Overall rating). NO ``django.*``, NO
 ORM, NO ``teams`` import, NO ``datetime`` / ``math`` / I/O / logging. The 19
 stat field names are hand-rolled locally (they MUST equal
 ``teams.player_generator._STAT_FIELDS`` byte-for-byte — pinned by a test in the
@@ -27,6 +28,8 @@ per rollover the noise draw (one ``gauss``) happens FIRST, then the 19
 
 import random
 from typing import Mapping
+
+from matches.sim_helpers.skill import overall_rating
 
 # The 19 Player stat field names, canonical order, hand-rolled locally so this
 # module stays Django-free. MUST equal teams.player_generator._STAT_FIELDS
@@ -273,13 +276,13 @@ def _project_peak_overall(stats: Mapping[str, int], age: int) -> float:
     Rolls the noise-free age curve forward from ``age + 1`` to
     ``_POTENTIAL_HORIZON_AGE`` (40) inclusive, developing every stat each
     year via ``_project_stat_noise_free`` and tracking the running-max
-    overall (mean of the 19 stats). Seeds the running-max with the CURRENT
-    overall, so the result is always ``>= mean(stats)``. Consumes NO RNG;
+    ``overall_rating``. Seeds the running-max with the CURRENT
+    overall, so the result is always at least that. Consumes NO RNG;
     when ``age >= 40`` the loop never runs and the current overall is
     returned exactly.
     """
     current = {name: stats[name] for name in STAT_FIELDS}
-    best = sum(current[name] for name in STAT_FIELDS) / len(STAT_FIELDS)
+    best = overall_rating(current)
     a = age
     while a < _POTENTIAL_HORIZON_AGE:
         a += 1
@@ -287,7 +290,7 @@ def _project_peak_overall(stats: Mapping[str, int], age: int) -> float:
             name: _project_stat_noise_free(current[name], name, a)
             for name in STAT_FIELDS
         }
-        best = max(best, sum(current[name] for name in STAT_FIELDS) / len(STAT_FIELDS))
+        best = max(best, overall_rating(current))
     return best
 
 
@@ -307,7 +310,7 @@ def compute_potential(
     """
     ceiling = _project_peak_overall(stats, age)
     sd = POTENTIAL_MAX_SD * (1 - scouting_budget / 100)
-    floor = sum(stats[name] for name in STAT_FIELDS) / len(STAT_FIELDS)
+    floor = overall_rating(stats)
     value = ceiling + rng.gauss(0, sd)
     return _bound(value, floor, 100.0)
 

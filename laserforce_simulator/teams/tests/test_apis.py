@@ -101,7 +101,7 @@ class TestPlayerProfileFields:
         self.client.force_login(get_shared_manager())
         self.team = Team.objects.create(name="Profile Team")
         # 17 Stats at the default 50, accuracy 70 and survival 88:
-        # (17 * 50 + 70 + 88) / 19 = 1008 / 19 = 53.0526...
+        # 50 + (20 + 38) * 5% / 3 = 50.9667
         self.player = Player.objects.create(
             team=self.team,
             name="Profiled",
@@ -122,7 +122,7 @@ class TestPlayerProfileFields:
         assert data["total_games"] == 1234
         assert data["home_site"] == "Laserforce Bristol"
         assert data["height"] == "5'11\""
-        assert data["overall_rating"] == pytest.approx(53.0526, abs=1e-4)
+        assert data["overall_rating"] == pytest.approx(50.9667, abs=1e-4)
 
     def test_player_with_no_age_serializes_nulls_and_defaults(self):
         data = self.client.get(f"/api/players/{self.blank.pk}/").json()["data"]
@@ -143,7 +143,7 @@ class TestPlayerProfileFields:
         assert row["total_games"] == 1234
         assert row["home_site"] == "Laserforce Bristol"
         assert row["height"] == "5'11\""
-        assert row["overall_rating"] == pytest.approx(53.0526, abs=1e-4)
+        assert row["overall_rating"] == pytest.approx(50.9667, abs=1e-4)
 
     def test_overall_rating_is_read_only_on_patch(self):
         response = self.client.patch(

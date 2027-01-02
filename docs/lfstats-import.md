@@ -76,8 +76,9 @@ splits a player into six skill areas, shown as a pie chart with the largest shar
 - **In the simulator (CAL-07):** `matches/sim_helpers/skill.py` weights the stats by these shares into
   one Skill rating, and the hit roll adds the gap between the two players. See
   **Skill rating** below.
-- **Possible later change:** `overall_rating` is currently a plain mean of all 19 stats. The
-  pie chart suggests weighting it by area, with game sense highest and mechanical skill lowest.
+- **The Overall rating (SM5-09)** uses the same areas with more awareness (50%) and less positioning
+  (10%), because that puts imported players closer to LFStats' own player ranking
+  ([ADR-0057](adr/0057-the-overall-rating-follows-lfstats.md)).
 
 ## Per-stat decisions
 

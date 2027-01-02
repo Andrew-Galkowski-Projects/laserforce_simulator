@@ -210,7 +210,7 @@ class PlayerFormDefaultStatsTest(TestCase):
 
 
 class PlayerOverallRatingTest(TestCase):
-    """STAT-01-M6/M7: overall_rating returns correct mean of all 19 stats."""
+    """STAT-01-M6/M7: overall_rating weights the stats by skill area (SM5-09)."""
 
     def setUp(self):
         self.team = Team.objects.create(name="Rating Test Team")
@@ -237,11 +237,11 @@ class PlayerOverallRatingTest(TestCase):
             msg="overall_rating should equal 70.0 when all stats are 70",
         )
 
-    def test_overall_rating_correct_mean_mixed_values(self):
+    def test_overall_rating_weights_the_areas(self):
         """
-        Assign a deterministic mix of values and assert the exact mean.
-        Values: first 10 stats = 40, last 9 stats = 60
-        Expected mean = (10 * 40 + 9 * 60) / 19 = (400 + 540) / 19 = 940 / 19
+        Values: first 10 stats = 40, last 9 stats = 60. Of the areas, half of
+        communication (5%) and all of mechanical (5%) are 60; the synergies do not
+        count: 40 * 0.9 + 60 * 0.1 = 42
         """
         kwargs = {}
         for i, stat in enumerate(ALL_STAT_FIELDS):
@@ -249,12 +249,12 @@ class PlayerOverallRatingTest(TestCase):
         player = Player.objects.create(
             team=self.team, name="Mixed Rating Player", **kwargs
         )
-        expected_mean = (10 * 40 + 9 * 60) / 19
+        expected = 42.0
         self.assertAlmostEqual(
             player.overall_rating,
-            expected_mean,
+            expected,
             places=5,
-            msg=f"overall_rating should be {expected_mean:.5f} for mixed 40/60 split",
+            msg=f"overall_rating should be {expected:.5f} for mixed 40/60 split",
         )
 
     def test_overall_rating_all_zero(self):
@@ -267,22 +267,22 @@ class PlayerOverallRatingTest(TestCase):
         player = Player.objects.create(team=self.team, name="Elite Player", **kwargs)
         self.assertEqual(player.overall_rating, 100.0)
 
-    def test_overall_rating_uses_all_19_stats(self):
-        """Changing a single stat must change overall_rating — verifies all 19 are included."""
-        base_kwargs = {stat: 50 for stat in ALL_STAT_FIELDS}
-        player = Player(**base_kwargs, team=self.team, name="Probe Player")
-        base_rating = player.overall_rating
-
+    def test_the_synergies_and_resupply_efficiency_do_not_count(self):
+        unmoved = set()
         for stat in ALL_STAT_FIELDS:
-            setattr(player, stat, 100)
-            changed_rating = player.overall_rating
-            self.assertNotEqual(
-                changed_rating,
-                base_rating,
-                f"Changing '{stat}' to 100 did not affect overall_rating — "
-                "is it included in the stat list?",
-            )
-            setattr(player, stat, 50)
+            player = Player(team=self.team, name="Probe Player", **{stat: 100})
+            if player.overall_rating == 50.0:
+                unmoved.add(stat)
+        self.assertEqual(
+            unmoved,
+            {
+                "Offensive_synergy",
+                "defensive_synergy",
+                "midfield_synergy",
+                "resupply_synergy",
+                "resupply_efficiency",
+            },
+        )
 
 
 class TeamSlotFormPartialSaveTest(TestCase):

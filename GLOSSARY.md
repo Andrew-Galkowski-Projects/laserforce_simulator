@@ -98,7 +98,7 @@ The support role that **Resupplies** allies' **Shots**.
 One of a player's 19 numeric attributes (0–100) that bias simulated decisions; not skill points, never consumed in-game.
 
 **Overall rating**:
-The unweighted mean of a player's 19 **Stats**, shown for display only — never used directly by the simulator.
+One 0-100 number for how good a player is: their **Stats** weighted by skill area (awareness 50%, positioning 10%, physical 15%, adaptability 10%, communication 10%, mechanical 5%), chosen to put real players close to LFStats' order (SM5-09, [ADR-0057](docs/adr/0057-the-overall-rating-follows-lfstats.md)). The four synergies and `resupply_efficiency` do not count. Salary, seeding, draws and **Potential** go by it. The simulator uses the **Skill rating** instead.
 
 **Preferred-role boost**:
 A flat multiplier (capped at 100) applied to a player's **Stats** during simulation when their game **Role** is one of their preferred roles; affects simulation only, never the stored stat or **Overall rating**. It is ×1.0 (no bonus) since the LFstats calibration; it was ×1.2.
@@ -457,7 +457,7 @@ The graph of which **Cells** a player can step between (≠ **Sight line** adjac
 **Skill rating**:
 One 0-100 number for how good a player is overall: their stats weighted by the six skill areas of Kodama's talk (awareness 35%, positioning 25%, physical 15%, adaptability 10%, communication 10%, mechanical 5%). The gap between two players' ratings, the **skill edge**, moves the chance of a hit between them (CAL-07, [ADR-0053](docs/adr/0053-every-skill-area-counts-in-the-hit-roll.md)).
 A better-rated player also does more: hesitates less before a shot, goes for missiles more often, and picks out an enemy Medic in sight (CAL-08, [ADR-0054](docs/adr/0054-better-players-do-more.md)).
-_Avoid_: reading it as `overall_rating`, the plain mean of all 19 stats that salary, seeding and development use.
+_Avoid_: reading it as the **Overall rating**, which weighs the same areas differently.
 
 **Simulator**:
 The engine that advances a round tick-by-tick. The project consolidated onto **`BatchSimulator`** as the sole engine (SIM-09, May 2026; [ADR-0002](docs/adr/0002-two-simulation-engines.md) superseded). The legacy `ResourceBasedSimulator` is removed; its view-path responsibilities (`simulate_match`, `simulate_single_round_detailed`, DB-flush) now live on `BatchSimulator`.

@@ -1,6 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
   <div class="player-form__summary">
     <p class="player-form__overall" role="status" aria-live="polite">Overall: {{ overall() }}</p>
+    <p class="player-form__hint">
+      Awareness and decision making count for half. Synergies and resupply efficiency do not count.
+    </p>
     <div class="player-form__presets">
       <button mat-stroked-button type="button" (click)="setAllStats(50)">
         Set all to Average (50)

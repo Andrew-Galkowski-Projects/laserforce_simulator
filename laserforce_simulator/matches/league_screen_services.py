@@ -72,6 +72,7 @@ from matches.team_stats_logic import TeamStatRow, aggregate_team_stats, sort_tea
 from matches.tournament_services.detail import build_rounds
 from teams.models import Player, Team
 from teams.services import PLAYER_SORT_KEYS as RATING_SORT_KEYS
+from teams.services import annotate_overall_rating
 
 CAREER: Literal["career"] = "career"
 
@@ -513,17 +514,6 @@ def build_player_stats(
     return sort_player_stats(rows, sort, direction)
 
 
-def _annotate_overall_rating(qs: QuerySet[Player]) -> QuerySet[Player]:
-    """Annotate ``overall_rating_db`` (mean of the 19 stats) so the LG-00c
-    ``overall_rating`` sort key has an ORM target (mirrors
-    ``teams.services.annotate_overall_rating``, incl. the capital-O ``Offensive_synergy``).
-    """
-    total = F(STAT_FIELDS[0])
-    for field in STAT_FIELDS[1:]:
-        total = total + F(field)
-    return qs.annotate(overall_rating_db=total / 19.0)
-
-
 def _order_rated_players(
     qs: QuerySet[Player], sort: str, direction: str
 ) -> QuerySet[Player] | list[Player]:
@@ -570,7 +560,7 @@ def build_player_ratings_queryset(
     )
     if team_id is not None:
         qs = qs.filter(team_id=team_id)
-    return _order_rated_players(_annotate_overall_rating(qs), sort, direction)
+    return _order_rated_players(annotate_overall_rating(qs), sort, direction)
 
 
 def build_free_agents_queryset(
@@ -588,7 +578,7 @@ def build_free_agents_queryset(
     if displayed_season is None:
         return []
     qs = Player.objects.select_related("team").filter(team_id=league.free_agent_pool_id)
-    return _order_rated_players(_annotate_overall_rating(qs), sort, direction)
+    return _order_rated_players(annotate_overall_rating(qs), sort, direction)
 
 
 LEADER_BOARDS: tuple[str, ...] = ("avg_tags", "avg_score", "fewest_tagged", "tag_ratio")

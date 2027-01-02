@@ -99,7 +99,7 @@ class TeamRosterTests(LeagueApiTestCase):
         self.assertEqual(
             {key: row[key] for key in BIO_KEYS},
             {
-                # A computed property (the mean of the 19 stats).
+                # A computed property.
                 "overall_rating": starter.overall_rating,
                 "potential": 88.25,
                 "age": 23,

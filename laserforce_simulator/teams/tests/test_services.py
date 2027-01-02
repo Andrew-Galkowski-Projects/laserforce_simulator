@@ -405,7 +405,7 @@ class TestAnnotateOverallRating(TestCase):
         p = Player.objects.create(team=team, name="Rated", accuracy=69, stamina=12)
         row = annotate_overall_rating(Player.objects.filter(pk=p.pk)).get()
         self.assertAlmostEqual(row.overall_rating_db, p.overall_rating, places=6)
-        self.assertAlmostEqual(row.overall_rating_db, (50 * 17 + 69 + 12) / 19.0)
+        self.assertAlmostEqual(row.overall_rating_db, 50 + 19 * 0.05 / 3 - 38 * 0.05)
 
     def test_annotation_is_orderable(self) -> None:
         team = Team.objects.create(name="Annotated 2")

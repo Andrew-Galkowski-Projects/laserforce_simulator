@@ -24,11 +24,6 @@ export const PLANNED: readonly PlannedGroup[] = [
         title: 'Holding areas with a purpose',
         text: 'Commanders and Scouts choose what to control by their goal and the map, not by how many lives and shots they have left.',
       },
-      {
-        plan: 'SM5-09',
-        title: 'A better overall rating',
-        text: 'The overall rating counts the skills that matter most for more, instead of a plain average.',
-      },
     ],
   },
   {
