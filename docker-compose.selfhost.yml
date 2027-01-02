@@ -53,6 +53,8 @@ services:
       DATABASE_URL: postgres://laserforce:${POSTGRES_PASSWORD}@db:5432/laserforce
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/1
+      # The lobby list is in the `lobbies` container's memory only.
+      LOBBIES_HERE: "False"
     volumes: &media-volume
       - media:/app/laserforce_simulator/media
     # Loopback only, for checking the app from this PC; the public route is Funnel.
@@ -98,6 +100,34 @@ services:
     # Loopback only, as the app's; the public route is Funnel's /live/.
     ports:
       - "127.0.0.1:8001:8001"
+    depends_on:
+      - app
+
+  # ADR-0056: holds the lobbies of fps_sm5 in its memory, so run only one. It
+  # publishes no port: it believes the sender's address in X-Forwarded-For, which
+  # only Tailscale may set. waitress suits its many small calls. It logs no requests.
+  lobbies:
+    build: .
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      LOBBIES_HERE: "True"
+      LOBBIES_BEHIND_TAILSCALE: "True"
+    working_dir: /app/laserforce_simulator
+    entrypoint:
+      - python
+      - -m
+      - waitress
+      - --listen=0.0.0.0:8002
+      - --threads=8
+      - --connection-limit=1000
+      - --asyncore-use-poll
+      - --channel-timeout=15
+      - --cleanup-interval=5
+      - --max-request-header-size=16384
+      - --max-request-body-size=65536
+      - --no-clear-untrusted-proxy-headers
+      - laserforce_simulator.wsgi:application
     depends_on:
       - app
 

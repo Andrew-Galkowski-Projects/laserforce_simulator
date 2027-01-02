@@ -23,6 +23,9 @@ REFRESH_COOKIE_SECURE = False
 
 ROOT_URLCONF = "desktop_app.urls"
 
+# The lobby list is the site's (ADR-0056).
+LOBBIES_HERE = False
+
 MEDIA_ROOT = LF_DESKTOP_HOME / "media"
 SERVE_MEDIA = True
 

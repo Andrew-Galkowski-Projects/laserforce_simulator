@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from accounts.api_views import (
@@ -56,6 +56,8 @@ router.register("tournaments", TournamentViewSet, basename="tournament")
 # `simulate-batch/save/save/` matches both; Celery ids are UUIDs, so a batch
 # job id of literally "save" does not occur in practice.
 urlpatterns = router.urls + [
+    # Games hosted on players' own PCs (ADR-0056).
+    path("lobbies/", include("lobbies.urls")),
     # LIVE-09 - open to guests.
     path(
         "shared-games/",

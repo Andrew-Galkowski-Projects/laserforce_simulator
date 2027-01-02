@@ -81,6 +81,9 @@
     @if (user()?.has_password) {
       <a mat-menu-item routerLink="/account/password">Change password</a>
     }
+    @if (user()?.is_staff) {
+      <a mat-menu-item routerLink="/lobbies">Game lobbies</a>
+    }
     <button mat-menu-item type="button" (click)="signOut()">Sign out</button>
   }
 </mat-menu>

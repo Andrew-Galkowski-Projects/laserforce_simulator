@@ -375,7 +375,8 @@ src/
     shared/testing/       spec helpers: poll-timers.ts (POLL_TIMERS), spaced-text.ts (spacedText)
     auth/                 auth.service.ts, auth.interceptor.ts, auth.initializer.ts,
                           auth.guard.ts (authGuard, signedOutGuard, HOME_URL; hostedOnlyGuard:
-                          /account and /account/password go home in the Desktop App, DESK-01),
+                          /account and /account/password go home in the Desktop App, DESK-01;
+                          hostedStaffGuard: /lobbies, `lobbies/lobby-list`, is for staff),
                           auth.tokens.ts (TOKEN_PATH, OAUTH_PATH: UX-03's accounts/oauth/ calls
                           also carry credentials, for the oauth_nonce cookie; SKIP_AUTH_REFRESH),
                           oauth-messages.ts (UX-03: oauthErrorMessage(code, provider) for a

@@ -53,6 +53,12 @@ ANONYMOUS_API_VIEWS = {
     # by the random id in their own ``lf_guest`` cookie, and show only their results.
     "matches.shared_game_api_views.SharedGameResultsAPIView",
     "matches.shared_game_api_views.SharedGamePassAPIView",
+    # ADR-0056: games hosted on players' own PCs. A game has no Account; a host is
+    # known by the secret key in its body, and the list shows no address.
+    "lobbies.views.LobbiesAPIView",
+    "lobbies.views.JoinAPIView",
+    "lobbies.views.JoinsAPIView",
+    "lobbies.views.RemoveAPIView",
 }
 
 HOSTED_URLCONF = "laserforce_simulator.urls"
